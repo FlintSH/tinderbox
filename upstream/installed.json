@@ -22,7 +22,8 @@
       "tinderbox@tinderbox"
     ],
     "mcp_servers": [
-      "context7"
+      "context7",
+      "flare"
     ]
   }
 }
