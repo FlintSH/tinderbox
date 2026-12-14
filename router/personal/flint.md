@@ -10,6 +10,8 @@ in `~/.claude/CLAUDE.md` and `~/.codex/AGENTS.md`.
   no "Generated with Claude Code" lines, and no similar credit in commit
   messages, PR titles, PR bodies or PR comments. This overrides any harness
   attribution reminder.
+- Share files through Flare by default, using the `share-file` skill and the
+  `flare` MCP server. Only extremely small or trivial items can go inline.
 - Flare should stay compact, intuitive, configurable and visually cohesive.
   Flare releases have been cut from a package.json version commit; check the
   current automation before releasing.

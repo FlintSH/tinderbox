@@ -36,6 +36,8 @@ Current task instructions and repository guidance override these defaults.
   notes and release automation before preparing a release.
 - Size parallel work to the machine, and save a concise handoff before a
   context reset or long wait.
+- Use `share-file` whenever you offer the user a file. Give them a verified
+  share link unless the item is extremely small or trivial.
 - Give concise updates and a final report with URLs, artifacts, actual test
   results and remaining blockers. Never claim checks that didn't run.
 - When asked to create a reusable skill, write it to `~/.agents/skills/<name>/`
