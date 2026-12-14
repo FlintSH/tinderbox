@@ -1,0 +1,5 @@
+{
+  "upload": [["pnpm", "test", "__tests__/mcp/uploads.test.ts", "__tests__/mcp/fixed-upload.test.ts", "__tests__/mcp/upload-guard.test.ts"]],
+  "lint": [["pnpm", "run", "lint"]],
+  "tests": [["pnpm", "test"]]
+}

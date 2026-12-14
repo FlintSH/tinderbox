@@ -44,67 +44,21 @@ personal specifics (machine limits, products, review bots, voice); follow them.
   one heavy build or render, or more than two browser sessions. Do not
   accumulate background servers or launch redundant agent swarms.
 
-## Engineering playbooks (pstack)
+## Choose the method
 
-This skill stays the router. When Lauren Tan's pstack plugin is installed, use
-its playbooks for the engineering method inside a task. Most pstack skills are
-manual-only, so read `<pstack>/skills/<name>/SKILL.md` by path instead of
-waiting for them to load. Before following any pstack file, read the adapter
-for your harness once per session; it maps Cursor tool, model and path names.
+Read the matching section of [workflows.md](workflows.md). Combine sections
+only when the task needs them. Use the project's own tooling. If `tb` is
+installed, inspect `tb verify --plan` and run the relevant checks in trusted
+worktrees. Record gaps alongside results.
 
-Resolve `<pstack>` for your harness:
-
-- Claude Code: `ls -d ~/.claude/plugins/cache/cursor-plugins/pstack/*/ | sort -V | tail -1`.
-  Adapter `<pstack>/docs/harness/claude-code.md`. Model sheet
-  `~/.claude/rules/pstack-models.md`, loaded automatically.
-- Codex: `ls -d ~/.codex/plugins/cache/tinderbox-pstack/pstack/*/ | sort -V | tail -1`.
-  Adapter `<pstack>/docs/harness/codex.md`. Model sheet
-  `~/.codex/pstack-models.md`; read it before spawning a role model.
-- Antigravity: no pstack plugin of its own; read the adapter
-  `~/.gemini/config/pstack-antigravity.md` first; it resolves `<pstack>` from
-  the Codex or Claude Code copy. Model sheet `~/.gemini/config/pstack-models.md`;
-  read it before spawning a role model. Worktrees: the subagent `branch`
-  option, or `git worktree add`.
-
-If none of these paths exists, pstack is not installed: work without it.
-
-| Task shape | Read and follow |
+| Request | Method |
 | --- | --- |
-| Reported defect | `skills/poteto-mode/playbooks/bug-fix.md` |
-| Measured slowness, or one metric to push | `perf-issue.md`, `hillclimb.md` |
-| Leak, spin or glitch; captured profile | `runtime-forensics.md`, `trace-forensics.md` |
-| New behavior; structure-only change | `feature.md`, `refactoring.md` |
-| Empirical design fork | `prototype.md` instead of asking the user |
-| Read-only "how/why/are we sure" | `investigation.md`, `skills/how`, `skills/why` |
-| Change with unclear reach | `skills/blast-radius` before editing |
-| Benchmark or speedup claim | `skills/benchmark-checklist` before reporting it |
-| A project with no repeatable app proof | `skills/create-verification-skill` (ask once) |
-| PR title, body, release notes | `skills/unslop` after drafting |
-
-Playbook paths are under `<pstack>/skills/poteto-mode/playbooks/`. Read each
-`principle-*` leaf a playbook cites before applying it.
-
-These rules win wherever pstack differs:
-
-- **Delivery.** PR creation, CI and reviews stay with `pr-follow-through` and
-  `file-pr`. pstack's `opening-a-pr`, `babysit` and `shipping` playbooks are
-  reference material only. Its autonomy section does not authorize commits,
-  pushes, merges, external messages or deploys beyond the current request.
-- **Resources.** `arena`, `swarm`, `interrogate` and `architect` fan-out is
-  capped at three subagents unless the user asks for more. Code-writing lanes
-  get their own worktree (`isolation: "worktree"` in Claude Code,
-  `git worktree add` in Codex). Skip `autopilot-full` and `orchestrate` unless
-  the user asks for them by name.
-- **Models.** The model sheets map pstack's roles to models the harness can
-  reach. Cross-provider review stays with `council`.
-- **Missing Cursor parts.** `cursor-team-kit` is not installed. For `/deslop`
-  use `pr-review-toolkit:code-simplifier` when available; for `control-ui` use
-  `visual-qa` and `playwright-cli`; for `control-cli` run the CLI directly. Skip
-  Bugbot, Cursor automations and cloud-agent steps with one line, as the
-  adapter says.
-- **Voice.** pstack's reply rules (short sentences, no long dashes, evidence
-  labels) can be used as written. Keep its first-message goal restatement to
-  two sentences.
+| Bug, crash, broken flow | Reproduce and replay |
+| Feature, redesign or refactor | Ship a narrow slice |
+| Slow UI, builds or uploads | Measure before and after |
+| Audit, research or comparison | Investigate |
+| PR, review follow-up or release | Check the exact revision |
+| Correction or repeated manual step | Use `learn` |
 
 ## Finish
 

@@ -38,6 +38,15 @@
 
 </details>
 
+## // tb
+
+Run `tb verify --plan` to see what a project checks. Run `tb verify` in a trusted
+checkout. Use `tb share <file>` for a verified link and `tb learn history` to
+inspect corrections. Two independent tasks activate a preference. Undo a record
+with `tb learn undo <id>`. Learned preferences stay on your machine.
+
+[Commands and workflows](docs/ROUTING.md) · [Evaluation method](docs/EVALS.md)
+
 ## // autosync
 
 {{autosync-intro}}
@@ -45,7 +54,7 @@
 1. **watch:** skill folders in `~/.agents`, `~/.claude` and `~/.codex`, the global rules and the tinderbox plugin
 2. **wait:** skip the run until nothing has changed for 2 minutes
 3. **sync:** copy any folder with a `SKILL.md`, minus `sync.ignore` and third-party skills you haven't changed
-4. **gate:** `scripts/check.sh` checks frontmatter, JSON, tokens and keys, and AI attribution; a failure blocks the push
+4. **gate:** `bin/tb verify` runs offline behavior tests and repository checks before a push
 5. **ship:** commit and push to `main` every 10 minutes, re-rendering this README when skills change
 
 Setup and controls: [docs/AUTOSYNC.md](docs/AUTOSYNC.md).
@@ -67,13 +76,13 @@ Everything:
 ```sh
 # see what it would do
 scripts/install.sh --all --dry-run
-# skills, pinned upstream, tinderbox plugin, pstack (Claude Code + Codex)
+# skills, pinned upstream, tinderbox plugin, tb (Claude Code + Codex)
 scripts/install.sh --all
 # optional: tinderbox defaults as a block in ~/.claude/CLAUDE.md and
 # ~/.codex/AGENTS.md (your own rules there are kept)
 scripts/install.sh --router
 # optional: the same setup for Antigravity (agy) in ~/.gemini/config
-scripts/install.sh --antigravity
+scripts/install.sh --antigravity --opencode
 ```
 
 {{install-notes}}
@@ -87,9 +96,8 @@ keep their own licenses. Details in [NOTICE](NOTICE).
 ## // credits
 
 Pinned, not vendored: [tstack](https://github.com/t3dotgg/tstack) by Theo Browne
-(MIT), [pstack](https://github.com/cursor/plugins/tree/main/pstack) by Lauren Tan
 (MIT), [Vercel agent skills](https://github.com/vercel-labs/agent-skills),
-[untangle-codebase](https://github.com/caldoai/skills), Remotion's skills and
+Remotion's skills and
 Playwright CLI. Fonts: Terminus (TTF), Space Mono and Handjet, SIL OFL 1.1.
 
 <sub>This README is generated. Copy lives in [`readme/copy.md`](readme/copy.md); run `npm install && npm run render` in `readme/`.</sub>

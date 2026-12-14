@@ -15,7 +15,11 @@ destination, local-only request or sharing restriction.
   Share only the intended deliverable. Check archives for unintended contents.
   Keep sensitive material private and never upload credentials. If the audience
   or permission to disclose sensitive content is unclear, clarify first.
-- Reuse an existing working link to the same version with appropriate access.
+- For a file on disk, prefer `tb share FILE`. Use `--visibility private` for
+  owner-only files. Inspect the returned visibility and verified URL. If a
+  transfer is uncertain, check recent uploads before creating a new copy.
+- When the command or its bridge is unavailable, use MCP directly.
+  Reuse an existing working link to the same version with appropriate access.
   Otherwise, for files on disk call `create_upload_url` with a descriptive
   filename. Send the file directly to the returned one-time URL using the
   specified multipart field and MIME type. For small in-memory content that

@@ -1,91 +1,62 @@
-# Routing
+# How Tinderbox works
 
-Three layers, from outside in.
+The same managed block starts Claude Code, Codex, OpenCode and Antigravity.
+The first two use the plugin. The other two load the same skills by symlink.
+The personal example in [router/personal](../router/personal/flint.md) opts in
+to `flint-mode`. Keep your own instructions below the managed block. Run
+`scripts/install.sh --skills --cli --plugin --router --opencode --antigravity`
+from a persistent checkout with Python 3.10+ and put `~/.local/bin` on PATH.
+Existing installations should remove their old external playbook plugin in
+each client and archive its rule sheets before running the installer.
 
-1. **Global instructions** (`router/core.md`, installed as a managed block in
-   `~/.claude/CLAUDE.md` and `~/.codex/AGENTS.md`). Always loaded. The tinderbox
-   defaults, plus which skill handles which kind of task. Your own rules sit
-   below the block; `router/personal/` has an example.
-2. **`delivery`** (the router skill, in the `tinderbox` plugin). Loaded for
-   substantial work. Owns task setup, worktrees, resource limits, verification,
-   delivery and handoffs. Sends UI work to `visual-qa`, PR work to
-   `pr-follow-through`, and media to `render-qa`.
-3. **Method skills.** How to do the engineering itself. In Claude Code that's
-   pstack's playbooks and principles. tstack, Vercel and the others cover their
-   own narrow areas.
+## From request to evidence
 
-## Where pstack fits
+1. Read active preferences with `tb learn list`. Use the [native workflows](../plugins/tinderbox/skills/delivery/workflows.md)
+   for defects, new behavior, investigation, performance and release work.
+2. Run `tb verify --plan`. In a trusted checkout, `tb verify` runs every group.
+   `tb verify tests --repeat 3` measures three passes of one group. Compare
+   matching data, revisions and cache states, including failures.
+3. For an app, run the real journey with disposable data. Inspect the actual
+   screen. `tb evidence --ui narrow.png wide.png` expects 1x captures at up to
+   600 and at least 1024 pixels. `tb evidence --video demo.mp4` checks decoding,
+   duration and audio presence with FFmpeg. These are mechanical checks only.
+4. `tb review` inventories local edits. `tb review --base origin/main` checks a
+   branch diff. `tb review --repo OWNER/REPO --pr 42` reads checks and reviews
+   via an authenticated GitHub CLI. Use the host's own PR tools when available.
+5. `tb handoff --next "Replay resume" --verified "Unit tests" --blocker "Needs fixture"`
+   records revision, status and next action. Run `tb handoff` to recall it.
+6. Run `tb doctor --online` for local installation status and authenticated
+   sharing tool discovery. It does not test inference or agent skill selection.
 
-pstack ships its own router, `poteto-mode`, and it's manual-only
-(`disable-model-invocation: true`). Almost every other pstack skill is too. So
-installing it doesn't take over routing. Claude only sees `pstack:setup-pstack`
-in its skill list, plus the `pstack:poteto-agent` and `pstack:comment-sicko`
-agents.
+## Profiles
 
-`delivery` reads pstack files by path instead. It resolves the install
-per harness (`~/.claude/plugins/cache/cursor-plugins/pstack/<version>/` or
-`~/.codex/plugins/cache/tinderbox-pstack/pstack/<version>/`) and reads that
-harness's adapter, `docs/harness/claude-code.md` or `docs/harness/codex.md`,
-once per session for the Cursor name mapping.
+Project checks live in `.tinderbox/project.json` or in [profiles](../profiles).
+Use `tb bind PROFILE` in a checkout to map its Git directory privately for all
+worktrees. No product file changes. An explicit project file wins. Otherwise
+the CLI detects Gradle, Maven or package scripts when no mapping exists.
+Each group is an array of argv arrays run in order at the repo root, for example
+`{"tests":[["npm","test"]]}`. Inspect unfamiliar projects before running code.
+For plugins, check the target server version and exercise startup and commands
+on a disposable server separately. A build alone cannot prove runtime behavior.
 
-| Task shape | pstack file |
-| --- | --- |
-| Reported defect | `playbooks/bug-fix.md` |
-| Measured slowness, or one metric to push | `playbooks/perf-issue.md`, `playbooks/hillclimb.md` |
-| Leak, spin or glitch; captured profile | `playbooks/runtime-forensics.md`, `playbooks/trace-forensics.md` |
-| New behavior; structure-only change | `playbooks/feature.md`, `playbooks/refactoring.md` |
-| Empirical design fork | `playbooks/prototype.md` |
-| Read-only "how/why/are we sure" | `playbooks/investigation.md`, `skills/how`, `skills/why` |
-| Change with unclear reach | `skills/blast-radius` |
-| Benchmark or speedup claim | `skills/benchmark-checklist` |
-| No repeatable app proof in a repo | `skills/create-verification-skill` |
-| PR title, body, release notes | `skills/unslop` |
+## Sharing
 
-You can still type `/pstack:poteto-mode` to run a whole task pstack's way. The
-precedence rules below still apply, because `CLAUDE.md` is always loaded.
+Use the existing authenticated stdio bridge at `~/.config/flare-agent/flare-mcp`
+or set `TB_FLARE_BRIDGE` to its executable path. The MCP connection needs upload
+and file metadata access. The CLI uses curl and respects the account profile.
+`tb share demo.mp4 --visibility private` requests owner-only access. Reuse
+requires matching content, name and requested visibility. Verify the page
+and recorded size before returning a URL. Check latest uploads before using
+`--new` after an interrupted transfer. Never upload secrets.
 
-## Precedence
+## Corrections
 
-Where pstack and tinderbox disagree:
-
-| Area | pstack default | Here |
-| --- | --- | --- |
-| Opening and landing PRs | `opening-a-pr`, `babysit`, `shipping` | `pr-follow-through` and `file-pr`, with screenshots and review bots checked on the current head |
-| Autonomy | External actions proceed without asking | Commit, push, merge, deploy and messages only as the current request allows |
-| Fan-out | `arena`, `swarm`, `autopilot-full`, `orchestrate` fleets | Three subagents max unless asked, concurrency sized to the machine. Autopilot and orchestrate only by name. |
-| Models | Grok 4.7 for code, Opus 5.5 for judgment | Claude models in Claude Code, OpenAI models in Codex. Cross-provider review goes through `council`. |
-| `/deslop`, `control-ui`, `control-cli` | `cursor-team-kit` plugin | `code-simplifier`, `visual-qa` + `playwright-cli`, run the CLI directly |
-| Bugbot, Cursor automations, cloud agents | Used | Skipped with a one-line note |
-
-## Overlap kept on purpose
-
-| Need | Used | Not used |
-| --- | --- | --- |
-| Take over another agent's work | `takeover` (tstack) | pstack `session-pickup` |
-| Multi-model review | `council` (tstack) | pstack `interrogate`, which stays within one provider per harness |
-| Keep going until done | `full-send`, `sol-loop` | pstack `autonomous-run` |
-| UI parity and polish | `visual-qa`, `visual-polish-loop` | pstack `visual-parity` for pixel-exact migrations only |
-
-## Codex
-
-Codex runs the same upstream pstack commit as Claude Code. Upstream only ships
-Cursor and Claude Code trees, so `scripts/build-pstack-codex.sh` builds a Codex
-plugin from the pinned commit:
-
-- Upstream skills, agents, docs, README and LICENSE, copied as-is.
-- `agents/openai.yaml` with `allow_implicit_invocation: false` on the 57 skills
-  upstream marks `disable-model-invocation`. They stay manual in Codex too.
-- An "In Codex, read the Codex adapter" line on the same 23 skills upstream
-  wraps for Claude Code. That line is the only text change.
-- `docs/harness/codex.md`, tinderbox's adapter, written in the same shape as upstream's
-  Claude Code one. Maps `Task` to `spawn_agent`/`wait_agent`, todolists to
-  `update_plan`, transcripts to Codex rollouts, models to `~/.codex/pstack-models.md`.
-
-It installs as `pstack@tinderbox-pstack` from a local marketplace at
-`~/.local/share/tinderbox/pstack-codex`. Codex model roles use `gpt-6.1-sol`,
-`gpt-6-astra` and `gpt-6.1-terra` (`router/codex/pstack-models.md`).
-
-I skipped the michael-denyer/pstack-claude port. It does ship a native Codex
-plugin, but it forks 62 files with its own policy changes and adds a
-SessionStart hook that pushes every task into `poteto-mode`. That would compete
-with `delivery`, and Claude Code and Codex would run different pstacks.
+Use [learn](../skills/learn/SKILL.md) with a stable task ID and canonical rule.
+Record the first correction and continue. A second independent task with the
+same rule activates it globally. Explicit lasting preferences apply immediately.
+User-scoped repository rules use `--project`. `tb learn history` shows IDs.
+`tb learn undo ID` removes one observation from the count. `tb learn restore ID`
+reinstates it. The CLI counts what agents record. It does not mine private chats.
+The [registry](../lessons/registry.json) connects public examples to checks.
+Private records, handoffs, receipts, hashes and comparison results live in
+`~/.local/state/tinderbox`, outside the synced directories.

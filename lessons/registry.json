@@ -1,0 +1,8 @@
+[
+  {"key":"phone-delivery","problem":"A VM path cannot deliver a file to a phone","workflow":"share-file","check":"tb share","scenario":"phone"},
+  {"key":"late-reviews","problem":"A review can land after merge","workflow":"pr-follow-through","check":"tb review --repo OWNER/REPO --pr NUMBER","scenario":"late-review"},
+  {"key":"responsive-gallery","problem":"Desktop evidence misses narrow layout failures","workflow":"visual-qa","check":"tb evidence --ui","scenario":"mobile"},
+  {"key":"build-performance","problem":"Different cache states distort speed claims","workflow":"delivery","check":"tb verify --repeat 3","scenario":"perf"},
+  {"key":"media-delivery","problem":"A completed render may have missing audio","workflow":"render-qa","check":"tb evidence --video","scenario":"phone"},
+  {"key":"per-task-corrections","problem":"Multiple retries in one conversation inflate the evidence","workflow":"learn","check":"tb learn history","scenario":"retry"}
+]

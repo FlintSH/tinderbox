@@ -39,3 +39,7 @@ do not migrate a Three.js/canvas film merely because Remotion skills are install
 Prose, release notes and explanatory copy should match the user's existing
 voice and any voice rules in their global instructions: direct, specific and
 low-hype by default.
+
+Use `tb evidence --video movie.mp4` for a narrated export. Use plain
+`tb evidence` for intentionally silent media. Review joins and compare captions
+against the final audio. Use `share-file` for the reviewed output.

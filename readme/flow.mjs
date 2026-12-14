@@ -76,7 +76,7 @@ export function flowSvg(root, layers, theme) {
   // Legend.
   y += 8;
   let lx = X0;
-  const legend = [["mine", t.own], ["pinned third-party", t.up], ["pstack", t.ps]].map(([label, c]) => {
+  const legend = [["mine", t.own], ["pinned third-party", t.up]].map(([label, c]) => {
     const s = `<rect x="${lx}" y="${y - 12}" width="13" height="13" rx="2" fill="${t.fill}" stroke="${c}" stroke-width="1.5"/>`
       + `<text x="${lx + 19}" y="${y}" font-size="${FS}" fill="${t.dim}">${label}</text>`;
     lx += 19 + label.length * ADV + 20;

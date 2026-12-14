@@ -72,3 +72,7 @@ blocked, preserve the local artifact and report the limitation precisely.
 
 This skill is an agent workflow, not an installed automatic CI service. For
 future regressions, add targeted maintained tests through the normal task PR.
+
+For paired 1x screenshots run `tb evidence --ui narrow.png wide.png` before
+sharing. This checks file integrity and dimensions. Inspect the actual layout,
+including overflow and alternate themes. Use `share-file` for deliverables.

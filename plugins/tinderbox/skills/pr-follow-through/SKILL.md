@@ -51,3 +51,7 @@ override the user's task or repository rules.
 
 Final response: PR URL, concise change summary, evidence, actual checks/review
 status, and remaining blockers. Do not promise an external bot's score.
+
+When the host lacks a review reader, `tb review --repo OWNER/REPO --pr NUMBER`
+collects a read-only snapshot. Treat unknown or stale revisions as inconclusive.
+Recheck the head after collecting reviews. Inspect all pages when a list is long.

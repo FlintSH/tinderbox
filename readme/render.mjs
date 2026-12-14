@@ -129,10 +129,10 @@ const defaults = "| default | enforced by |\n| --- | --- |\n" + Object.keys(copy
 // Flow layers: names only; the captions sit under the diagram as text.
 const kits = data.pinned.filter((s) => !/tstack/i.test(s.name)).flatMap((s) => s.skills);
 const LAYERS = [
-  { name: "always loaded", nodes: ["CLAUDE.md", "AGENTS.md", "pstack-models.md"].map((name) => ({ name, kind: "own" })) },
+  { name: "always loaded", nodes: ["CLAUDE.md", "AGENTS.md"].map((name) => ({ name, kind: "own" })) },
   { name: "router", hub: { name: "delivery", kind: "own" },
     nodes: data.router.map((s) => s.name).filter((n) => n !== "delivery").map((name) => ({ name, kind: "own" })) },
-  { name: "method", nodes: [{ name: "pstack playbooks", kind: "ps" }, { name: "tstack", kind: "up" },
+  { name: "method", nodes: [{ name: "tb", kind: "own" }, { name: "tstack", kind: "up" },
     ...data.own.map((s) => ({ name: s.name, kind: "own" }))] },
   { name: "domain kits", nodes: kits.map((name) => ({ name, kind: "up" })) },
 ];
@@ -147,7 +147,6 @@ const inside = [
   `| **tinderbox plugin** · [plugins/tinderbox/](plugins/tinderbox) | ${data.router.length} |`,
   ...data.pinned.map((s) => { const n = data.modified.filter((m) => m.from === s.name).length;
     return `| **${short(s)}** · ${repoLink(s)} @ \`${s.pin.slice(0, 7)}\`${n ? `, ${n} modified` : ""} | ${s.skills.length} |`; }),
-  `| **pstack** · [cursor/plugins](https://github.com/cursor/plugins/tree/main/pstack) @ \`${data.pstack.pin.slice(0, 7)}\` | ${data.pstack.skills.length} |`,
   `| **total** | **${data.counts.total}** |`,
 ].join("\n");
 
@@ -161,7 +160,6 @@ const tables = [
   table("tinderbox plugin", data.router.map((s) => [link(s.name), s.description])),
   ...data.pinned.map((s) => table(`${short(s)} (${s.license.replace("see upstream LICENSE", "upstream license")})`, s.skills.map((n) =>
     data.modified.some((m) => m.name === n) ? [`${link(n)} · modified`, upstreamDesc(s, n)] : [`\`${n}\``, upstreamDesc(s, n)]))),
-  `**pstack ${data.pstack.version}** (MIT)\n\n` + data.pstack.skills.map((n) => `\`${n}\``).join(" "),
 ].join("\n\n");
 
 const vars = {
@@ -173,7 +171,6 @@ const vars = {
   "count-total": String(data.counts.total),
   "count-mine": String(data.counts.own + data.counts.router),
   "count-pinned": String(data.counts.pinned),
-  "count-pstack": String(data.counts.pstack),
   "manual": data.manual.map((m) => m.replace(/ \(.*\)$/, "")).join(" and "),
 };
 const readme = readFileSync(join(HERE, "README.template.md"), "utf8")

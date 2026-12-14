@@ -6,14 +6,12 @@ fine in text that only appears in README.md. A value of TODO shows up on
 the panel as a visible placeholder; NONE leaves that piece out. Blank lines split paragraphs.
 
 ## tagline
-My agent toolkit, designed to give agents autonomy and hold themselves to a high standard.
+My engineering toolkit for agents. Teach it once, test it everywhere.
 
 ## pitch
-most agent setups make agents faster. tinderbox is setup for them to finish. every skill here is to get an agent to work at a high level of depth and quality.
+i work from my phone as well as my desktop. a video sitting on a dev vm is no good to me if i can't open it. a green build tells me very little about how a gallery looks on a small screen.
 
-i've found that slop can be largely preventable given the right agent setup - although i do believe human review is still important.
-
-tinderbox is a collection of what works for me. some of it comes from other agent setups, some of it is tailored to how i work, some is left as is, and some is fully custom. it's the setup that works best for me, so take what's useful and change the rest.
+tinderbox is how i teach agents to finish the job. i keep the workflows i actually use, turn recurring mistakes into checks and run them against the same tasks across four clients.
 
 ## defaults-intro
 tinderbox ships with a couple of different opinionated defaults. mainly aimed around giving agents the tools to validate, test, and review their changes before handing off to you.
@@ -27,7 +25,7 @@ deliver the whole ask
 all frontend changes must be validated with demos prepared
 
 ## default-worktrees
-agents must use isolated worktrees and not step on eachother
+agents must use isolated worktrees and not step on each other
 
 ## default-identity
 always preserve product identity
@@ -45,13 +43,13 @@ always back everything in the repo being worked on and official docs
 every task goes through the same four layers. the rules load first, the router figures out what kind of work it is, and the right skills take it from there.
 
 ## flow-always
-the global rules every session starts with, for both claude code and codex.
+the global rules every session starts with, across claude code, codex, antigravity and opencode.
 
 ## flow-router
 delivery owns the task end to end and hands ui, pr and media work to the skill built for it.
 
 ## flow-method
-how the work actually gets done, with a strong set of standards.
+native workflows for fixes, features, measurements and reviews, backed by the tb command.
 
 ## flow-kits
 narrow skills that load when an agent touches their area.

@@ -25,7 +25,7 @@ v3=$(python3 -c "import json;print(json.load(open('.claude-plugin/marketplace.js
 [ "$v1" = "$v2" ] && [ "$v1" = "$v3" ] || err "plugin versions differ: $v1 $v2 $v3"
 
 if git ls-files --cached --others --exclude-standard -z | xargs -0 grep -IlE \
-  '(gh[pousr]_[A-Za-z0-9]{30,}|github_pat_[A-Za-z0-9_]{30,}|sk-(ant-)?[A-Za-z0-9_-]{30,}|AKIA[0-9A-Z]{16}|xox[baprs]-[A-Za-z0-9-]{10,}|-----BEGIN [A-Z ]*PRIVATE KEY)' 2>/dev/null; then
+  '(gh[pousr]_[A-Za-z0-9]{30,}|github_pat_[A-Za-z0-9_]{30,}|flr_[A-Za-z0-9_-]{20,}|sk-(ant-)?[A-Za-z0-9_-]{30,}|AKIA[0-9A-Z]{16}|xox[baprs]-[A-Za-z0-9-]{10,}|-----BEGIN [A-Z ]*PRIVATE KEY)' 2>/dev/null; then
   err "possible secret in the files above"
 fi
 
@@ -49,15 +49,15 @@ while read -r n; do [ -n "$n" ] && [ -d "skills/$n" ] && modified+=(":!skills/$n
 import json
 for s in json.load(open("upstream/sources.json"))["skills"]:
     for k in s["skills"]: print(k if isinstance(k, str) else k["name"])')
-if git ls-files --cached --others --exclude-standard -z -- plugins skills scripts router/core.md router/claude-rules router/codex router/antigravity \
-  docs upstream/pstack-codex upstream/patches upstream/overlays \
-  ':!skills/fl1nt-design' ':!skills/visual-polish-loop/references/worked-example.md' \
+if git ls-files --cached --others --exclude-standard -z -- plugins skills scripts router/core.md bin cli evals lessons profiles \
+  docs upstream/patches upstream/overlays \
+  ':!skills/fl1nt-design' ':!skills/flint-mode' ':!skills/visual-polish-loop/references/worked-example.md' \
   ':!skills/visual-polish-loop/references/directions.md' ${modified[@]+"${modified[@]}"} \
   | xargs -0 grep -nIE "$deny" 2>/dev/null; then
   err "personal references in generic files above (move them to router/personal/, or edit check.deny)"
 fi
 # Personal layers are published as examples: no home-directory paths in them.
-if git ls-files --cached --others --exclude-standard -z -- router/personal | xargs -0 grep -nIE '/home/[a-z]|/Users/[A-Za-z]' 2>/dev/null; then
+if git ls-files --cached --others --exclude-standard -z -- router/personal skills/flint-mode | xargs -0 grep -nIE '/home/[a-z]|/Users/[A-Za-z]' 2>/dev/null; then
   err "home-directory paths in router/personal/ above (use ~ or drop them)"
 fi
 

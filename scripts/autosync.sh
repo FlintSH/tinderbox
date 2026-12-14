@@ -30,7 +30,7 @@ flock -n 9 || { echo "another autosync is running"; exit 0; }
 watch=()
 for p in "$HOME/.agents/skills" "$HOME/.claude/skills" "$HOME/.codex/skills" \
   "$HOME/.claude/CLAUDE.md" "$HOME/.codex/AGENTS.md" "$HOME/.claude/rules" \
-  "$HOME/.gemini/config/pstack-models.md" "$HOME/.gemini/config/pstack-antigravity.md" "${TINDERBOX_PLUGIN_SRC:-}"; do
+  "$HOME/.gemini/config/AGENTS.md" "$HOME/.config/opencode/AGENTS.md" "${TINDERBOX_PLUGIN_SRC:-}"; do
   if [ -n "$p" ] && [ -e "$p" ]; then watch+=("$p"); fi
 done
 newest=""
@@ -75,7 +75,7 @@ if git diff --cached --name-only | grep -qE '^(skills|plugins)/|^upstream/source
   fi
 fi
 
-if ! scripts/check.sh; then
+if ! bin/tb verify; then
   echo "check failed; nothing pushed. Changed paths:"; git diff --cached --stat
   exit 1
 fi

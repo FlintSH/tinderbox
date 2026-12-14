@@ -48,7 +48,7 @@ def main():
             'path': r.get('path'),
             'line': r.get('line'),
             'created_at': r.get('submitted_at') or r.get('created_at'),
-        } for r in records[-30:]]
+        } for r in records]
     print(json.dumps(output, indent=2))
 
 

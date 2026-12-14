@@ -19,7 +19,7 @@ Every 10 minutes, `scripts/autosync.sh`:
    minutes, so a skill a model is still writing is not committed half done.
 2. Resets its own clone (`~/.local/share/tinderbox/autosync`) to `origin/main`.
    It never touches a checkout you are editing.
-3. Runs `scripts/sync-from-vm.sh`, then `scripts/check.sh`. A failed check
+3. Runs `scripts/sync-from-vm.sh`, then `bin/tb verify`. A failed check
    (frontmatter, JSON, a token, an AI attribution line) blocks the push and
    shows up in the journal.
 4. If skills changed, re-renders the README panels (`readme/render.mjs`,
@@ -47,8 +47,6 @@ repo autosync pushes to.
 | `$TINDERBOX_PLUGIN_SRC/plugins/tinderbox`, when set | `plugins/tinderbox/` |
 | the tinderbox block in `~/.claude/CLAUDE.md` / `~/.codex/AGENTS.md` | `router/core.md` |
 | everything else in that file, only when `TINDERBOX_PERSONAL` is set | `router/personal/$TINDERBOX_PERSONAL.md` |
-| rule files tinderbox ships (`router/claude-rules/*.md`), `~/.codex/pstack-models.md` | `router/claude-rules/`, `router/codex/` |
-| `~/.gemini/config/pstack-models.md`, `~/.gemini/config/pstack-antigravity.md` (Antigravity) | `router/antigravity/` |
 | enabled plugins, marketplaces, MCP server names | `upstream/installed.json` |
 
 Skills are discovered, so a skill a model writes into `~/.agents/skills` shows

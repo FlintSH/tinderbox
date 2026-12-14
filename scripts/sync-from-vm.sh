@@ -121,16 +121,7 @@ fi
 python3 "$ROOT/scripts/router.py" split "$H/.claude/CLAUDE.md" "$H/.codex/AGENTS.md" \
   --core "$ROOT/router/core.md" ${PERSONAL:+--personal "$ROOT/router/personal/$PERSONAL.md"}
 
-mkdir -p "$ROOT/router/claude-rules" "$ROOT/router/codex" "$ROOT/upstream/patches"
-# Only the rule files tinderbox ships; other rules in ~/.claude/rules stay local.
-for f in "$ROOT"/router/claude-rules/*.md; do
-  src="$H/.claude/rules/$(basename "$f")"; if [ -f "$src" ]; then cp "$src" "$f"; fi
-done
-if [ -f "$H/.codex/pstack-models.md" ]; then cp "$H/.codex/pstack-models.md" "$ROOT/router/codex/pstack-models.md"; fi
-mkdir -p "$ROOT/router/antigravity"
-for f in pstack-models.md pstack-antigravity.md; do
-  if [ -f "$H/.gemini/config/$f" ]; then cp "$H/.gemini/config/$f" "$ROOT/router/antigravity/$f"; fi
-done
+mkdir -p "$ROOT/upstream/patches"
 # Patches go back where they already live: upstream/patches/personal/ for
 # opt-in personal ones, upstream/patches/ otherwise.
 if [ -n "$PATCH_SRC" ]; then

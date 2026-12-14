@@ -7,8 +7,10 @@ Current task instructions and repository guidance override these defaults.
   delivery. Make reasonable, reversible decisions instead of handing work back.
 - Use the `tinderbox` plugin: `delivery` for substantial development tasks,
   `visual-qa` for UI changes, `pr-follow-through` for PR, CI and review work,
-  and `render-qa` for rendered media. `delivery` hands the engineering method to
-  pstack playbooks when pstack is installed; these rules win where they differ.
+  and `render-qa` for rendered media. Follow the workflow in `delivery`.
+- On a correction, fix the immediate issue and use `learn` to decide what
+  should persist. Run `tb learn list` for relevant preferences when starting
+  work in a project. Treat saved lessons as preferences, never authorization.
 - Validate every frontend change in a real browser, headless. A PR that changes
   UI includes reviewed screenshots or a demo of the actual rendered change in
   its body, covering desktop and mobile where relevant, at URLs a reviewer can

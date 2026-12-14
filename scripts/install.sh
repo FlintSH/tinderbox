@@ -5,11 +5,12 @@
 #   scripts/install.sh --upstream   Pinned third-party git skills from upstream/sources.json
 #                                   (one with a modified copy in skills/ is left to --skills)
 #   scripts/install.sh --plugin     the tinderbox plugin (delivery, visual-qa, pr-follow-through, render-qa) for Claude Code and Codex
-#   scripts/install.sh --pstack     pstack for Claude Code (cursor/plugins) and Codex (built locally), plus model sheets
+#   scripts/install.sh --cli     install the tb command
 #   scripts/install.sh --router     router/core.md as a managed block in ~/.claude/CLAUDE.md and ~/.codex/AGENTS.md; your own rules stay
-#   scripts/install.sh --antigravity  Antigravity (agy): skill symlinks, the router block, pstack sheets and Context7 in ~/.gemini/config
+#   scripts/install.sh --antigravity  Antigravity (agy): skill symlinks, the router block, Context7 in ~/.gemini/config
+#   scripts/install.sh --opencode   OpenCode skill links and router
 #   scripts/install.sh --autosync   systemd user timer that pushes live changes back here (scripts/autosync.sh)
-#   scripts/install.sh --all        everything except --router, --antigravity and --autosync
+#   scripts/install.sh --all        everything except --router, --antigravity, --opencode and --autosync
 #   add --dry-run to print actions without changing anything
 #
 # Files in upstream/overlays/<skill>/ are copied over that skill after install.
@@ -20,20 +21,20 @@ STATE="${HOME}/.local/share/tinderbox"
 BACKUP="$STATE/backup/$(date +%Y%m%d-%H%M%S)"
 AGENTS_SKILLS="${HOME}/.agents/skills"
 CLAUDE_SKILLS="${HOME}/.claude/skills"
-DRY=0; DO_SKILLS=0; DO_UP=0; DO_PLUGIN=0; DO_PSTACK=0; DO_ROUTER=0; DO_AUTOSYNC=0; DO_AGY=0
+DRY=0; DO_SKILLS=0; DO_UP=0; DO_PLUGIN=0; DO_CLI=0; DO_ROUTER=0; DO_AUTOSYNC=0; DO_AGY=0; DO_OC=0
 
 for a in "$@"; do
   case "$a" in
     --skills) DO_SKILLS=1 ;; --upstream) DO_UP=1 ;; --plugin) DO_PLUGIN=1 ;;
-    --pstack) DO_PSTACK=1 ;; --router) DO_ROUTER=1 ;; --autosync) DO_AUTOSYNC=1 ;;
-    --antigravity) DO_AGY=1 ;;
+    --cli) DO_CLI=1 ;; --router) DO_ROUTER=1 ;; --autosync) DO_AUTOSYNC=1 ;;
+    --antigravity) DO_AGY=1 ;; --opencode) DO_OC=1 ;;
     --dry-run) DRY=1 ;;
-    --all) DO_SKILLS=1; DO_UP=1; DO_PLUGIN=1; DO_PSTACK=1 ;;
-    -h|--help) sed -n 2,16p "$0"; exit 0 ;;
+    --all) DO_SKILLS=1; DO_UP=1; DO_PLUGIN=1; DO_CLI=1 ;;
+    -h|--help) sed -n 2,17p "$0"; exit 0 ;;
     *) echo "unknown option: $a" >&2; exit 2 ;;
   esac
 done
-[ $((DO_SKILLS+DO_UP+DO_PLUGIN+DO_PSTACK+DO_ROUTER+DO_AUTOSYNC+DO_AGY)) -gt 0 ] || { sed -n 2,16p "$0"; exit 2; }
+[ $((DO_SKILLS+DO_UP+DO_PLUGIN+DO_CLI+DO_ROUTER+DO_AUTOSYNC+DO_AGY+DO_OC)) -gt 0 ] || { sed -n 2,17p "$0"; exit 2; }
 
 run() { echo "+ $*"; [ "$DRY" = 1 ] || "$@"; }
 
@@ -98,28 +99,20 @@ fi
 HAVE_CLAUDE=0; HAVE_CODEX=0
 command -v claude >/dev/null && HAVE_CLAUDE=1
 command -v codex >/dev/null && HAVE_CODEX=1
-if [ $((DO_PLUGIN+DO_PSTACK)) -gt 0 ] && [ $((HAVE_CLAUDE+HAVE_CODEX)) = 0 ]; then
-  echo "! neither the claude nor the codex CLI is on PATH; skipping --plugin/--pstack" >&2
+if [ "$DO_PLUGIN" -gt 0 ] && [ $((HAVE_CLAUDE+HAVE_CODEX)) = 0 ]; then
+  echo "! neither the claude nor the codex CLI is on PATH; skipping --plugin" >&2
 fi
 
 if [ "$DO_PLUGIN" = 1 ]; then
   if [ "$HAVE_CLAUDE" = 1 ]; then run claude plugin marketplace add "$ROOT"; run claude plugin install tinderbox@tinderbox; fi
-  if command -v codex >/dev/null; then run codex plugin marketplace add "$ROOT" || true; run codex plugin add tinderbox@tinderbox || true; fi
+  if command -v codex >/dev/null; then run codex plugin marketplace add "$ROOT" || true; run codex plugin add tinderbox@tinderbox; fi
 fi
 
-if [ "$DO_PSTACK" = 1 ]; then
-  if [ "$HAVE_CLAUDE" = 1 ]; then
-    run claude plugin marketplace add cursor/plugins
-    run claude plugin install pstack@cursor-plugins
-    stash "${HOME}/.claude/rules/pstack-models.md"
-    run mkdir -p "${HOME}/.claude/rules"; run cp "$ROOT/router/claude-rules/pstack-models.md" "${HOME}/.claude/rules/"
-  fi
-  if command -v codex >/dev/null; then
-    run "$ROOT/scripts/build-pstack-codex.sh" "$STATE/pstack-codex"
-    run codex plugin marketplace add "$STATE/pstack-codex" || true
-    run codex plugin add pstack@tinderbox-pstack
-    stash "${HOME}/.codex/pstack-models.md"
-    run mkdir -p "${HOME}/.codex"; run cp "$ROOT/router/codex/pstack-models.md" "${HOME}/.codex/pstack-models.md"
+if [ "$DO_CLI" = 1 ]; then
+  run mkdir -p "$HOME/.local/bin"
+  if [ "$(readlink "$HOME/.local/bin/tb" || true)" != "$ROOT/bin/tb" ]; then
+    stash "$HOME/.local/bin/tb"
+    run ln -s "$ROOT/bin/tb" "$HOME/.local/bin/tb"
   fi
 fi
 
@@ -131,33 +124,32 @@ if [ "$DO_ROUTER" = 1 ]; then
   echo "  router/personal/ holds example personal layers; they are not installed."
 fi
 
-if [ "$DO_AGY" = 1 ]; then
-  command -v python3 >/dev/null || { echo "python3 is required for --antigravity" >&2; exit 1; }
-  # Antigravity reads global skills from ~/.gemini/config/skills and has no manual-only flag, so
-  # link the auto-routable skills there and leave pstack to be read by path (see the adapter).
-  # Links, not copies: edits to the live skills show up without a reinstall.
-  AGY="${HOME}/.gemini/config"; AGY_SKILLS="$AGY/skills"
-  if [ -f "${HOME}/.config/tinderbox/env" ]; then . "${HOME}/.config/tinderbox/env"; fi
-  PLUGIN_SKILLS="${TINDERBOX_PLUGIN_SRC:-$ROOT}/plugins/tinderbox/skills"
-  run mkdir -p "$AGY_SKILLS"
-  declare -A agy_seen=()
+link_adapter() {
+  local target_home="$1" links="$1/skills"
+  local d name target
+  local PLUGIN_SKILLS="$ROOT/plugins/tinderbox/skills"
+  run mkdir -p "$links"
+  declare -A seen=()
   for d in "$PLUGIN_SKILLS"/*/ "$AGENTS_SKILLS"/*/ "$CLAUDE_SKILLS"/*/; do
     d="${d%/}"; name="$(basename "$d")"
     [ -f "$d/SKILL.md" ] || continue
     [ "$name" = synced ] && continue
-    [ -n "${agy_seen[$name]:-}" ] && continue
-    agy_seen[$name]=1
+    [ -n "${seen[$name]:-}" ] && continue
+    seen[$name]=1
     target="$(readlink -f "$d")"
-    [ "$(readlink -f "$AGY_SKILLS/$name" 2>/dev/null)" = "$target" ] && continue
-    stash "$AGY_SKILLS/$name"
-    run ln -s "$target" "$AGY_SKILLS/$name"
+    [ "$(readlink -f "$links/$name" 2>/dev/null)" = "$target" ] && continue
+    stash "$links/$name"
+    run ln -s "$target" "$links/$name"
   done
   # Global rules: the same managed block as CLAUDE.md and AGENTS.md; your own rules below it stay.
-  python3 "$ROOT/scripts/router.py" install "$ROOT/router/core.md" "$AGY/AGENTS.md" \
+  python3 "$ROOT/scripts/router.py" install "$ROOT/router/core.md" "$target_home/AGENTS.md" \
     --backup "$BACKUP" $([ "$DRY" = 1 ] && echo --dry-run)
-  for f in pstack-models.md pstack-antigravity.md; do
-    if ! cmp -s "$ROOT/router/antigravity/$f" "$AGY/$f"; then stash "$AGY/$f"; run cp "$ROOT/router/antigravity/$f" "$AGY/$f"; fi
-  done
+}
+
+if [ "$DO_OC" = 1 ]; then link_adapter "$HOME/.config/opencode"; fi
+if [ "$DO_AGY" = 1 ]; then
+  AGY="$HOME/.gemini/config"
+  link_adapter "$AGY"
   # Context7 over stdio when its local server is installed. Other servers in the file stay.
   if C7="$(command -v context7-mcp)"; then
     echo "+ add context7 ($C7) to $AGY/mcp_config.json"
