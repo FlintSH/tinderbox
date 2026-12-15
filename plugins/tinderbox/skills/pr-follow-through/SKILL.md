@@ -19,8 +19,9 @@ override the user's task or repository rules.
 - Use the harness's review tools for targeted review (for example Claude Code's
   `pr-review-toolkit` or Codex's review command).
   Match reviewer effort to the change; a tiny fix does not need six agents.
-- Follow repository PR templates. Explain user-visible behavior, testing and
-  evidence with concise specifics, not a generic checklist full of claims.
+- For every new or edited PR body, use `file-pr` and its Markdown checker.
+  Keep the What / Why / How table, Demo and Verification checklist current
+  with the latest changes. Preserve required repository fields and evidence.
 
 ## After a PR is created or updated
 

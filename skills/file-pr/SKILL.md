@@ -1,56 +1,56 @@
 ---
 name: file-pr
-description: File a concise pull request. Use when the user asks to file, open, or create a PR.
+description: Use Review table format A for every pull request title and body you create, draft, rewrite or update. Validate the final Markdown before submission. For review comments alone, use leaving-pr-comments.
 ---
 
-# File PR
+# Write a pull request for a reviewer
 
-Before filing, check whether a PR for this branch already exists. Review the
-diff locally against the base branch (usually `origin/main`) to make sure its
-contents match the goal.
+Check the existing PR, repository requirements, actual base and branch diff.
+Preserve existing issue links, required disclosures and other authors' content.
+Match recent title conventions. Name the outcome in plain English, for example
+“Resume interrupted uploads with Retry”. Never add agent attribution.
 
-PR titles usually become commit messages, so follow the repository's title
-conventions. Look at recently merged PRs and Git history for examples. Prefer a
-concise, human-readable title that explains why the change matters:
+## Review table · format A
 
-BAD
+Start with [the template](assets/body.md). See [worked examples](references/examples.md).
+Keep this order for every size of change. Aim for 100 visible words, at most
+150 in the standard body. Use the same language as the product. Give each
+fact one home. Leave implementation inventories and commit summaries out.
 
-> ❌ perf(server): negotiate permessage-deflate on the websocket
+1. **What / Why / How**. Open with the two-column table, one short sentence
+   per row. Describe the new behavior, the problem it solves and the mechanism
+   a reviewer needs to understand. For internal work, explain the maintainer
+   impact. Use bold for key controls and backticks for exact values.
+2. **Demo**. Explain the example in one line. For UI work, use visual-qa and
+   capture the real application with disposable data. Prefer matching before
+   and after images in a table. Use a short clip for interactions. Cover
+   relevant phone and desktop layouts, review the captures and verify that
+   reviewers can open the uploaded URLs. Use direct image URLs for embeds
+   and stable page links for clips. Simulations and fixtures cannot replace
+   real UI proof. If blocked, disclose the gap and leave delivery incomplete.
+   For other work use a short input/output example, measured comparison,
+   documentation excerpt or concrete maintenance check. Never invent results.
+3. **Verification**. Use task list items with a short bold check name and
+   its observed outcome. Include the changed path and a nearby case when
+   relevant. Mark only passing checks complete. Leave failed, skipped or
+   blocked checks unchecked with the reason. State what remains uncertain.
+4. **Optional**. Fold useful reproduction steps under “How to verify this
+   yourself”. Put material limitations outside the fold in a GitHub NOTE
+   or WARNING. Remove empty sections, filler and unused placeholders.
 
-GOOD
+## Before submitting
 
-> ✅ perf(server): cut websocket frame size by 70%+ with gzipping
+Save the exact outgoing Markdown to a temporary file. From this skill folder run
+`python3 scripts/check_body.py BODY.md` and add `--ui` for interface changes.
+Fix errors and rerun after edits. Read the result on a narrow screen. The
+checker verifies structure only. Independently confirm evidence, readability,
+test claims, privacy and working links. If repository rules mandate another
+layout, preserve those requirements and validate the standard portion separately
+where possible. Report any exception. Do not silently drop mandatory fields.
 
-Open the description with a simple explanation of the problem based on the
-user's original prompt, then briefly explain the solution. Do not lead with an
-implementation inventory:
-
-BAD
-
-> ❌ Removed implicit workspace carry-over from every "new thread" entry point (cmd+n / cmd+shift+o, sidebar v1/v2 buttons, command palette). New threads inherit only the project from context; branch, worktree, and env mode always come from the configured defaults. Deleted buildContextualThreadOptions, startNewThreadInProjectFromContext, and the v1 sidebar's seed-context machinery.
-
-GOOD
-
-> ✅ My "new worktree" default was ignored when starting new threads on existing worktrees. Super unintuitive. Now your preferences always apply.
-
-Do not add model or harness attribution, such as `Created with <model> in
-<harness>.`, to the title or description.
-
-UI PRs must include reviewed screenshots or a short demo in the PR body that
-demonstrate the actual change. Capture the rendered application with disposable
-data, cover the changed interaction and relevant desktop/mobile layouts, and
-verify that the uploaded evidence URLs are accessible. Local paths, test results,
-and descriptions alone do not satisfy this requirement. Label component fixtures
-or simulations honestly; they do not replace evidence of the real application.
-If capture or upload is blocked, report the blocker and leave evidence delivery
-explicitly incomplete rather than presenting the UI PR as finished.
-
-Before submission, check the title, description, quotes, and attachments for
-secrets and private details.
-
-Open a real PR rather than a draft so review bots run. If `gh pr create` fails
-because the GraphQL rate limit is used up, open it through REST with
-`gh api repos/<owner>/<repo>/pulls -f title=... -f head=... -f base=... -F body=@<file>`. Follow the PR with `pr-follow-through`.
-
-Do not post a follow-up PR comment unless it serves the user's request. When a
-comment is needed, use the `leaving-pr-comments` skill.
+Only publish or edit a PR when authorized. Reuse an existing PR. Open ready
+for review unless a draft was requested or required. Prefer host PR tools.
+If GitHub CLI creation hits a GraphQL rate limit, check for an existing PR
+before retrying through REST. Confirm the posted body and attachments, then
+use pr-follow-through for CI and feedback. Use leaving-pr-comments for any
+necessary follow-up comment.

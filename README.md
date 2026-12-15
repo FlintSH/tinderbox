@@ -64,7 +64,7 @@ every task goes through the same four layers. the rules load first, the router f
 | skill | what it does |
 | --- | --- |
 | [council](skills/council/SKILL.md) · from tstack | Trigger this if the user says 'council'. |
-| [file-pr](skills/file-pr/SKILL.md) · from tstack | File a concise pull request. Use when the user asks to file, open, or create a PR. |
+| [file-pr](skills/file-pr/SKILL.md) · from tstack | Use Review table format A for every pull request title and body you create, draft, rewrite or update. Validate the final Markdown before submission. For review comments alone, use leaving-pr-comments. |
 | [leaving-pr-comments](skills/leaving-pr-comments/SKILL.md) · from tstack | Use whenever leaving comments on GitHub. |
 
 **tinderbox plugin**
@@ -89,7 +89,7 @@ every task goes through the same four layers. the rules load first, the router f
 | skill | what it does |
 | --- | --- |
 | [council](skills/council/SKILL.md) · modified | Trigger this if the user says 'council'. |
-| [file-pr](skills/file-pr/SKILL.md) · modified | File a concise pull request. Use when the user asks to file, open, or create a PR. |
+| [file-pr](skills/file-pr/SKILL.md) · modified | Use Review table format A for every pull request title and body you create, draft, rewrite or update. Validate the final Markdown before submission. For review comments alone, use leaving-pr-comments. |
 | [leaving-pr-comments](skills/leaving-pr-comments/SKILL.md) · modified | Use whenever leaving comments on GitHub. |
 
 Remotion skills and Playwright CLI skill are not installed by the script; it prints their install commands.
