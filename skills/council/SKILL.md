@@ -14,7 +14,7 @@ Bring in three delegates to help with the user's request, usually for review
 or feedback:
 
 - Claude Opus 5.5 (T3 id `claude-opus-5-5`), high reasoning effort.
-- GPT-6.2 Sol (T3 id `gpt-6.2-sol`), high reasoning effort.
+- GPT-6.3 Astra (T3 id `gpt-6.3-astra`), high reasoning effort.
 - Gemini 4 Neon (T3 id `gemini-4-neon`) on the Antigravity provider
   (`providerInstanceId` `antigravity`), `thinking_level` high.
 
@@ -44,7 +44,7 @@ Rounds: 2
 | Delegate | Round 1 | Round 2 |
 | --- | --- | --- |
 | Claude Opus 5.5 | 7/10 | 9/10 |
-| GPT-6.2 Sol | 8/10 | 10/10 |
+| GPT-6.3 Astra | 8/10 | 10/10 |
 | Gemini 4 Neon | 7/10 | 9/10 |
 ```
 
