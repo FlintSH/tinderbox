@@ -27,7 +27,7 @@ every task goes through the same four layers. the rules load first, the router f
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="assets/readme/flow-dark.svg">
   <source media="(prefers-color-scheme: light)" srcset="assets/readme/flow-light.svg">
-  <img alt="How a task flows through tinderbox, in four layers. 1, always loaded: CLAUDE.md, AGENTS.md. 2, router: delivery, which hands off to pr-follow-through, render-qa, visual-qa. 3, method: tb, tstack, fl1nt-design, flint-mode, learn, share-file, ui-content, visual-polish-loop. 4, domain kits: vercel-react-best-practices, vercel-composition-patterns, web-design-guidelines." src="assets/readme/flow-light.svg">
+  <img alt="How a task flows through tinderbox, in four layers. 1, always loaded: CLAUDE.md, AGENTS.md. 2, router: delivery, which hands off to pr-follow-through, render-qa, visual-qa. 3, method: tb, tstack, commit-style, fl1nt-design, flint-mode, learn, share-file, ui-content, visual-polish-loop. 4, domain kits: vercel-react-best-practices, vercel-composition-patterns, web-design-guidelines." src="assets/readme/flow-light.svg">
 </picture>
 
 - **always loaded:** the global rules every session starts with, across claude code, codex, antigravity and opencode.
@@ -39,19 +39,20 @@ every task goes through the same four layers. the rules load first, the router f
 
 | | skills |
 | --- | --: |
-| **mine** · [skills/](skills) | 6 |
+| **mine** · [skills/](skills) | 7 |
 | **tinderbox plugin** · [plugins/tinderbox/](plugins/tinderbox) | 4 |
 | **Vercel** · [vercel-labs/agent-skills](https://github.com/vercel-labs/agent-skills) @ `063bee9` | 3 |
 | **tstack** · [t3dotgg/tstack](https://github.com/t3dotgg/tstack) @ `1085050`, 3 modified | 3 |
-| **total** | **16** |
+| **total** | **17** |
 
 <details>
-<summary><b>every skill, with descriptions</b> (16)</summary>
+<summary><b>every skill, with descriptions</b> (17)</summary>
 
 **mine**
 
 | skill | what it does |
 | --- | --- |
+| [commit-style](skills/commit-style/SKILL.md) | Use whenever drafting or writing a git commit message, including amendments and squash merges. Write one short, plain, all-lowercase line. |
 | [fl1nt-design](skills/fl1nt-design/SKILL.md) | Apply the fl1nt.dev personal brand to interfaces, websites, desktop themes, graphics, documents, and other artifacts using verified website and rice evidence. Use when the user asks for fl1nt.dev branding, the fl1nt design language, or consistency with Flint's rice; do not apply merely because a project belongs to Flint. |
 | [flint-mode](skills/flint-mode/SKILL.md) | Use for Flint's development tasks and handoffs, including review fixes, design passes, performance comparisons and release prep. Apply only when the user's profile selects this mode. |
 | [learn](skills/learn/SKILL.md) | Use on user corrections, repeated friction or explicit lasting preferences. Fix the issue now, then decide whether a reusable check, workflow or private preference should change. |

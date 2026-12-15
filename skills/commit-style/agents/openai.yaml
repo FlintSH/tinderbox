@@ -1,0 +1,4 @@
+interface:
+  display_name: "Commit Style"
+  short_description: "Write simple, lowercase git commit messages"
+  default_prompt: "Use $commit-style to draft a commit message for the staged changes."
