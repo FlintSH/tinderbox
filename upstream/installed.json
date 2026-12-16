@@ -20,6 +20,7 @@
     ],
     "mcp_servers": [
       "context7",
+      "elevenlabs",
       "flare"
     ]
   }
