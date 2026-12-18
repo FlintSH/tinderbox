@@ -1,0 +1,140 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { summarize } from "./activity.mjs";
+const names = new Set(["delivery", "learn"]);
+const rule = {
+  key: "mobile",
+  rule: "Check mobile.",
+  scope: "global",
+  active: true,
+};
+const cmd = (id, input, rows) => ({
+  type: "command_execution",
+  status: "completed",
+  id,
+  input,
+  exitCode: 0,
+  output: JSON.stringify(rows),
+});
+test("only the written preference is recorded, list is not application", () => {
+  const list = cmd(1, "/usr/bin/bash -lc 'tb learn list'", [rule]);
+  const record = cmd(2, 'tb learn record focus "Keep focus" --task task', [
+    rule,
+    { key: "focus", scope: "global", rule: "Keep focus", active: false },
+  ]);
+  const result = summarize(
+    [list, list, record, cmd(3, "tb learn history", [rule])],
+    names,
+  );
+  assert.deepEqual(
+    [...result.learned],
+    [["focus", { rule: "Keep focus", active: false }]],
+  );
+  assert.deepEqual([...result.returned], [["mobile", "Check mobile."]]);
+  assert.equal(result.lookups, 1);
+  assert.equal(result.applied.size, 0);
+  assert.deepEqual(
+    [...summarize([cmd(4, "tb learn applied mobile", [rule])], names).applied],
+    ["mobile"],
+  );
+});
+test("counts calls separately from reads and ignores unrelated, failed and duplicated events", () => {
+  const read = {
+    type: "dynamic_tool",
+    id: 1,
+    status: "completed",
+    toolName: "Read",
+    input: { file_path: "~/.agents/skills/delivery/SKILL.md" },
+  };
+  const call = {
+    ...read,
+    id: 2,
+    toolName: "Skill",
+    input: { skill: "tinderbox:delivery" },
+  };
+  const result = summarize(
+    [
+      read,
+      read,
+      call,
+      cmd(3, "cat ~/.claude/skills/delivery/SKILL.md"),
+      cmd(4, "cat skills/other/SKILL.md"),
+      { ...read, id: 5, status: "failed" },
+      { ...read, id: 6, type: "user_message" },
+      cmd(7, "echo cat skills/learn/SKILL.md"),
+      { ...cmd(8, "tb learn applied mobile"), exitCode: 1 },
+    ],
+    names,
+  );
+  assert.deepEqual(
+    [...result.skills],
+    [
+      ["delivery", { reads: 2, calls: 0 }],
+      ["tinderbox:delivery", { reads: 0, calls: 1 }],
+    ],
+  );
+  assert.equal(result.applied.size, 0);
+});
+test("missing results and failed lookups do not create lessons", () => {
+  const result = summarize(
+    [
+      cmd(1, "tb learn list"),
+      cmd(2, 'tb learn record mobile "Check mobile" --task x'),
+      { ...cmd(3, "tb learn list", [rule]), status: "failed" },
+    ],
+    names,
+  );
+  assert.equal(result.missing, 2);
+  assert.equal(result.returned.size + result.learned.size, 0);
+});
+test("recover structured results in compound commands, never infer use from a pipe", () => {
+  const item = cmd(
+    1,
+    `/bin/bash -lc "cat skills/learn/SKILL.md; tb learn list; pwd"`,
+  );
+  item.output = "before\n" + JSON.stringify([rule], null, 2) + "\nafter";
+  const result = summarize(
+    [
+      item,
+      cmd(2, "tb learn list | head -5"),
+      cmd(3, "echo 'tb learn list'"),
+      cmd(4, "tb learn applied mobile; true"),
+    ],
+    names,
+  );
+  assert.equal(result.lookups, 2);
+  assert.equal(result.skills.get("learn").reads, 1);
+  assert.equal(result.returned.get("mobile"), rule.rule);
+  assert.equal(result.applied.size, 0);
+  assert.equal(result.missing, 2);
+});
+test("keep two writes separate and exclude unrelated existing lessons", () => {
+  const item = cmd(
+    1,
+    "tb learn record mobile 'Check mobile.' --task x; tb learn record other 'Other' --task y",
+  );
+  item.output =
+    JSON.stringify([rule]) +
+    "\n" +
+    JSON.stringify([rule, { ...rule, key: "other", rule: "Other" }]);
+  assert.deepEqual(
+    [...summarize([item], names).learned.keys()],
+    ["mobile", "other"],
+  );
+});
+
+test("agent-host activity supplies missing results and explicit acknowledgements", () => {
+  const rows = [
+    { ...rule, event: "retrieved" },
+    { ...rule, event: "applied" },
+    { ...rule, key: "other", event: "recorded" },
+    { ...rule, key: "other", event: "undo" },
+  ];
+  const result = summarize(
+    [cmd(1, "tb learn activity", rows), cmd(2, "tb learn activity", rows)],
+    names,
+  );
+  assert.deepEqual([...result.applied], ["mobile"]);
+  assert.equal(result.learned.size, 1);
+  assert.equal(result.learned.get("other").change, "undo");
+});

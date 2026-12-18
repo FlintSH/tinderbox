@@ -1,0 +1,196 @@
+// Parse simple shell sequences without evaluating them. Ignore quoted examples,
+// heredocs and control structures. A pipeline can hide a command's result.
+function commands(input) {
+  const text = input.trim();
+  const shell = text.match(
+    /^(?:\S*\/)?(?:bash|sh|zsh|fish)\s+-l?c\s+(['"])([\s\S]*)\1$/,
+  );
+  const src = shell ? shell[2] : text;
+  if (src.includes("<<") || src.length > 65536) return [];
+  const result = [];
+  let quote = "",
+    word = "",
+    args = [];
+  function flush() {
+    if (word) args.push(word);
+    word = "";
+  }
+  for (let i = 0; i < src.length; i++) {
+    const c = src[i];
+    if (c === "\\" && quote !== "'") {
+      word += src[++i] ?? "";
+      continue;
+    }
+    if (quote) {
+      if (c === quote) quote = "";
+      else word += c;
+      continue;
+    }
+    if (c === "'" || c === '"' || c === "`") {
+      quote = c;
+      continue;
+    }
+    if (c === "#" && !word) {
+      while (i < src.length && src[i] !== "\n") i++;
+      i--;
+      continue;
+    }
+    if (";&|\n".includes(c)) {
+      flush();
+      if (args.length) result.push(args);
+      args = [];
+      continue;
+    }
+    if (/\s/.test(c)) flush();
+    else word += c;
+  }
+  if (quote) return [];
+  flush();
+  if (args.length) result.push(args);
+  return result;
+}
+
+// Tinderbox emits pretty JSON. Recover complete arrays from mixed command
+// output only when all entries match the lesson schema.
+function collections(output) {
+  if (typeof output !== "string" || output.length > 2_000_000) return [];
+  const result = [];
+  for (const [match] of output.matchAll(
+    /^\[(?:[^\n]*\]|\s*\n[\s\S]*?^\])\s*$/gm,
+  )) {
+    try {
+      const rows = JSON.parse(match);
+      if (
+        Array.isArray(rows) &&
+        rows.every(
+          (r) =>
+            typeof r?.key === "string" &&
+            typeof r.active === "boolean" &&
+            typeof r.rule === "string" &&
+            r.rule.length <= 400,
+        )
+      )
+        result.push(rows);
+    } catch {
+      /* Incomplete or unrelated output. */
+    }
+  }
+  return result;
+}
+
+export function summarize(items, names) {
+  const seen = new Set(),
+    skills = new Map(),
+    learned = new Map(),
+    returned = new Map();
+  const applied = new Set(),
+    unverified = new Set();
+  let lookups = 0,
+    missing = 0;
+  function skill(name, kind) {
+    if (typeof name !== "string" || !names.has(name.split(":").at(-1))) return;
+    const counts = skills.get(name) ?? { reads: 0, calls: 0 };
+    counts[kind]++;
+    skills.set(name, counts);
+  }
+  function read(path) {
+    const match =
+      typeof path === "string" &&
+      path.match(/(?:^|[\\/])skills[\\/]([\w-]+)[\\/]SKILL\.md$/i);
+    if (match) skill(match[1], "reads");
+  }
+  for (const item of items) {
+    if (
+      !item ||
+      item.status !== "completed" ||
+      seen.has(item.id) ||
+      item.outputIndicatesFailure
+    )
+      continue;
+    seen.add(item.id);
+    if (item.type === "dynamic_tool") {
+      if (item.output?.success === false) continue;
+      const input = item.input;
+      const tool = item.toolName?.toLowerCase();
+      if (tool === "read" || tool === "read_file")
+        read(input?.file_path ?? input?.path ?? input?.Path ?? input?.filePath);
+      if (tool === "skill" || tool === "use_skill")
+        skill(input?.skill ?? input?.name ?? input?.id, "calls");
+      continue;
+    }
+    if (
+      item.type !== "command_execution" ||
+      (item.exitCode ?? 0) !== 0 ||
+      typeof item.input !== "string" ||
+      !/SKILL\.md|\btb\b/i.test(item.input)
+    )
+      continue;
+    const actions = [];
+    for (const [path, ...args] of commands(item.input)) {
+      const tool = path.split("/").at(-1);
+      if (["cat", "head", "tail", "sed", "bat", "less"].includes(tool))
+        args.forEach(read);
+      if (
+        tool === "tb" &&
+        args[0] === "learn" &&
+        [
+          "list",
+          "record",
+          "history",
+          "undo",
+          "restore",
+          "activity",
+          "applied",
+        ].includes(args[1])
+      )
+        actions.push([args[1], args[2], args.includes("--project")]);
+    }
+    if (!actions.length) continue;
+    const results = collections(item.output);
+    for (const [index, [action, key, project]] of actions.entries()) {
+      const rows = results.length === actions.length ? results[index] : null;
+      if (action === "activity") {
+        if (!rows) {
+          missing++;
+          continue;
+        }
+        for (const row of rows) {
+          if (row.event === "retrieved" || row.event === "applied")
+            returned.set(row.key, row.rule);
+          if (row.event === "applied") applied.add(row.key);
+          if (row.event === "recorded")
+            learned.set(row.key, { rule: row.rule, active: row.active });
+          if (row.event === "undo" || row.event === "restore") {
+            const entry = learned.get(row.key);
+            if (entry) entry.change = row.event;
+          }
+        }
+      } else if (action === "list") {
+        lookups++;
+        if (!rows) missing++;
+        for (const row of rows ?? [])
+          if (row.active) returned.set(row.key, row.rule);
+      } else if (action === "applied") {
+        const rule = rows?.find((r) => r.key === key && r.active);
+        if (rule) {
+          applied.add(key);
+          returned.set(key, rule.rule);
+        } else missing++;
+      } else if (
+        action === "record" &&
+        /^[a-z0-9][a-z0-9-]{1,63}$/.test(key ?? "")
+      ) {
+        const row = rows?.find(
+          (r) => r.key === key && (r.scope !== "global") === project,
+        );
+        if (row) learned.set(key, { rule: row.rule, active: row.active });
+        else {
+          unverified.add(key);
+          missing++;
+        }
+      }
+    }
+  }
+  for (const key of learned.keys()) unverified.delete(key);
+  return { skills, learned, returned, applied, lookups, missing, unverified };
+}

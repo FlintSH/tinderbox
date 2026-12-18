@@ -4,6 +4,7 @@ import hashlib
 import re
 import sqlite3
 
+import learn_activity
 from common import STATE, identity
 
 
@@ -28,11 +29,19 @@ def register(parser):
     )
     cmds.add_parser("list")
     cmds.add_parser("history")
+    cmds.add_parser("activity", help="Show private learning events for this thread")
+    cmds.add_parser("applied", help="Mark one active preference as used").add_argument(
+        "key"
+    )
     for action in ["undo", "restore"]:
         cmds.add_parser(action).add_argument("id", type=int)
 
 
 def run(args):
+    if args.action == "activity":
+        return learn_activity.history()
+    token = learn_activity.thread()
+    events = []
     STATE.mkdir(parents=True, mode=0o700, exist_ok=True)
     with sqlite3.connect(STATE / "lessons.db", timeout=10) as db:
         db.row_factory = sqlite3.Row
@@ -52,7 +61,7 @@ def run(args):
                     or re.search(
                         r"[\r\n]|Bearer |flr_|ghp_|github_pat_|\bsk-[a-zA-Z0-9_-]{12,}|://|/(?:home|Users)/|password\s*=",
                         s,
-                        re.I,
+                        re.IGNORECASE,
                     )
                 ):
                     raise ValueError(
@@ -70,12 +79,19 @@ def run(args):
                 raise ValueError(
                     "Reuse the exact existing rule for a repeat. Undo conflicting records first."
                 )
-            db.execute(
+            changed = db.execute(
                 """INSERT INTO lessons(key,rule,scope,task,explicit,proof) VALUES (?,?,?,?,?,?)
                 ON CONFLICT(scope,key,task) DO UPDATE SET explicit=max(explicit,excluded.explicit)
-                WHERE lessons.undone=0 AND lessons.rule=excluded.rule""",
+                WHERE lessons.undone=0 AND lessons.rule=excluded.rule
+                AND lessons.explicit < excluded.explicit""",
                 (args.key, args.rule, scope, task, args.explicit, args.check),
             )
+            if token and changed.rowcount:
+                observation = db.execute(
+                    "SELECT id FROM lessons WHERE scope=? AND key=? AND task=?",
+                    (scope, args.key, task),
+                ).fetchone()
+                events.append(change_event(db, "recorded", observation["id"]))
         elif args.action in ("undo", "restore"):
             if (
                 args.action == "restore"
@@ -86,10 +102,16 @@ def run(args):
                 ).fetchone()
             ):
                 raise ValueError("Conflicting active rule")
-            if not db.execute(
-                "UPDATE lessons SET undone=? WHERE id=?",
-                (args.action == "undo", args.id),
+            undone = args.action == "undo"
+            if db.execute(
+                "UPDATE lessons SET undone=? WHERE id=? AND undone!=?",
+                (undone, args.id, undone),
             ).rowcount:
+                if token:
+                    events.append(change_event(db, args.action, args.id))
+            elif not db.execute(
+                "SELECT 1 FROM lessons WHERE id=?", (args.id,)
+            ).fetchone():
                 raise ValueError("Unknown observation")
         if args.action == "history":
             return [
@@ -105,8 +127,34 @@ def run(args):
                           GROUP BY key,scope,rule ORDER BY key""",
             (here,),
         )
-        return [
+        result = [
             dict(r, active=bool(r["explicit"] or r["observations"] >= 2))
             for r in rows
-            if args.action != "list" or r["explicit"] or r["observations"] >= 2
+            if args.action not in ("list", "applied")
+            or r["explicit"]
+            or r["observations"] >= 2
         ]
+
+        if args.action == "applied":
+            result = [row for row in result if row["key"] == args.key]
+            if len(result) != 1:
+                raise ValueError("Expected exactly one active preference for this key")
+        if token and args.action in ("list", "applied"):
+            event = "retrieved" if args.action == "list" else "applied"
+            events = [
+                (event, row["key"], max(map(int, row["ids"].split(","))), True)
+                for row in result
+            ]
+    learn_activity.log(token, events)
+    return result
+
+
+def change_event(db, event, observation_id):
+    # Snapshot whether this rule remains active, even after undoing one observation.
+    row = db.execute(
+        """SELECT a.key, count(b.id) >= 2 OR coalesce(max(b.explicit),0) AS active
+           FROM lessons a LEFT JOIN lessons b ON b.scope=a.scope AND b.key=a.key
+           AND b.rule=a.rule AND b.undone=0 WHERE a.id=? GROUP BY a.id""",
+        (observation_id,),
+    ).fetchone()
+    return event, row["key"], observation_id, bool(row["active"])
