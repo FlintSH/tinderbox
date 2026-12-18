@@ -107,6 +107,9 @@ read-only from another program with `file:...lessons.db?mode=ro`. An earlier
 `thread-activity/events.db` is imported into it once and renamed to
 `events.db.migrated`.
 
+That file is current only while SQLite is the store. On Postgres, see
+[Reading it from another program](#reading-it-from-another-program).
+
 ### Postgres
 
 tinderbox can use a Postgres database you run instead. It needs psycopg 3,
@@ -140,6 +143,27 @@ For a dashboard, create a role in Postgres and let it read only the views:
 ```sh
 tb db grant-reader dashboard_reader
 ```
+
+#### Reading it from another program
+
+`lessons.db` stops changing once Postgres is the store: a migration renames
+it to a backup, and `tb db use postgres` leaves it as it was. Point a program
+that read the file at the `tinderbox` schema instead. `tb db status` prints
+the backend in use.
+
+For the preferences alone there is a local copy that needs no connection,
+`~/.local/state/tinderbox/lessons-snapshot.json`. It is
+`{"saved": "<UTC time>", "lessons": [...]}`, and each row has `id`, `key`,
+`rule`, `scope`, `explicit`, `proof` and `undone`. It lists every observation
+that has not been undone, one row for each task a preference was recorded in.
+[Corrections](ROUTING.md#corrections) says which preferences that makes
+active.
+
+The snapshot is kept only while Postgres is the store. A migration writes it,
+and so does every `tb learn` command that succeeds against Postgres, other
+than `activity`. Each save renames a new file over the old one, so to react
+to a change, watch the folder: a watch on the file itself keeps following the
+one that was replaced.
 
 #### When Postgres is unreachable
 
@@ -176,8 +200,10 @@ any rows a command that had already opened the file wrote to the backup. It copi
 every table in one transaction, keeping IDs, and compares a checksum of each
 table before committing. The target must be empty or already hold exactly the
 same rows. After a move to Postgres the SQLite file is renamed to
-`lessons-<time>.db` as a backup. `tb db migrate --to sqlite` copies back into
-a fresh local file and leaves the Postgres data in place.
+`lessons-<time>.db` as a backup. tinderbox does not write to the backup again,
+so a program that read `lessons.db` has to
+[change with it](#reading-it-from-another-program). `tb db migrate --to sqlite`
+copies back into a fresh local file and leaves the Postgres data in place.
 
 ## Erasing
 
