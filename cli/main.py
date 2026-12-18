@@ -47,6 +47,7 @@ def telemetry_run(args):
     return {
         "decisions": telemetry.decisions,
         "hook": telemetry.hook,
+        "import": telemetry.import_t3,
         "export": telemetry.export,
         "erase": telemetry.erase,
     }[args.action](args)
@@ -82,7 +83,8 @@ def main():
     p = sub("telemetry", telemetry_run, "Read, export or erase private telemetry")
     t = p.add_subparsers(dest="action", required=True)
     t.add_parser("decisions", help="Decisions recorded in this thread")
-    t.add_parser("hook", help="Record a skill call from a Claude Code hook")
+    t.add_parser("import", help="Bring skill usage over from T3, for every provider")
+    t.add_parser("hook", help="No-op kept for older Claude Code hook configs")
     e = t.add_parser("export", help="Rows from the stable views")
     e.add_argument("--view", choices=["all", "usage", "decisions", "stats"], default="all")
     e.add_argument("--since", help="UTC date or time")

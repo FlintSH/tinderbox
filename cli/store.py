@@ -31,7 +31,7 @@ SNAPSHOT = STATE / "lessons-snapshot.json"
 DOWN = STATE / "database-down"
 VENV = Path.home() / ".local/share/tinderbox/venv"
 VENV_HINT = "~/.local/share/tinderbox/venv"
-SCHEMA = 1
+SCHEMA = 2
 BACKOFF = 60
 CONNECT_TIMEOUT = 2
 LOCK_ID = 74_616_982
@@ -355,18 +355,22 @@ def ddl(kind):
         f"""{view} source_stats AS
             SELECT kind, key,
                    SUM(retrieved) AS retrieved, SUM(applied) AS applied,
-                   SUM(invoked) AS invoked, SUM(decided) AS decisions,
+                   SUM(invoked) AS invoked, SUM(reads) AS reads,
+                   SUM(decided) AS decisions,
                    COUNT(DISTINCT thread) AS threads, MAX(created) AS last_used
             FROM (
                 SELECT kind, key, thread, created,
                        CASE WHEN event = 'retrieved' THEN 1 ELSE 0 END AS retrieved,
                        CASE WHEN event = 'applied' THEN 1 ELSE 0 END AS applied,
                        CASE WHEN event = 'invoked' THEN 1 ELSE 0 END AS invoked,
+                       CASE WHEN event = 'read' THEN 1 ELSE 0 END AS reads,
                        0 AS decided
-                FROM usage WHERE event IN ('retrieved', 'applied', 'invoked')
+                FROM usage WHERE event IN ('retrieved', 'applied', 'invoked', 'read')
                 UNION ALL
-                SELECT kind, key, thread, created, 0, 0, 0, 1 FROM decisions
+                SELECT kind, key, thread, created, 0, 0, 0, 0, 1 FROM decisions
             ) activity GROUP BY kind, key""",
+        f"""CREATE TABLE IF NOT EXISTS import_state (
+            source TEXT PRIMARY KEY, last_rowid {ref} NOT NULL, updated TEXT)""",
         "CREATE TABLE IF NOT EXISTS schema_version (version INTEGER NOT NULL)",
     ]
 
@@ -393,6 +397,9 @@ def ensure_schema(store):
         return
     with store.transaction(lock=True):
         if schema_version(store) < SCHEMA:
+            # Views change shape between versions; tables only gain columns.
+            for view in VIEWS:
+                store.run(f"DROP VIEW IF EXISTS {view}")
             for statement in ddl(store.kind):
                 store.run(statement)
             store.run("INSERT INTO schema_version(version) VALUES (?)", (SCHEMA,))

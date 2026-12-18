@@ -47,7 +47,45 @@ function commands(input) {
   if (quote) return [];
   flush();
   if (args.length) result.push(args);
-  return result;
+  return result.map(command).filter((args) => args.length);
+}
+
+// Drop what runs before the command itself: shell keywords from if, while and
+// for, a leading time or env, and VAR=value assignments.
+const PREFIX = new Set([
+  "if",
+  "then",
+  "else",
+  "elif",
+  "while",
+  "until",
+  "do",
+  "!",
+  "{",
+  "(",
+  "time",
+  "env",
+  "command",
+  "exec",
+  "nohup",
+]);
+function command(args) {
+  let i = 0;
+  while (
+    i < args.length &&
+    (PREFIX.has(args[i]) || /^[A-Za-z_]\w*=/.test(args[i]))
+  )
+    i++;
+  return args.slice(i);
+}
+
+// Antigravity reports "Command exited with code N." and "Command output:"
+// ahead of the output, with CRLF line ends from its terminal.
+function plain(output) {
+  if (typeof output !== "string") return output;
+  return output
+    .replace(/\r\n?/g, "\n")
+    .replace(/^Command exited with code \d+\.\n+(?:Command output:\n)?/, "");
 }
 
 const DECISION_SOURCE = /^(preference|skill):[a-z0-9][a-z0-9-]{1,63}$/;
@@ -130,8 +168,14 @@ export function summarize(items, names) {
       if (item.output?.success === false) continue;
       const input = item.input;
       const tool = item.toolName?.toLowerCase();
-      if (tool === "read" || tool === "read_file")
-        read(input?.file_path ?? input?.path ?? input?.Path ?? input?.filePath);
+      if (["read", "read_file", "view", "view_file"].includes(tool))
+        read(
+          input?.file_path ??
+            input?.path ??
+            input?.Path ??
+            input?.AbsolutePath ??
+            input?.filePath,
+        );
       if (tool === "skill" || tool === "use_skill")
         skill(input?.skill ?? input?.name ?? input?.id, "calls");
       continue;
@@ -146,7 +190,19 @@ export function summarize(items, names) {
     const actions = [];
     for (const [path, ...args] of commands(item.input)) {
       const tool = path.split("/").at(-1);
-      if (["cat", "head", "tail", "sed", "bat", "less"].includes(tool))
+      if (
+        [
+          "cat",
+          "head",
+          "tail",
+          "sed",
+          "bat",
+          "less",
+          "more",
+          "nl",
+          "awk",
+        ].includes(tool)
+      )
         args.forEach(read);
       if (tool === "tb" && args[0] === "decision")
         actions.push(["decision", args[1]]);
@@ -166,7 +222,7 @@ export function summarize(items, names) {
         actions.push([args[1], args[2], args.includes("--project")]);
     }
     if (!actions.length) continue;
-    const results = collections(item.output);
+    const results = collections(plain(item.output));
     for (const [index, [action, key, project]] of actions.entries()) {
       const rows = results.length === actions.length ? results[index] : null;
       if (action === "decision") {

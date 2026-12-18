@@ -74,6 +74,12 @@ Removing the marker and the instruction stops future reporting. Saved
 transcript entries remain. Skills are counted from T3's existing tool
 records and require no extra agent work.
 
+It works the same for every provider T3 runs. It reads the skill tools of
+Claude Code and OpenCode, Read tools and `cat`-style reads of `SKILL.md`
+(how Codex and Antigravity load skills), commands wrapped in `bash -lc` or in
+`if … then`, and Antigravity's command output with its exit-code preamble and
+CRLF line ends.
+
 ## Reading the evidence
 
 The section lists, in order:

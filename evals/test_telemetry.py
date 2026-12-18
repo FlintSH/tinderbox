@@ -23,7 +23,11 @@ class Base(unittest.TestCase):
             for k, v in os.environ.items()
             if not k.startswith(("GIT_", "TINDERBOX_", "TB_", "CODEX_", "CLAUDE"))
         }
-        self.env.update(HOME=tmp.name, T3CODE_THREAD_ID="thread-private")
+        self.env.update(
+            HOME=tmp.name,
+            T3CODE_THREAD_ID="thread-private",
+            T3CODE_HOME=str(self.home / ".t3"),
+        )
         self.marker = self.home / ".config/tinderbox/thread-activity.enabled"
         self.marker.parent.mkdir(parents=True)
         self.marker.touch()
@@ -245,21 +249,9 @@ class Decisions(Base):
         )
 
     def test_skill_decision_and_hook(self):
-        out = self.tb(
-            "telemetry",
-            "hook",
-            stdin=json.dumps(
-                {"tool_name": "Skill", "tool_input": {"skill": "tinderbox:visual-qa"}}
-            ),
-        )
-        self.assertEqual(out, "")
-        for payload in (
-            "not json",
-            json.dumps({"tool_name": "Skill", "tool_input": {"skill": "unknown-skill"}}),
-            json.dumps({"tool_name": "Read", "tool_input": {}}),
-        ):
-            self.assertEqual(self.tb("telemetry", "hook", stdin=payload), "")
-        self.assertEqual(self.usage(), [("skill", "visual-qa", "invoked")])
+        payload = {"tool_name": "Skill", "tool_input": {"skill": "visual-qa"}}
+        self.assertEqual(self.tb("telemetry", "hook", stdin=json.dumps(payload)), "")
+        self.assertFalse(self.db.exists())  # skills now come from T3 for every client
         row = self.tb(
             "decision", "skill:ui-content", "--removed", "copy", "--what", "hero tagline",
             "--note", "restated the heading",
@@ -316,6 +308,127 @@ class Decisions(Base):
         self.assertEqual(len(self.learn("list")), 1)
 
 
+class T3:
+    """A minimal T3 store with the tables and payload shapes the importer reads."""
+
+    def __init__(self, home):
+        path = home / ".t3/userdata/statev2.sqlite"
+        path.parent.mkdir(parents=True, exist_ok=True)
+        self.db = sqlite3.connect(path)
+        self.db.executescript(
+            """CREATE TABLE IF NOT EXISTS orchestration_v2_projection_turn_items (
+                   turn_item_id TEXT PRIMARY KEY, thread_id TEXT, type TEXT,
+                   status TEXT, payload_json TEXT);
+               CREATE TABLE IF NOT EXISTS orchestration_v2_projection_threads (
+                   thread_id TEXT PRIMARY KEY, project_id TEXT,
+                   provider_instance_id TEXT, default_provider TEXT);
+               CREATE TABLE IF NOT EXISTS projection_projects (
+                   project_id TEXT PRIMARY KEY, workspace_root TEXT);"""
+        )
+        self.count = 0
+
+    def thread(self, thread, provider, root=None):
+        self.db.execute("INSERT OR REPLACE INTO projection_projects VALUES ('p-' || ?, ?)", (thread, root))
+        self.db.execute(
+            "INSERT OR REPLACE INTO orchestration_v2_projection_threads VALUES (?, 'p-' || ?, ?, ?)",
+            (thread, thread, provider, provider),
+        )
+        self.db.commit()
+
+    def item(self, tool, data, thread="thread-private", provider="claudeAgent", status="completed", kind="dynamic_tool"):
+        self.count += 1
+        item_id = f"turn-item:provider:{provider}:native-item:{self.count}"
+        payload = dict(
+            id=item_id, type=kind, status=status, toolName=tool, input=data,
+            startedAt="2026-12-01T10:00:00.000Z", completedAt="2026-12-01T10:00:01.000Z",
+            updatedAt="2099-01-01T00:00:00.000Z",
+        )
+        self.db.execute(
+            "INSERT INTO orchestration_v2_projection_turn_items VALUES (?,?,?,?,?)",
+            (item_id, thread, kind, status, json.dumps(payload)),
+        )
+        self.db.commit()
+        return item_id
+
+    def finish(self, item_id):
+        self.db.execute(
+            "UPDATE orchestration_v2_projection_turn_items SET status='completed' WHERE turn_item_id=?",
+            (item_id,),
+        )
+        self.db.commit()
+
+
+class Clients(Base):
+    def skill_rows(self):
+        with sqlite3.connect(self.db) as db:
+            return db.execute(
+                "SELECT client,key,event,created FROM usage WHERE kind='skill' ORDER BY client,key,event"
+            ).fetchall()
+
+    def test_imports_skill_use_from_every_provider(self):
+        t3 = T3(self.home)
+        for thread, name in (("c", "claudeAgent"), ("x", "codex"), ("o", "opencode"), ("a", "antigravity")):
+            t3.thread(thread, name)
+        t3.item("Skill", {"skill": "tinderbox:delivery"}, "c", "claudeAgent")
+        t3.item("Read", {"file_path": "/x/skills/learn/SKILL.md"}, "c", "claudeAgent")
+        t3.item(None, "/bin/bash -lc 'cat /x/skills/visual-qa/SKILL.md'", "x", "codex", kind="command_execution")
+        t3.item("skill", {"id": "delivery"}, "o", "opencode")
+        t3.item("read", {"path": "/x/skills/learn/SKILL.md"}, "o", "opencode")
+        t3.item("Read", {"Path": "/x/skills/ui-content/SKILL.md"}, "a", "antigravity")
+        # Not counted: unknown skills, other files, listing a skill, failed calls.
+        t3.item("skill", {"id": "deep-research"}, "o", "opencode")
+        t3.item("Read", {"file_path": "/x/skills/learn/README.md"}, "c", "claudeAgent")
+        t3.item(None, "ls /x/skills/learn/SKILL.md", "x", "codex", kind="command_execution")
+        t3.item("Skill", {"skill": "learn"}, "c", "claudeAgent", status="failed")
+        pending = t3.item("Skill", {"skill": "council"}, "c", "claudeAgent", status="running")
+
+        self.assertEqual(self.tb("telemetry", "import")["imported"], 6)
+        expected = [
+            ("antigravity", "ui-content", "read"),
+            ("claude", "delivery", "invoked"),
+            ("claude", "learn", "read"),
+            ("codex", "visual-qa", "read"),
+            ("opencode", "delivery", "invoked"),
+            ("opencode", "learn", "read"),
+        ]
+        self.assertEqual([r[:3] for r in self.skill_rows()], expected)
+        self.assertEqual({r[3] for r in self.skill_rows()}, {"2026-12-01 10:00:01"})
+
+        # Idempotent, and an item still running is picked up once it finishes.
+        self.assertEqual(self.tb("telemetry", "import")["imported"], 0)
+        t3.finish(pending)
+        self.assertEqual(self.tb("telemetry", "import")["imported"], 1)
+        stats = {s["key"]: s for s in self.tb("telemetry", "export", "--view", "stats")}
+        self.assertEqual((stats["learn"]["reads"], stats["delivery"]["invoked"]), (2, 2))
+        self.assertEqual(stats["delivery"]["threads"], 2)
+
+        # Off without the marker.
+        self.marker.unlink()
+        self.assertEqual(self.tb("telemetry", "import")["status"], "off")
+
+    def test_client_comes_from_t3(self):
+        self.record("--explicit", key="no-green")
+        T3(self.home).thread("thread-private", "opencode")
+        self.env["CLAUDECODE"] = "1"  # T3's record wins over the environment
+        self.tb("decision", "preference:no-green", "--chose", "ui", "--what", "teal")
+        feed = self.tb("telemetry", "export", "--view", "decisions")
+        self.assertEqual(feed[0]["client"], "opencode")
+
+    def test_upgrades_schema_one(self):
+        self.record("--explicit", key="no-green")
+        with sqlite3.connect(self.db) as db:
+            db.executescript(
+                """DROP VIEW source_stats; DROP TABLE import_state; DELETE FROM schema_version;
+                   INSERT INTO schema_version VALUES (1);
+                   CREATE VIEW source_stats AS SELECT kind, key FROM usage;"""
+            )
+        self.learn("applied", "no-green")
+        stats = self.tb("telemetry", "export", "--view", "stats")
+        self.assertEqual((stats[0]["applied"], stats[0]["reads"]), (1, 0))
+        with sqlite3.connect(self.db) as db:
+            self.assertEqual(db.execute("SELECT max(version) FROM schema_version").fetchone()[0], 2)
+
+
 @unittest.skipUnless(PG, "set TB_TEST_POSTGRES_URL to a disposable database")
 class Postgres(Base):
     def setUp(self):
@@ -356,7 +469,8 @@ class Postgres(Base):
         self.record(key="other", task="b")
         self.learn("list")
         self.tb("decision", "preference:no-green", "--changed", "ui", "--from", "green", "--to", "teal")
-        self.tb("telemetry", "hook", stdin=json.dumps({"tool_name": "Skill", "tool_input": {"skill": "delivery"}}))
+        T3(self.home).item("Skill", {"skill": "delivery"})
+        self.tb("telemetry", "import")
         before = self.learn("list"), self.learn("activity"), self.tb("telemetry", "decisions")
         result = self.tb("db", "set", "postgres", stdin=PG + "\n")
         self.assertEqual(result["backend"], "sqlite")

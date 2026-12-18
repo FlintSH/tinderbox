@@ -27,7 +27,21 @@ to stop all reads and writes for threads.
 | `retrieved` | preference | `tb learn list`, once per thread and observation |
 | `applied` | preference | `tb learn applied KEY` or a preference decision, once per thread and observation |
 | `recorded`, `undo`, `restore` | preference | the matching `tb learn` command, only on an actual change |
-| `invoked` | skill | the tinderbox plugin's Claude Code hook on the Skill tool |
+| `invoked` | skill | a skill tool call, imported from T3 |
+| `read` | skill | a read of the skill's `SKILL.md`, imported from T3 |
+
+Skill usage comes from T3, which records every tool call from Claude Code,
+Codex, OpenCode and Antigravity in one store, so no client needs a hook.
+`tb telemetry import` reads it, and `tb telemetry export` runs the import
+first. The first import scans T3's history once, then only new items. Each
+row's uid comes from the T3 item, so importing twice adds nothing, and an item
+still running is picked up after it finishes. Only completed calls to a
+tinderbox skill count.
+
+Clients reach skills differently. Claude Code and OpenCode call a skill tool
+(`invoked`). Codex and Antigravity read `SKILL.md` directly, with `cat` or a
+Read tool (`read`), and Claude Code sometimes does too. Listing a skill or
+searching for one doesn't count.
 
 **Decision** rows say how it was used. The agent writes one per concrete change:
 
@@ -52,8 +66,10 @@ tb decision preference:mobile-layout --declined ui --what "stacked nav" --note "
 - A preference decision also counts as `applied`.
 
 tinderbox adds the time, project digest, repository as `owner/name`, branch,
-host name and client (`claude`, `codex`, `opencode` or `antigravity`, detected
-from the environment or set with `TB_CLIENT`). No prompt, task text, command
+host name and client (`claude`, `codex`, `opencode` or `antigravity`). The
+client is the provider T3 runs the thread on, read from T3's store with
+`T3CODE_HOME` (default `~/.t3`), else detected from the environment. Set
+`TB_CLIENT` to override both. No prompt, task text, command
 line or file content is stored.
 
 Decisions are the agent's own account. Nothing checks them against the diff.
@@ -66,6 +82,7 @@ When telemetry is off, `tb decision` still validates and prints the row with
 
 - `tb learn activity`: this thread's preference events, in order.
 - `tb telemetry decisions`: this thread's decisions.
+- `tb telemetry import`: bring new skill usage over from T3 now.
 - `tb telemetry export [--view all|usage|decisions|stats] [--since 2026-12-01] [--format ndjson|json]`:
   rows from the stable views, one JSON object per line by default, each with
   a `view` field.
@@ -77,7 +94,7 @@ Tables behind them may change between schema versions.
 | --- | --- |
 | `usage_feed` | every usage event, with the preference rule and scope when there is one |
 | `decisions_feed` | every decision, with the preference rule and scope when there is one |
-| `source_stats` | per preference or skill: retrieved, applied, invoked and decision counts, threads and last use |
+| `source_stats` | per preference or skill: retrieved, applied, invoked, reads and decision counts, threads and last use |
 
 ## Where it is stored
 
@@ -168,4 +185,5 @@ tb telemetry erase --all --yes  # all usage and decisions, and their queued rows
 ```
 
 Erasing never touches preferences or queued preference changes. Use
-`tb learn undo` for those.
+`tb learn undo` for those. Erased skill usage isn't imported again: the import
+only reads T3 items newer than the last one it saw.

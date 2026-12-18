@@ -166,13 +166,18 @@ test("decisions are read from tb decision results and imply application", () => 
         'tb decision preference:mobile --changed ui --from "green accent" --to teal',
         [decision],
       ),
-      cmd(2, "tb decision skill:delivery --added check --what 'mobile capture'", [
-        skill,
-      ]),
+      cmd(
+        2,
+        "tb decision skill:delivery --added check --what 'mobile capture'",
+        [skill],
+      ),
       cmd(3, "tb decision skill:delivery --added check --what x", [
         { ...skill, source: "skill:Delivery!" },
       ]),
-      { ...cmd(4, "tb decision preference:mobile --added ui --what x"), exitCode: 1 },
+      {
+        ...cmd(4, "tb decision preference:mobile --added ui --what x"),
+        exitCode: 1,
+      },
     ],
     names,
   );
@@ -186,4 +191,51 @@ test("decisions are read from tb decision results and imply application", () => 
   assert.deepEqual([...result.applied], ["mobile"]);
   assert.equal(result.returned.get("mobile"), "Check mobile.");
   assert.equal(result.missing, 1);
+});
+test("reads every provider's shapes as T3 records them", () => {
+  const tool = (id, toolName, input) => ({
+    type: "dynamic_tool",
+    status: "completed",
+    id,
+    toolName,
+    input,
+  });
+  const antigravity = (id, input, rows) => ({
+    ...cmd(id, input),
+    output:
+      "Command exited with code 0.\n\nCommand output:\n" +
+      JSON.stringify(rows, null, 2).replace(/\n/g, "\r\n") +
+      "\r\n",
+  });
+  const result = summarize(
+    [
+      // OpenCode
+      tool("o1", "skill", { id: "delivery" }),
+      tool("o2", "read", { path: "/x/skills/learn/SKILL.md" }),
+      // Antigravity
+      tool("a1", "Read", {
+        Path: "/x/skills/delivery/SKILL.md",
+        path: "/x/skills/delivery/SKILL.md",
+      }),
+      antigravity("a2", "tb learn list", [rule]),
+      antigravity(
+        "a3",
+        "if tb learn applied mobile >/dev/null; then echo ok; fi",
+        [rule],
+      ),
+      // Codex
+      cmd("c1", "/bin/bash -lc 'cat /x/skills/learn/SKILL.md'"),
+      cmd("c2", "/bin/bash -lc 'TB_CLIENT=codex tb learn applied mobile'", [
+        rule,
+      ]),
+    ],
+    names,
+  );
+  assert.deepEqual(Object.fromEntries(result.skills), {
+    delivery: { reads: 1, calls: 1 },
+    learn: { reads: 2, calls: 0 },
+  });
+  assert.equal(result.lookups, 1);
+  assert.deepEqual([...result.applied], ["mobile"]);
+  assert.deepEqual([...result.returned], [["mobile", "Check mobile."]]);
 });

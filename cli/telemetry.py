@@ -10,8 +10,10 @@ import json
 import os
 import re
 import socket
-import sys
+import sqlite3
 import uuid
+from datetime import datetime, timezone
+from pathlib import Path
 
 import store
 from common import CONFIG, ROOT, git, identity
@@ -40,10 +42,57 @@ def thread():
         return None
 
 
+PROVIDERS = {"claudeagent": "claude", "claude": "claude", "codex": "codex",
+             "opencode": "opencode", "antigravity": "antigravity"}
+
+
+def provider(value):
+    value = str(value or "").strip().lower()
+    return PROVIDERS.get(value) or (value if re.fullmatch(r"[a-z0-9-]{1,24}", value) else None)
+
+
+def t3_database():
+    home = os.environ.get("T3CODE_HOME", "").strip()
+    return Path(home or Path.home() / ".t3") / "userdata/statev2.sqlite"
+
+
+def t3_open():
+    path = t3_database()
+    if not path.is_file():
+        return None
+    db = sqlite3.connect(path.as_uri() + "?mode=ro", uri=True, timeout=2)
+    db.row_factory = sqlite3.Row
+    return db
+
+
+def t3_client():
+    """The provider T3 runs this thread on: the source of truth when present."""
+    value = os.environ.get("T3CODE_THREAD_ID", "").strip()
+    if not value:
+        return None
+    try:
+        db = t3_open()
+        if not db:
+            return None
+        with db:
+            row = db.execute(
+                """SELECT provider_instance_id, default_provider
+                   FROM orchestration_v2_projection_threads WHERE thread_id=?""",
+                (value,),
+            ).fetchone()
+        db.close()
+    except sqlite3.Error:
+        return None
+    return row and (provider(row[0]) or provider(row[1]))
+
+
 def client():
     override = os.environ.get("TB_CLIENT", "").strip().lower()
     if re.fullmatch(r"[a-z0-9-]{1,24}", override):
         return override
+    found = t3_client()
+    if found:
+        return found
     names = os.environ.keys()
     if os.environ.get("CLAUDECODE"):
         return "claude"
@@ -57,13 +106,13 @@ def client():
     return None
 
 
-def repo():
+def repo(*where):
     """owner/name from the origin remote, else the checkout's folder name."""
-    origin = git("remote", "get-url", "origin")
+    origin = git(*where, "remote", "get-url", "origin")
     match = re.search(r"[:/]([\w.-]+/[\w.-]+?)(?:\.git)?/?$", origin)
     if match:
         return match.group(1)
-    top = git("rev-parse", "--show-toplevel")
+    top = git(*where, "rev-parse", "--show-toplevel")
     return os.path.basename(top) if top else None
 
 
@@ -147,17 +196,7 @@ def skill_name(raw):
 
 
 def hook(args):
-    """Record a Skill tool call from a Claude Code PostToolUse hook. Never fails."""
-    try:
-        token = thread()
-        data = json.loads(sys.stdin.read() or "{}")
-        if token and data.get("tool_name") == "Skill":
-            name = skill_name((data.get("tool_input") or {}).get("skill"))
-            if name:
-                row = dict(context(token), kind="skill", key=name, event="invoked")
-                store.write_rows({"usage": [row]})
-    except Exception:
-        pass
+    """Kept so older Claude Code hook configs stay quiet. Skills now come from T3."""
     return Raw("")
 
 
@@ -287,6 +326,172 @@ def decisions(args):
     ]
 
 
+# Skill usage from T3
+#
+# T3 keeps every tool call from every provider in one store, so one read-only
+# pass covers Claude Code, Codex, OpenCode and Antigravity without a hook in
+# each client. Rows get a stable uid, so importing twice changes nothing.
+
+SKILL_TOOLS = ("skill", "use_skill")
+READ_TOOLS = ("read", "read_file", "view", "view_file")
+SKILL_FILE = re.compile(r"skills/([a-z0-9][a-z0-9-]{0,63})/SKILL\.md\b")
+READ_COMMAND = re.compile(
+    r"(?:^|[\s;&|(`'\"])(?:cat|sed|head|tail|less|more|bat|nl|awk)\b[^;&|\n]*?"
+    r"skills/([a-z0-9][a-z0-9-]{0,63})/SKILL\.md\b"
+)
+STALE_SECONDS = 24 * 3600
+ITEMS = """
+    SELECT i.rowid AS rid, i.turn_item_id, i.thread_id, i.type, i.status,
+           i.payload_json, t.provider_instance_id, t.default_provider,
+           p.workspace_root
+    FROM orchestration_v2_projection_turn_items i
+    LEFT JOIN orchestration_v2_projection_threads t ON t.thread_id = i.thread_id
+    LEFT JOIN projection_projects p ON p.project_id = t.project_id
+    WHERE i.rowid > ? AND i.rowid <= ?
+      AND i.type IN ('dynamic_tool', 'command_execution')
+      AND i.payload_json LIKE '%skill%'
+    ORDER BY i.rowid"""
+
+
+def stamp(value):
+    """T3's ISO time as the store's UTC 'YYYY-MM-DD HH:MM:SS'."""
+    try:
+        when = datetime.fromisoformat(str(value).replace("Z", "+00:00"))
+        return when.astimezone(timezone.utc).strftime("%Y-%m-%d %H:%M:%S")
+    except ValueError:
+        return None
+
+
+def age(value):
+    try:
+        when = datetime.fromisoformat(str(value).replace("Z", "+00:00"))
+        return (datetime.now(timezone.utc) - when).total_seconds()
+    except ValueError:
+        return float("inf")
+
+
+def item_skills(kind, data, known):
+    """(event, skill) pairs one T3 item shows, for tinderbox skills only."""
+    found = []
+    if kind == "dynamic_tool":
+        tool = str(data.get("toolName") or "").lower()
+        args = data.get("input") if isinstance(data.get("input"), dict) else {}
+        if tool in SKILL_TOOLS:
+            raw = args.get("skill") or args.get("name") or args.get("id")
+            found.append(("invoked", str(raw or "").strip().lower().split(":")[-1]))
+        elif tool in READ_TOOLS:
+            for field in ("file_path", "path", "Path", "AbsolutePath", "filePath"):
+                match = SKILL_FILE.search(str(args.get(field) or ""))
+                if match:
+                    found.append(("read", match.group(1)))
+                    break
+    elif kind == "command_execution" and isinstance(data.get("input"), str):
+        found += [("read", name) for name in READ_COMMAND.findall(data["input"])]
+    seen, out = set(), []
+    for pair in found:
+        if pair[1] in known and pair not in seen:
+            seen.add(pair)
+            out.append(pair)
+    return out
+
+
+def item_client(item_id, thread_row):
+    match = re.search(r"provider:([A-Za-z0-9-]+):native", item_id or "")
+    return provider(match and match.group(1)) or provider(
+        thread_row["provider_instance_id"]
+    ) or provider(thread_row["default_provider"])
+
+
+def place(root, cache):
+    """(project, repo) for a T3 workspace root, as tb computes them inside it."""
+    if not root:
+        return None, None
+    if root not in cache:
+        where = ("-C", root)
+        base = git(*where, "rev-parse", "--path-format=absolute", "--git-common-dir")
+        top = git(*where, "rev-parse", "--show-toplevel") or root
+        project = hashlib.sha256((base or top).encode()).hexdigest()[:20]
+        cache[root] = (project, repo(*where) if base else None)
+    return cache[root]
+
+
+def t3_rows(start):
+    """Usage rows for T3 items after rowid start, and the next safe cursor."""
+    db = t3_open()
+    if not db:
+        return [], start
+    try:
+        top = db.execute(
+            "SELECT max(rowid) FROM orchestration_v2_projection_turn_items"
+        ).fetchone()[0] or 0
+        if start > top:
+            start = 0  # T3's store was reset: read it again, uids drop repeats
+        items = db.execute(ITEMS, (start, top)).fetchall()
+    finally:
+        db.close()
+    known, places, host = skill_names(), {}, socket.gethostname()[:64] or None
+    rows, cursor = [], top
+    for item in items:
+        try:
+            data = json.loads(item["payload_json"])
+        except ValueError:
+            continue
+        if item["status"] in ("running", "idle"):
+            if age(data.get("updatedAt")) < STALE_SECONDS:
+                cursor = min(cursor, item["rid"] - 1)
+            continue
+        if item["status"] != "completed":
+            continue
+        pairs = item_skills(item["type"], data, known)
+        if not pairs:
+            continue
+        project, name = place(item["workspace_root"], places)
+        for event, skill in pairs:
+            uid = hashlib.sha256(
+                f"{item['turn_item_id']}\0{event}\0{skill}".encode()
+            ).hexdigest()[:32]
+            rows.append(
+                dict(
+                    uid="t3:" + uid,
+                    thread=hashlib.sha256(item["thread_id"].encode()).hexdigest(),
+                    project=project,
+                    repo=name,
+                    host=host,
+                    client=item_client(item["turn_item_id"], item),
+                    kind="skill",
+                    key=skill,
+                    event=event,
+                    created=stamp(data.get("completedAt") or data.get("startedAt"))
+                    or store.now(),
+                )
+            )
+    return rows, max(cursor, start)
+
+
+def import_t3(args=None, db=None):
+    """Bring new skill usage over from T3. Quiet and harmless when there is none."""
+    if not MARKER.is_file():
+        return dict(status="off", imported=0)
+    try:
+        db = db or store.connect()
+        row = db.one("SELECT last_rowid FROM import_state WHERE source='t3'")
+        start = int(row["last_rowid"]) if row else 0
+        rows, cursor = t3_rows(start)
+        added = 0
+        with db.transaction(lock=True):
+            for r in rows:
+                added += max(db.insert("usage", r).rowcount, 0)
+            db.run(
+                """INSERT INTO import_state(source,last_rowid,updated) VALUES ('t3',?,?)
+                   ON CONFLICT(source) DO UPDATE SET last_rowid=excluded.last_rowid,
+                   updated=excluded.updated""",
+                (cursor, store.now()),
+            )
+    except Exception as error:  # never break the read that triggered it
+        return dict(status="unavailable", imported=0, error=str(error)[:200])
+    return dict(status="stored", imported=added, scanned_to=cursor)
+
+
 # Export and erase
 
 
@@ -302,6 +507,7 @@ def export(args):
     ):
         raise ValueError("Use --since YYYY-MM-DD or 'YYYY-MM-DD HH:MM:SS' in UTC")
     db = store.connect()
+    import_t3(db=db)
     out = []
     for name in chosen:
         view = views[name]
