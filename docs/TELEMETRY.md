@@ -14,8 +14,11 @@ mkdir -p ~/.config/tinderbox
 touch ~/.config/tinderbox/thread-activity.enabled
 ```
 
-The marker and a nonblank `T3CODE_THREAD_ID` are both required. Rows store the
-SHA-256 digest of the trimmed thread ID, never the ID itself. Remove the marker
+The marker and a T3 thread are both required. T3 sets `T3CODE_THREAD_ID` for
+Claude Code, Codex and Antigravity. OpenCode runs one server for every thread,
+so its shell has `OPENCODE_SESSION_ID` instead, and tinderbox looks the thread
+up in T3's store. Rows store the SHA-256 digest of the trimmed thread ID, never
+the ID itself. Remove the marker
 to stop all reads and writes for threads.
 
 ## What is recorded

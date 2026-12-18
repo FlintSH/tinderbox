@@ -1,8 +1,9 @@
 """Private telemetry: which preferences and skills were used, and what they changed.
 
-Off unless the marker file exists and the agent runs in a thread with
-T3CODE_THREAD_ID set. Rows carry a digest of the thread ID, never the ID
-itself, and no prompt, task text or command line.
+Off unless the marker file exists and the agent runs in a T3 thread:
+T3CODE_THREAD_ID, or an OPENCODE_SESSION_ID that T3's store maps to a thread.
+Rows carry a digest of the thread ID, never the ID itself, and no prompt, task
+text or command line.
 """
 
 import hashlib
@@ -33,9 +34,29 @@ class Raw(str):
     """Output printed as is instead of as JSON."""
 
 
+OPENCODE_SESSION = re.compile(r"ses_[A-Za-z0-9]{8,64}")
+_thread = {}
+
+
+def thread_id():
+    """The T3 thread this agent runs in.
+
+    T3 sets T3CODE_THREAD_ID for Claude Code, Codex and Antigravity. OpenCode
+    runs one server for every thread, so its shell only has OPENCODE_SESSION_ID,
+    which T3's store maps back to the thread.
+    """
+    if "id" not in _thread:
+        value = os.environ.get("T3CODE_THREAD_ID", "").strip()
+        session = os.environ.get("OPENCODE_SESSION_ID", "").strip()
+        if not value and OPENCODE_SESSION.fullmatch(session):
+            value = t3_thread_for_session(session) or ""
+        _thread["id"] = value or None
+    return _thread["id"]
+
+
 def thread():
-    value = os.environ.get("T3CODE_THREAD_ID", "").strip()
     try:
+        value = thread_id()
         if value and MARKER.is_file():
             return hashlib.sha256(value.encode()).hexdigest()
     except (OSError, UnicodeError):
@@ -65,9 +86,28 @@ def t3_open():
     return db
 
 
+def t3_thread_for_session(session):
+    prefix = f"provider-turn:provider:opencode:native-turn:{session}"
+    try:
+        db = t3_open()
+        if not db:
+            return None
+        try:
+            row = db.execute(
+                """SELECT thread_id FROM orchestration_v2_projection_turn_items
+                   WHERE provider_turn_id >= ? AND provider_turn_id < ? LIMIT 1""",
+                (prefix, prefix + "\uffff"),
+            ).fetchone()
+        finally:
+            db.close()
+    except sqlite3.Error:
+        return None
+    return row and row[0]
+
+
 def t3_client():
     """The provider T3 runs this thread on: the source of truth when present."""
-    value = os.environ.get("T3CODE_THREAD_ID", "").strip()
+    value = thread_id()
     if not value:
         return None
     try:

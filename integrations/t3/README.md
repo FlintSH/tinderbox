@@ -47,10 +47,13 @@ mkdir -p "$HOME/.config/tinderbox"
 touch "$HOME/.config/tinderbox/thread-activity.enabled"
 ```
 
-The agent needs T3CODE_THREAD_ID in its shell. To enable acknowledgements,
-add this to your **private** agent instructions, outside any published router.
+The agent needs T3CODE_THREAD_ID in its shell, or OPENCODE_SESSION_ID in
+OpenCode, which tinderbox maps to the thread through T3's store. To enable
+acknowledgements, add this to your **private** agent instructions, outside
+any published router.
 
-> Only in a T3 thread with T3CODE_THREAD_ID set and the file
+> Only in a T3 thread, with T3CODE_THREAD_ID set (OPENCODE_SESSION_ID
+> in OpenCode) and the file
 > ~/.config/tinderbox/thread-activity.enabled present, run `tb learn list`
 > as a standalone command at the start of project work. When an active
 > preference or a tinderbox skill concretely changed what you did, record

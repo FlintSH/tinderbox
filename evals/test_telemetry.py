@@ -1,3 +1,4 @@
+import hashlib
 import json
 import os
 import sqlite3
@@ -318,7 +319,7 @@ class T3:
         self.db.executescript(
             """CREATE TABLE IF NOT EXISTS orchestration_v2_projection_turn_items (
                    turn_item_id TEXT PRIMARY KEY, thread_id TEXT, type TEXT,
-                   status TEXT, payload_json TEXT);
+                   status TEXT, payload_json TEXT, provider_turn_id TEXT);
                CREATE TABLE IF NOT EXISTS orchestration_v2_projection_threads (
                    thread_id TEXT PRIMARY KEY, project_id TEXT,
                    provider_instance_id TEXT, default_provider TEXT);
@@ -335,7 +336,7 @@ class T3:
         )
         self.db.commit()
 
-    def item(self, tool, data, thread="thread-private", provider="claudeAgent", status="completed", kind="dynamic_tool"):
+    def item(self, tool, data, thread="thread-private", provider="claudeAgent", status="completed", kind="dynamic_tool", turn=None):
         self.count += 1
         item_id = f"turn-item:provider:{provider}:native-item:{self.count}"
         payload = dict(
@@ -344,8 +345,8 @@ class T3:
             updatedAt="2099-01-01T00:00:00.000Z",
         )
         self.db.execute(
-            "INSERT INTO orchestration_v2_projection_turn_items VALUES (?,?,?,?,?)",
-            (item_id, thread, kind, status, json.dumps(payload)),
+            "INSERT INTO orchestration_v2_projection_turn_items VALUES (?,?,?,?,?,?)",
+            (item_id, thread, kind, status, json.dumps(payload), turn),
         )
         self.db.commit()
         return item_id
@@ -413,6 +414,24 @@ class Clients(Base):
         self.tb("decision", "preference:no-green", "--chose", "ui", "--what", "teal")
         feed = self.tb("telemetry", "export", "--view", "decisions")
         self.assertEqual(feed[0]["client"], "opencode")
+
+    def test_opencode_thread_comes_from_its_session(self):
+        # OpenCode serves every thread from one process, so T3 can't set
+        # T3CODE_THREAD_ID there. Its session ID leads to the thread instead.
+        self.record("--explicit", key="no-green")
+        t3 = T3(self.home)
+        t3.thread("thread-oc", "opencode")
+        t3.item("bash", {}, "thread-oc", "opencode", turn="provider-turn:provider:opencode:native-turn:ses_abcdef123456%3Aattempt%3A1")
+        del self.env["T3CODE_THREAD_ID"]
+        self.env["OPENCODE_SESSION_ID"] = "ses_unknown99999"
+        self.assertEqual(self.tb("decision", "preference:no-green", "--chose", "ui", "--what", "teal")[0]["status"], "off")
+        self.env["OPENCODE_SESSION_ID"] = "ses_abcdef123456"
+        self.assertEqual(self.tb("decision", "preference:no-green", "--chose", "ui", "--what", "teal")[0]["status"], "stored")
+        feed = self.tb("telemetry", "decisions")
+        self.assertEqual(len(feed), 1)
+        rows = self.tb("telemetry", "export", "--view", "decisions")
+        self.assertEqual(rows[0]["client"], "opencode")
+        self.assertEqual(rows[0]["thread"], hashlib.sha256(b"thread-oc").hexdigest())
 
     def test_upgrades_schema_one(self):
         self.record("--explicit", key="no-green")
