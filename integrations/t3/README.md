@@ -122,17 +122,38 @@ once, with all of their names.
 This covers the subagents of every provider, delegated tasks and tasks on
 linked machines. Each subagent's transcript is read through T3 the same way as
 the thread's, one at a time and only while the section is open. A finished
-subagent is read once and kept until the window reloads. One that is still
-working is read again about once a minute. The section follows subagents
+subagent is read once and kept. One that is still working is read again after
+a minute, then less often while it records nothing new, up to every 16
+minutes, and once more when it settles. The section follows subagents
 three levels down and reads up to 60 of them, the most recent first. It says
 so when it left some out or could not read one. A subagent on a linked machine
 can be read only while this desktop is connected to that machine.
 
-The section starts from activity already loaded, then fetches the visible
-transcript and refreshes as tools finish. T3 can limit or omit history,
-including on large threads; the section says so when a fetch fails. Select
-the Tinderbox heading to collapse it. The choice is remembered. Collapsed, it
-reads nothing and counts only what it already has.
+### What it reads and keeps
+
+The section keeps a record of each thread it has shown: the activity it found
+and the subagents it read. When a tool finishes, that one item is added to the
+record and only the entry it changed is drawn again. Nothing else is read or
+redrawn.
+
+The whole transcript is read the first time a thread is opened. After that it
+is read again only when the section cannot tell that it missed nothing: work
+finished while the thread was not on screen and has left the items T3 keeps
+loaded, or the thread was rolled back. T3 can limit or omit history, including
+on large threads; the section says so when a read fails, and tries again
+later.
+
+The records live in the desktop's browser storage, in an IndexedDB database
+named `tinderbox`, for the 400 threads and subagents seen most recently. A
+thread opened again shows at once, also after a restart. They hold what the
+section shows for threads you viewed: decisions, rules and the names of
+skills and subagents. A build that knows other skills starts the store over.
+Without storage the section works the same and reads each thread when it is
+opened. To clear it, delete the `tinderbox` database under Application →
+IndexedDB in the developer tools.
+
+Select the Tinderbox heading to collapse it. The choice is remembered.
+Collapsed, it reads nothing and counts only what it already has.
 
 ## Maintenance
 
@@ -142,3 +163,7 @@ porting, check the scoped thread shell and projection hooks, the transcript
 command and the card's React cache against the matching T3 source. Verify
 draft, inline and popover views, a thread with subagents, navigation during a
 fetch, and the unavailable history state before trusting another build.
+
+Raise the number in `SIGN` in `sidebar.mjs` when a record is shaped differently
+or items are read differently, so stored records from the build before are
+dropped.

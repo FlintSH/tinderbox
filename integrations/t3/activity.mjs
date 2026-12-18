@@ -142,18 +142,56 @@ function collections(output) {
   return result;
 }
 
-export function summarize(items, names) {
-  const seen = new Set(),
-    skills = new Map(),
-    learned = new Map(),
-    returned = new Map();
-  const applied = new Set(),
-    unverified = new Set(),
-    decisions = [];
-  let lookups = 0,
-    missing = 0;
-  // Unread writes matter to the reader; an unread lookup hides nothing shown.
-  const unread = { changes: 0, learned: 0 };
+const READS = new Set(["read", "read_file", "view", "view_file"]);
+const CALLS = new Set(["skill", "use_skill"]);
+
+// Whether an item can carry tinderbox activity once it finishes: a skill or
+// read tool, or a command that names tb or a skill file.
+export function carries(item) {
+  if (item?.type === "dynamic_tool") {
+    const tool =
+      typeof item.toolName === "string" ? item.toolName.toLowerCase() : "";
+    return READS.has(tool) || CALLS.has(tool);
+  }
+  return (
+    item?.type === "command_execution" &&
+    typeof item.input === "string" &&
+    /SKILL\.md|\btb\b/i.test(item.input)
+  );
+}
+
+// The tinderbox activity of one thread, with nothing in it yet. `seen` holds
+// the items already counted, so adding the same item again changes nothing.
+export function blank() {
+  return {
+    seen: new Set(),
+    skills: new Map(),
+    learned: new Map(),
+    returned: new Map(),
+    applied: new Set(),
+    decisions: [],
+    lookups: 0,
+    missing: 0,
+    // Unread writes matter to the reader; an unread lookup hides nothing shown.
+    unread: { changes: 0, learned: 0 },
+    unverified: new Set(),
+  };
+}
+
+// Add finished items to it, in the order they ran, and say how many were new.
+// Only those are worked on.
+export function fold(sum, items, names) {
+  const {
+    seen,
+    skills,
+    learned,
+    returned,
+    applied,
+    unverified,
+    decisions,
+    unread,
+  } = sum;
+  let added = 0;
   function skill(name, kind) {
     if (typeof name !== "string" || !names.has(name.split(":").at(-1))) return;
     const counts = skills.get(name) ?? { reads: 0, calls: 0 };
@@ -167,19 +205,16 @@ export function summarize(items, names) {
     if (match) skill(match[1], "reads");
   }
   for (const item of items) {
-    if (
-      !item ||
-      item.status !== "completed" ||
-      seen.has(item.id) ||
-      item.outputIndicatesFailure
-    )
+    if (item?.status !== "completed" || !carries(item) || seen.has(item.id))
       continue;
     seen.add(item.id);
+    added++;
+    if (item.outputIndicatesFailure) continue;
     if (item.type === "dynamic_tool") {
       if (item.output?.success === false) continue;
       const input = item.input;
-      const tool = item.toolName?.toLowerCase();
-      if (["read", "read_file", "view", "view_file"].includes(tool))
+      const tool = item.toolName.toLowerCase();
+      if (READS.has(tool))
         read(
           input?.file_path ??
             input?.path ??
@@ -187,17 +222,10 @@ export function summarize(items, names) {
             input?.AbsolutePath ??
             input?.filePath,
         );
-      if (tool === "skill" || tool === "use_skill")
-        skill(input?.skill ?? input?.name ?? input?.id, "calls");
+      else skill(input?.skill ?? input?.name ?? input?.id, "calls");
       continue;
     }
-    if (
-      item.type !== "command_execution" ||
-      (item.exitCode ?? 0) !== 0 ||
-      typeof item.input !== "string" ||
-      !/SKILL\.md|\btb\b/i.test(item.input)
-    )
-      continue;
+    if ((item.exitCode ?? 0) !== 0) continue;
     const actions = [];
     for (const segment of commands(item.input)) {
       const [path, ...args] = segment;
@@ -242,7 +270,7 @@ export function summarize(items, names) {
       if (action === "decision") {
         const row = rows?.length === 1 && decisionRow(rows[0]) ? rows[0] : null;
         if (!row) {
-          missing++;
+          sum.missing++;
           unread.changes++;
           continue;
         }
@@ -254,7 +282,7 @@ export function summarize(items, names) {
         }
       } else if (action === "activity") {
         if (!rows) {
-          missing++;
+          sum.missing++;
           continue;
         }
         for (const row of rows) {
@@ -269,8 +297,8 @@ export function summarize(items, names) {
           }
         }
       } else if (action === "list") {
-        lookups++;
-        if (!rows) missing++;
+        sum.lookups++;
+        if (!rows) sum.missing++;
         for (const row of rows ?? [])
           if (row.active) returned.set(row.key, row.rule);
       } else if (action === "applied") {
@@ -278,7 +306,7 @@ export function summarize(items, names) {
         if (rule) {
           applied.add(key);
           returned.set(key, rule.rule);
-        } else missing++;
+        } else sum.missing++;
       } else if (
         action === "record" &&
         /^[a-z0-9][a-z0-9-]{1,63}$/.test(key ?? "")
@@ -289,24 +317,20 @@ export function summarize(items, names) {
         if (row) learned.set(key, { rule: row.rule, active: row.active });
         else {
           unverified.add(key);
-          missing++;
+          sum.missing++;
           unread.learned++;
         }
       }
     }
   }
   for (const key of learned.keys()) unverified.delete(key);
-  return {
-    skills,
-    learned,
-    returned,
-    applied,
-    decisions,
-    lookups,
-    missing,
-    unread,
-    unverified,
-  };
+  return added;
+}
+
+export function summarize(items, names) {
+  const sum = blank();
+  fold(sum, items, names);
+  return sum;
 }
 
 // A subagent is one item in its parent thread, naming the thread it ran in:
@@ -334,6 +358,7 @@ export function subagents(items, environmentId) {
     found.delete(key);
     found.set(key, {
       key,
+      item: item.id,
       environmentId: environment,
       threadId: thread,
       title: String(item.title || remote?.title || "").trim() || "Subagent",
@@ -349,6 +374,132 @@ export function subagents(items, environmentId) {
     });
   }
   return [...found.values()];
+}
+
+// Put a subagent among the ones already known: where it stood if this is the
+// same run, last if it is new or ran again. Says whether anything changed.
+export function place(refs, ref) {
+  const at = refs.findIndex((known) => known.key === ref.key);
+  if (at < 0) refs.push(ref);
+  else if (refs[at].item !== ref.item) {
+    refs.splice(at, 1);
+    refs.push(ref);
+  } else if (refs[at].stamp === ref.stamp && refs[at].title === ref.title)
+    return false;
+  else refs[at] = ref;
+  return true;
+}
+
+// What is known of one thread. `sum` is its activity and `subs` the subagents
+// it started. `whole` says it was read from start to end and nothing was
+// missed since. `tip` is the newest finished item it has taken in: finding
+// that among the loaded items later shows nothing was missed in between.
+// `rev` goes up whenever what it holds changes.
+export function record() {
+  return { sum: blank(), subs: [], whole: false, tip: null, rev: 0 };
+}
+
+// Start a record over from the thread's own items, all of them.
+export function fill(rec, items, environmentId, names) {
+  rec.sum = summarize(items, names);
+  rec.subs = subagents(items, environmentId);
+  rec.whole = true;
+  rec.tip = null;
+  for (let i = items.length; i-- > 0 && rec.tip == null;)
+    if (items[i]?.status === "completed") rec.tip = items[i].id;
+  rec.rev = (rec.rev ?? 0) + 1;
+  return rec;
+}
+
+// One watch over a thread's loaded items. The first `size` of them were looked
+// at, and are where they were for as long as the last of them is. `open` are
+// the ones among them that can still change: tools that have not finished,
+// and subagents. With `trust`, the record was just read whole, so the loaded
+// items need not show where it ended.
+export function watching(trust = false) {
+  return { size: 0, anchor: null, open: [], trust };
+}
+
+// Take in the items T3 has loaded for a thread, which may be only its recent
+// part. Only what is new since the last look is worked on: items that were
+// added, tools that finished and subagents that changed. A record whose tip
+// is no longer loaded has a hole before the loaded part, or the thread was
+// rolled back: it stops being whole until the thread is read again. Returns
+// how many items were added and whether the subagents changed.
+export function take(rec, items, thread, environmentId, names, watch) {
+  const count = items.length;
+  let { open } = watch;
+  let from = watch.size;
+  let fresh = null;
+  let changed = false;
+  let held = from <= count && (!from || items[from - 1]?.id === watch.anchor);
+  let kept = 0;
+  for (let i = 0; held && i < open.length; i++) {
+    const entry = open[i];
+    const item = items[entry.at];
+    if (item?.id !== entry.id) held = false;
+    else if (entry.kid) {
+      if (
+        item !== entry.item ||
+        item.status !== entry.status ||
+        item.updatedAt !== entry.time
+      ) {
+        entry.item = item;
+        entry.status = item.status;
+        entry.time = item.updatedAt;
+        changed = true;
+      }
+      open[kept++] = entry;
+    } else if (item.status !== "completed") open[kept++] = entry;
+    else if (carries(item)) (fresh ??= []).push(item);
+  }
+  if (held) open.length = kept;
+  else {
+    // The loaded items moved: look at all of them again.
+    open = watch.open = [];
+    from = 0;
+    changed = true;
+  }
+  for (let at = from; at < count; at++) {
+    const item = items[at];
+    if (item?.threadId !== thread) continue;
+    const { id, type, status } = item;
+    if (type === "subagent") {
+      open.push({ at, id, kid: true, item, status, time: item.updatedAt });
+      changed = true;
+    } else if (type === "command_execution" || type === "dynamic_tool") {
+      if (status !== "completed") open.push({ at, id, kid: false });
+      else if (carries(item)) (fresh ??= []).push(item);
+    }
+  }
+  watch.size = count;
+  watch.anchor = count ? items[count - 1]?.id : null;
+
+  let tip = null;
+  let joined = watch.trust;
+  for (let i = count; i-- > 0;) {
+    const item = items[i];
+    if (item?.threadId !== thread || item.status !== "completed") continue;
+    tip ??= item.id;
+    if (joined || rec.tip == null) break;
+    if (item.id === rec.tip) joined = true;
+  }
+  if (tip != null) {
+    watch.trust = false;
+    if (!joined) rec.whole = false;
+    rec.tip = tip;
+  }
+
+  const added = fresh ? fold(rec.sum, fresh, names) : 0;
+  let moved = false;
+  if (changed) {
+    const kids = [];
+    for (const entry of open) if (entry.kid) kids.push(entry.item);
+    for (const ref of subagents(kids, environmentId))
+      if (place(rec.subs, ref)) moved = true;
+  }
+  if (added || moved) rec.rev = (rec.rev ?? 0) + 1;
+  return { added, moved };
 }
 
 // The subagents to show for a thread: the ones it started, each followed by

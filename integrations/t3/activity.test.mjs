@@ -1,6 +1,19 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { overview, subagents, summarize, tree } from "./activity.mjs";
+import {
+  blank,
+  carries,
+  fill,
+  fold,
+  overview,
+  place,
+  record,
+  subagents,
+  summarize,
+  take,
+  tree,
+  watching,
+} from "./activity.mjs";
 const names = new Set(["delivery", "learn"]);
 const rule = {
   key: "mobile",
@@ -487,4 +500,322 @@ test("a thread at a glance is one entry per preference and skill, with who was b
       ["tone", []],
     ],
   );
+});
+
+// A thread as T3 holds it: every item names its thread.
+const T = "thread";
+const own = (item) => ({ ...item, threadId: T });
+const decided = (id, status = "completed") =>
+  own({
+    ...cmd(id, "tb decision skill:delivery --added check --what " + id, [
+      {
+        source: "skill:delivery",
+        action: "added",
+        target: "check",
+        from: null,
+        to: String(id),
+        note: null,
+        rule: null,
+        created: "2026-12-18 05:00:00",
+      },
+    ]),
+    status,
+  });
+const said = (id, status = "completed") =>
+  own({ type: "assistant_message", id, status, text: "…" });
+const built = (id, status = "completed") =>
+  own({ ...cmd(id, "npm test"), status });
+const targets = (sum) => sum.decisions.map((d) => d.to).sort();
+const look = (rec, items, watch) => take(rec, items, T, "env-a", names, watch);
+
+test("adding items a few at a time comes to the same as all at once", () => {
+  const items = [
+    decided("a"),
+    cmd("b", "tb learn list", [rule]),
+    {
+      type: "dynamic_tool",
+      id: "c",
+      status: "completed",
+      toolName: "Skill",
+      input: { skill: "delivery" },
+    },
+    decided("d"),
+    cmd("e", "tb learn applied mobile", [rule]),
+  ];
+  const sum = blank();
+  assert.equal(fold(sum, items.slice(0, 2), names), 2);
+  assert.equal(fold(sum, items.slice(1, 4), names), 2);
+  // Nothing is counted twice, and what has not finished waits.
+  assert.equal(fold(sum, [...items, decided("f", "running")], names), 1);
+  assert.deepEqual(sum, summarize(items, names));
+  assert.equal(sum.skills.get("delivery").calls, 1);
+  assert.equal(fold(sum, [decided("f")], names), 1);
+  assert.deepEqual(targets(sum), ["a", "d", "f"]);
+
+  assert.equal(carries(decided("x", "running")), true);
+  assert.equal(carries(built("x")), false);
+  assert.equal(carries(said("x")), false);
+  assert.equal(
+    carries({ type: "dynamic_tool", toolName: "Read", input: {} }),
+    true,
+  );
+  assert.equal(carries({ type: "dynamic_tool", toolName: "Bash" }), false);
+  assert.equal(carries(cmd("x", "cat skills/learn/SKILL.md")), true);
+});
+
+test("a watch works only on what is new", () => {
+  const rec = record();
+  const watch = watching();
+  let looked = 0;
+  // Reading a command's input is how it is told apart: count it.
+  const counted = (item) =>
+    Object.defineProperty({ ...item }, "input", {
+      get() {
+        looked++;
+        return item.input;
+      },
+    });
+  let items = [];
+  for (let i = 0; i < 500; i++)
+    items.push(
+      counted(i % 50 ? built("b" + i) : decided("d" + i)),
+      said("m" + i),
+    );
+  assert.deepEqual(look(rec, items, watch), { added: 10, moved: false });
+  assert.equal(rec.rev, 1);
+  const before = looked;
+
+  // The agent keeps talking: the newest item is replaced as it grows.
+  for (let i = 0; i < 50; i++) {
+    items = [...items.slice(0, -1), said("m499", "running")];
+    assert.deepEqual(look(rec, items, watch), { added: 0, moved: false });
+  }
+  assert.equal(looked, before);
+  assert.equal(rec.rev, 1);
+
+  // A command starts, and counts once it has finished.
+  items = [...items, counted(decided("new", "running"))];
+  assert.equal(look(rec, items, watch).added, 0);
+  items = [...items, said("after", "running")];
+  assert.equal(look(rec, items, watch).added, 0);
+  items = items.map((item) =>
+    item.id === "new" ? counted(decided("new")) : item,
+  );
+  assert.equal(look(rec, items, watch).added, 1);
+  assert.equal(look(rec, items, watch).added, 0);
+  assert.equal(rec.rev, 2);
+  // The one new command, and none of the thousand before it.
+  assert.ok(looked - before <= 8, "looked at " + (looked - before));
+  assert.equal(rec.sum.decisions.length, 11);
+  assert.equal(rec.tip, "new");
+
+  // Items of another thread, as a fork carries, are not this thread's.
+  items = [...items, { ...decided("theirs"), threadId: "parent" }];
+  assert.equal(look(rec, items, watch).added, 0);
+});
+
+test("a record is whole while what is loaded reaches back to where it ended", () => {
+  const all = [decided("a"), said("b"), decided("c"), said("d")];
+  const rec = fill(record(), all, "env-a", names);
+  assert.deepEqual([rec.whole, rec.tip, rec.rev], [true, "d", 1]);
+
+  // Just read: what is loaded may lag behind it.
+  let watch = watching(true);
+  look(rec, all.slice(0, 3), watch);
+  assert.deepEqual([rec.whole, rec.tip], [true, "c"]);
+  look(rec, all, watch);
+  assert.deepEqual([rec.whole, rec.tip], [true, "d"]);
+  assert.equal(rec.sum.decisions.length, 2);
+
+  // Opened again with only the recent part loaded: it still joins up.
+  watch = watching();
+  const more = [...all, decided("e"), said("f", "running")];
+  assert.equal(look(rec, more.slice(3), watch).added, 1);
+  assert.deepEqual([rec.whole, rec.tip], [true, "e"]);
+
+  // Opened again past where it ended: something in between was missed.
+  const later = [...more.slice(0, 5), said("g"), decided("h"), said("i")];
+  watch = watching();
+  assert.equal(look(rec, later.slice(7), watch).added, 0);
+  assert.deepEqual([rec.whole, rec.tip], [false, "i"]);
+  look(rec, later.slice(7), watch);
+  assert.equal(rec.whole, false);
+
+  // Reading the thread again makes it whole.
+  fill(rec, later, "env-a", names);
+  watch = watching(true);
+  look(rec, later.slice(7), watch);
+  assert.deepEqual([rec.whole, targets(rec.sum)], [true, ["a", "c", "e", "h"]]);
+
+  // Rolled back: where it ended is gone.
+  look(rec, later.slice(0, 5), watch);
+  assert.equal(rec.whole, false);
+
+  // A record that was never read is not whole, however much it watched.
+  const fresh = record();
+  watch = watching();
+  look(fresh, all, watch);
+  assert.deepEqual([fresh.whole, fresh.sum.decisions.length], [false, 2]);
+
+  // An empty thread, read and then watched from its first item.
+  const empty = fill(record(), [], "env-a", names);
+  watch = watching(true);
+  look(empty, [], watch);
+  look(empty, [decided("a", "running")], watch);
+  look(empty, [decided("a")], watch);
+  assert.deepEqual([empty.whole, empty.tip], [true, "a"]);
+  assert.equal(empty.sum.decisions.length, 1);
+  // Found again later with more in it, there is no telling what was missed.
+  const blind = fill(record(), [], "env-a", names);
+  look(blind, [decided("a")], watching());
+  assert.equal(blind.whole, false);
+});
+
+test("loaded items that move are looked at again without counting twice", () => {
+  const all = [];
+  for (let i = 0; i < 40; i++) all.push(decided("d" + i), said("m" + i));
+  const rec = fill(record(), all.slice(0, 60), "env-a", names);
+  const watch = watching(true);
+  // The recent part, then older items loaded ahead of it, then fewer again.
+  assert.equal(look(rec, all.slice(40, 70), watch).added, 5);
+  assert.equal(look(rec, all.slice(10, 72), watch).added, 1);
+  assert.equal(look(rec, all, watch).added, 4);
+  assert.equal(look(rec, all.slice(30), watch).added, 0);
+  assert.deepEqual([rec.whole, rec.sum.decisions.length], [true, 40]);
+  assert.deepEqual(rec.sum, summarize(all, names));
+});
+
+test("subagents are followed as they start, settle and run again", () => {
+  const kid = (id, fields) => own(sub(id, fields));
+  const rec = record();
+  const watch = watching();
+  const a = kid("a", { status: "running" });
+  let items = [said("m"), a];
+  assert.deepEqual(look(rec, items, watch), { added: 0, moved: true });
+  assert.deepEqual(
+    rec.subs.map((r) => [r.threadId, r.working, r.item]),
+    [["thread:subagent:a", true, "a"]],
+  );
+  // Progress on a running subagent changes nothing worth a look.
+  items = [said("m"), { ...a, updatedAt: "2026-12-18T05:01:00.000Z" }];
+  assert.deepEqual(look(rec, items, watch), { added: 0, moved: false });
+  assert.equal(rec.rev, 1);
+  // The same item changed where it is, as a store that edits in place would.
+  a.status = "completed";
+  a.updatedAt = "2026-12-18T05:02:00.000Z";
+  items = [said("m"), a, kid("b")];
+  assert.deepEqual(look(rec, items, watch), { added: 0, moved: true });
+  assert.deepEqual(
+    rec.subs.map((r) => [r.item, r.stamp]),
+    [
+      ["a", "completed 2026-12-18T05:02:00.000Z"],
+      ["b", "completed 2026-12-18T05:00:00.000Z"],
+    ],
+  );
+  assert.deepEqual(look(rec, items, watch), { added: 0, moved: false });
+  // Sent more work, a thread gets another item and moves to the end.
+  items = [...items, kid("a2", { childThreadId: "thread:subagent:a" })];
+  assert.deepEqual(look(rec, items, watch), { added: 0, moved: true });
+  assert.deepEqual(
+    rec.subs.map((r) => r.item),
+    ["b", "a2"],
+  );
+
+  // A record read whole keeps subagents that are no longer loaded.
+  const whole = fill(record(), items, "env-a", names);
+  look(whole, items.slice(3), watching(true));
+  assert.deepEqual(
+    whole.subs.map((r) => r.item),
+    ["b", "a2"],
+  );
+
+  const refs = [];
+  const one = { key: "k", item: "1", stamp: "working", title: "One" };
+  assert.equal(place(refs, one), true);
+  assert.equal(place(refs, { ...one }), false);
+  assert.equal(place(refs, { ...one, stamp: "completed 5" }), true);
+  assert.equal(
+    place(refs, { key: "j", item: "2", stamp: "", title: "" }),
+    true,
+  );
+  assert.equal(place(refs, { ...one, item: "3" }), true);
+  assert.deepEqual(
+    refs.map((r) => r.item),
+    ["2", "3"],
+  );
+});
+
+test("whatever a thread does, a whole record has all of it", () => {
+  // The same sequence each run.
+  let state = 7;
+  const rand = (n) => {
+    state = (state + 0x6d2b79f5) | 0;
+    let t = Math.imul(state ^ (state >>> 15), 1 | state);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return (((t ^ (t >>> 14)) >>> 0) % n) | 0;
+  };
+  let reads = 0;
+  for (let round = 0; round < 150; round++) {
+    let thread = [];
+    let next = 0;
+    let start = 0;
+    const rec = record();
+    let watch = watching();
+    const working = () => thread.findIndex((item) => item.status === "running");
+    const truth = () =>
+      thread
+        .filter((item) => item.status === "completed" && carries(item))
+        .map((item) => item.id)
+        .sort();
+    for (let step = 0; step < 120; step++) {
+      const roll = rand(20);
+      if (roll < 6) thread = [...thread, said("m" + next++)];
+      else if (roll < 10)
+        thread = [
+          ...thread,
+          decided("d" + next++, rand(2) ? "running" : "completed"),
+        ];
+      else if (roll < 12)
+        thread = [
+          ...thread,
+          built("b" + next++, rand(2) ? "running" : "failed"),
+        ];
+      else if (roll < 14) {
+        const at = working();
+        if (at >= 0)
+          thread = thread.map((item, i) =>
+            i === at ? { ...item, status: "completed" } : item,
+          );
+      } else if (roll < 15)
+        thread = [...thread, own(sub("s" + next++, { status: "running" }))];
+      else if (roll < 17) {
+        // Only the recent part stays loaded, never without what still runs.
+        const at = working();
+        start = rand(thread.length + 1);
+        if (at >= 0) start = Math.min(start, at);
+      } else if (roll < 18) watch = watching();
+      else if (roll < 19 && working() < 0) {
+        // Rolled back while nothing runs.
+        thread = thread.slice(0, thread.length - rand(4));
+        start = Math.min(start, thread.length);
+      }
+      const loaded = thread.slice(start);
+      look(rec, loaded, watch);
+      if (!rec.whole && rand(3) === 0) {
+        reads++;
+        fill(rec, thread, "env-a", names);
+        watch = watching(true);
+        look(rec, loaded, watch);
+      }
+      const seen = [...rec.sum.seen].sort();
+      if (rec.whole)
+        assert.deepEqual(seen, truth(), `round ${round} step ${step}`);
+      // Whole or not, nothing loaded and finished is left out.
+      for (const item of loaded)
+        if (item.status === "completed" && carries(item))
+          assert.ok(rec.sum.seen.has(item.id), `round ${round} step ${step}`);
+      assert.equal(rec.sum.decisions.length, rec.sum.seen.size);
+    }
+  }
+  assert.ok(reads > 100, "reads " + reads);
 });

@@ -1,21 +1,122 @@
-import { overview, subagents, summarize, tree } from "./activity.mjs";
+import { fill, overview, record, take, tree, watching } from "./activity.mjs";
 
 const names = new Set([
   /*SKILLS*/
 ]);
 const OPEN_KEY = "tinderbox.panel.open";
-
-// What was read from each subagent's thread. Kept while the page lives, so a
-// thread opened again shows its subagents at once.
-const SEEN = new Map();
 const LIMIT = 60;
 const POLL = 60_000;
 const RETRY = 5 * 60_000;
 
-function remember(key, entry) {
-  SEEN.delete(key);
-  SEEN.set(key, entry);
-  if (SEEN.size > 600) SEEN.delete(SEEN.keys().next().value);
+// What is known of each thread, the one in view and the ones its subagents ran
+// in: see record() in activity.mjs. A record is added to as items finish, and
+// the thread is read from its transcript only when the record has a hole. The
+// browser keeps a copy, so a thread opened again, even after a restart, shows
+// at once what it showed before.
+const KNOWN = new Map();
+const KEEP = 400;
+const DB = "tinderbox";
+const STORE = "threads";
+// Stored records are dropped when this changes. Raise the number when a record
+// is shaped differently or items are read differently. A build that knows
+// other skills counts too.
+const SIGN = "1 " + [...names].sort().join(" ");
+
+let db = null;
+let warm = false;
+const unsaved = new Set();
+let saving = 0;
+let savingAt = Infinity;
+
+const settle = (request) =>
+  new Promise((done, fail) => {
+    request.onsuccess = request.oncomplete = () => done(request.result);
+    request.onerror = request.onabort = () => fail(request.error);
+  });
+
+async function recall() {
+  const opening = indexedDB.open(DB, 1);
+  opening.onupgradeneeded = () => opening.result.createObjectStore(STORE);
+  const base = await settle(opening);
+  base.onversionchange = () => {
+    base.close();
+    if (db === base) db = null;
+  };
+  // One record at a time, so that a full store never holds the page up. The
+  // format is the first key: nothing after it is read if it does not match.
+  const walk = base.transaction(STORE).objectStore(STORE).openCursor();
+  const found = [];
+  let match = false;
+  walk.onsuccess = () => {
+    const at = walk.result;
+    if (!at) return;
+    const rec = at.value;
+    if (at.key === "") match = rec === SIGN;
+    // What was read meanwhile is newer than what was stored.
+    else if (!KNOWN.has(at.key) && rec?.sum?.seen instanceof Set && Array.isArray(rec.subs)) found.push([at.key, rec]);
+    if (match) at.continue();
+  };
+  await settle(walk.transaction);
+  if (match) {
+    found.sort((a, b) => (a[1].at ?? 0) - (b[1].at ?? 0));
+    for (const [key, rec] of found) KNOWN.set(key, rec);
+  } else {
+    const fresh = base.transaction(STORE, "readwrite").objectStore(STORE);
+    fresh.clear();
+    fresh.put(SIGN, "");
+  }
+  db = base;
+  if (unsaved.size) later(1000);
+}
+
+// Storage is a convenience. Without it, or when it is slow to open, a thread
+// is read when it is opened.
+const ready = Promise.race([recall().catch(() => {}), new Promise((done) => setTimeout(done, 1000))]).then(() => {
+  warm = true;
+});
+
+function later(wait) {
+  const at = Date.now() + wait;
+  if (at >= savingAt) return;
+  clearTimeout(saving);
+  savingAt = at;
+  saving = setTimeout(flush, wait);
+}
+
+// Write what changed, all of it at once. A write that is lost costs little:
+// the record it leaves behind is older, and is caught up or read again.
+function flush() {
+  clearTimeout(saving);
+  savingAt = Infinity;
+  if (!db || !unsaved.size) return;
+  try {
+    // Nothing here is worth waiting for the disk.
+    const store = db.transaction(STORE, "readwrite", { durability: "relaxed" }).objectStore(STORE);
+    for (const key of unsaved) {
+      const rec = KNOWN.get(key);
+      if (rec) store.put(rec, key);
+      else store.delete(key);
+    }
+  } catch {
+    /* Storage can fail or fill up. */
+  }
+  unsaved.clear();
+}
+addEventListener("pagehide", flush);
+document.addEventListener("visibilitychange", () => document.hidden && flush());
+
+// Hold on to a record, the most recent last, and let the oldest go.
+function keep(key, rec, wait = 1000) {
+  rec.at = Date.now();
+  KNOWN.delete(key);
+  KNOWN.set(key, rec);
+  if (KNOWN.size > KEEP) {
+    const [oldest] = KNOWN.keys();
+    KNOWN.delete(oldest);
+    unsaved.add(oldest);
+  }
+  unsaved.add(key);
+  later(wait);
 }
 
 // A thread's own items from its transcript. A fork also carries its parent's.
@@ -27,14 +128,20 @@ function ownItems(result, id) {
     .filter((i) => i?.threadId === id);
 }
 
-// A settled subagent is read once. One still working can record more, and a
-// failed read gets another try later.
+// A settled subagent is read once. One still working can record more: it is
+// read again, less often while nothing new turns up. A failed read gets
+// another try later. A record that lost its place since, as the thread in
+// view, is read again too.
 function due(node, now) {
   const entry = node.entry;
   if (!entry || entry.stamp !== node.stamp) return true;
-  if (entry.failed) return now - entry.at >= RETRY;
-  return node.working && now - entry.at >= POLL;
+  if (entry.failed) return now - entry.read >= RETRY;
+  if (!entry.whole) return true;
+  return node.working && now - entry.read >= POLL * 2 ** Math.min(entry.quiet ?? 0, 4);
 }
+
+// What a read of a subagent's thread found, to tell when one finds nothing new.
+const found = (entry) => entry.sum.seen.size + " " + entry.subs.map((ref) => ref.key + " " + ref.stamp).join("\n");
 
 // Lucide icons, the set T3 uses. Static markup only.
 const ICONS = {
@@ -99,7 +206,7 @@ button:focus-visible{outline:2px solid var(--ring,currentColor);outline-offset:1
 .act.declined,.act.wait{color:var(--warning-foreground,var(--warning,currentColor))}
 .act.off{color:var(--tb-muted)}
 .chips{display:flex;flex-wrap:wrap;gap:4px}
-.rows+.chips{margin-top:8px}
+.rows:not(:empty)+.chips:not(:empty){margin-top:8px}
 .chip{display:inline-flex;align-items:center;gap:5px;max-width:100%;padding:2px 8px 2px 6px;border-radius:999px;background:var(--tb-fill);font-size:11px;white-space:nowrap}
 .chip svg{width:12px;height:12px;color:var(--tb-muted)}
 .chip .x{color:var(--tb-muted);font-variant-numeric:tabular-nums}
@@ -111,7 +218,7 @@ button:focus-visible{outline:2px solid var(--ring,currentColor);outline-offset:1
 .chip:active,.chip.quiet:active,.chip.more:active{background:var(--tb-press)}
 @media (hover:hover){.head:hover,.row:hover{background:var(--tb-hover)}.chip:hover,.chip.quiet:hover,.chip.more:hover{background:var(--tb-press)}}
 .detail{margin:2px 0 6px;padding:9px 10px;border-radius:8px;background:var(--tb-fill)}
-.chips+.detail{margin:8px 0 0}
+.spot>.detail{margin:8px 0 0}
 .detail.fresh{animation:rise .14s ease-out}
 @keyframes rise{from{opacity:0;transform:translateY(-3px)}}
 .title{display:flex;align-items:center;gap:6px;font-weight:500}
@@ -143,15 +250,21 @@ button:focus-visible{outline:2px solid var(--ring,currentColor);outline-offset:1
 `;
 
 // An icon is decoration unless a label says it carries meaning of its own.
+// Each one is parsed once and copied from then on.
+const SHAPES = {};
 function svg(name, cls, label) {
-  const node = document.createElementNS("http://www.w3.org/2000/svg", "svg");
-  node.setAttribute("viewBox", "0 0 24 24");
+  let shape = SHAPES[name];
+  if (!shape) {
+    shape = SHAPES[name] = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+    shape.setAttribute("viewBox", "0 0 24 24");
+    shape.innerHTML = ICONS[name] ?? "";
+  }
+  const node = shape.cloneNode(true);
   if (label) {
     node.setAttribute("role", "img");
     node.setAttribute("aria-label", label);
   } else node.setAttribute("aria-hidden", "true");
   if (cls) node.setAttribute("class", cls);
-  node.innerHTML = ICONS[name] ?? "";
   return node;
 }
 
@@ -187,19 +300,21 @@ export function colorOf(text) {
   return null;
 }
 
+function ago(time) {
+  const minutes = Math.round((Date.now() - time) / 60000);
+  return minutes < 1
+    ? "now"
+    : minutes < 60
+      ? minutes + "m"
+      : minutes < 60 * 24
+        ? Math.round(minutes / 60) + "h"
+        : new Date(time).toLocaleDateString(undefined, { month: "short", day: "numeric" });
+}
+
 function when(created) {
   const time = created && Date.parse(created.replace(" ", "T") + "Z");
   if (!time || Number.isNaN(time)) return null;
-  const minutes = Math.round((Date.now() - time) / 60000);
-  const label =
-    minutes < 1
-      ? "now"
-      : minutes < 60
-        ? minutes + "m"
-        : minutes < 60 * 24
-          ? Math.round(minutes / 60) + "h"
-          : new Date(time).toLocaleDateString(undefined, { month: "short", day: "numeric" });
-  return h("time", { datetime: new Date(time).toISOString(), title: new Date(time).toLocaleString(), text: label });
+  return h("time", { datetime: new Date(time).toISOString(), title: new Date(time).toLocaleString(), text: ago(time) });
 }
 
 function swatch(color) {
@@ -366,6 +481,41 @@ function detail(item, titled) {
   );
 }
 
+// Bring a container's children in line with the blocks it should hold. A block
+// that reads the same as before keeps its node, so only what changed is drawn.
+function patch(box, blocks) {
+  const wanted = new Set();
+  for (const block of blocks) wanted.add(block.key);
+  const old = new Map();
+  for (const node of [...box.children]) {
+    if (wanted.has(node.tbKey)) old.set(node.tbKey, node);
+    else node.remove();
+  }
+  let at = box.firstElementChild;
+  for (const { key, sig, make } of blocks) {
+    const was = old.get(key);
+    if (was?.tbSig === sig) {
+      if (was === at) at = at.nextElementSibling;
+      else box.insertBefore(was, at);
+      continue;
+    }
+    const node = make();
+    node.tbKey = key;
+    node.tbSig = sig;
+    if (was && was === at) {
+      at = at.nextElementSibling;
+      was.replaceWith(node);
+    } else {
+      was?.remove();
+      box.insertBefore(node, at);
+    }
+  }
+}
+
+// Written only when it differs, so a redraw that changes nothing costs nothing.
+const attr = (node, name, value) => node.getAttribute(name) !== value && node.setAttribute(name, value);
+const text = (node, value) => node.textContent !== value && (node.textContent = value);
+
 class Panel extends HTMLElement {
   constructor() {
     super();
@@ -389,7 +539,11 @@ class Panel extends HTMLElement {
       svg("chevron", "chev"),
     );
     this.head.onclick = () => this.toggle();
-    this.body = h("div", { class: "body", id: "tb-body" });
+    this.rows = h("ul", { class: "rows" });
+    this.chips = h("div", { class: "chips" });
+    this.spot = h("div", { class: "spot" });
+    this.notes = h("div", { class: "notes" });
+    this.body = h("div", { class: "body", id: "tb-body" }, this.rows, this.chips, this.spot, this.notes);
     // One entry is open at a time: selecting another moves the detail to it.
     this.body.onclick = (event) => {
       const id = event.target.closest?.("[data-id]")?.dataset.id;
@@ -404,7 +558,11 @@ class Panel extends HTMLElement {
   // A constructor may not add attributes: document.createElement, which React
   // uses, throws if it does. Start hidden once attached instead.
   connectedCallback() {
-    if (!this.snapshot && !this.live) this.hidden = true;
+    if (!this.rec) this.hidden = true;
+    else {
+      this.request();
+      this.check();
+    }
   }
 
   toggle() {
@@ -417,97 +575,112 @@ class Panel extends HTMLElement {
     if (!this.open) this.rest();
     this.update();
     if (this.open) {
+      this.until = 0;
       this.request();
       this.check();
     }
   }
 
-  // Stop reading while nothing shows it.
+  // Stop reading subagents while nothing shows them.
   rest() {
-    clearTimeout(this.timer);
     clearTimeout(this.soon);
     clearTimeout(this.again);
+    clearTimeout(this.ticking);
+    this.ticking = 0;
     this.checking?.abort();
     this.checking = null;
+    this.reading = false;
+  }
+
+  leave() {
+    clearTimeout(this.retry);
+    this.pending?.abort();
+    this.pending = null;
+    this.rest();
   }
 
   disconnectedCallback() {
-    this.pending?.abort();
-    this.rest();
+    this.leave();
   }
 
   bindThread(target, items, load) {
     const { environmentId, threadId } = target;
-    const key = JSON.stringify([environmentId, threadId]);
-    if (this.key !== key) {
-      this.pending?.abort();
-      this.pending = null;
-      this.snapshot = null;
-      this.partial = false;
-      this.revision = null;
-      this.live = null;
-      this.key = key;
-      this.rest();
-      this.started = null;
-      this.focus = null;
-      this.more = false;
-      this.refs = [];
-      this.mark = null;
-      this.root = environmentId + "\n" + threadId;
-    }
-    this.available = !!items;
     this.load = load;
-    this.target = { environmentId, input: { threadId } };
-    this.recent = (items ?? []).filter((i) => i.threadId === threadId && i.type === "subagent");
-    const live = (items ?? []).filter(
-      (i) =>
-        i.threadId === threadId &&
-        (i.type === "command_execution" || i.type === "dynamic_tool") &&
-        i.status === "completed",
-    );
-    const revision = live
-      .filter((i) =>
-        i.type === "command_execution"
-          ? /\btb\b|SKILL\.md/i.test(i.input)
-          : /^(skill|use_skill|read|read_file)$/i.test(i.toolName),
-      )
-      .map((i) => i.id)
-      .join("\n");
-    if (!this.live || this.revision !== revision) {
-      const first = !this.live;
-      this.live = summarize(live, names);
-      this.revision = revision;
-      this.snapshot = null;
-      if (first) this.request();
-      else this.schedule();
+    if (this.environment !== environmentId || this.thread !== threadId) {
+      this.leave();
+      const root = (this.root = environmentId + "\n" + threadId);
+      this.environment = environmentId;
+      this.thread = threadId;
+      this.target = { environmentId, input: { threadId } };
+      this.items = items ?? null;
+      this.focus = this.fresh = null;
+      this.more = false;
+      this.rec = null;
+      if (warm) this.enter();
+      else {
+        this.update();
+        ready.then(() => this.root === root && !this.rec && this.enter());
+      }
+    } else if (items && items !== this.items) {
+      // A moment without the loaded items changes nothing that is known.
+      this.items = items;
+      if (this.rec) this.look();
     }
-    this.trace();
-    this.update();
   }
 
-  // The subagents this thread started. The transcript names all of them; live
-  // items carry their latest state but may cover only the recent part of a
-  // long thread.
+  // Start from what is known of the thread, if anything.
+  enter() {
+    const known = KNOWN.get(this.root);
+    this.rec = known ?? record();
+    this.watch = watching();
+    this.rev = this.rec.rev;
+    this.drawn = null;
+    this.until = this.reads = 0;
+    this.missing = false;
+    if (known) keep(this.root, known, 10_000);
+    this.look();
+    this.check();
+  }
+
+  // Take in what T3 has loaded, and show it if that added anything.
+  look() {
+    const rec = this.rec;
+    // Read again from elsewhere, as another thread's subagent: what this
+    // watch had looked at no longer counts.
+    if (rec.rev !== this.rev) this.watch = watching(rec.whole);
+    const tip = rec.tip;
+    const moved =
+      !!this.items && take(rec, this.items, this.thread, this.environment, names, this.watch).moved;
+    if (rec.rev !== this.rev) keep(this.root, rec);
+    else if (rec.tip !== tip) keep(this.root, rec, 10_000);
+    this.rev = rec.rev;
+    if (!rec.whole) this.request();
+    if (moved) this.trace();
+    if (this.drawn !== rec.rev) this.update();
+  }
+
+  // The subagents changed: read the ones that need it. A subagent's last
+  // items can land just after it settles.
   trace() {
-    this.refs = subagents([...(this.started ?? []), ...(this.recent ?? [])], this.target.environmentId);
-    const mark = this.refs.map((ref) => ref.key + " " + ref.stamp).join("\n");
-    if (mark === this.mark) return;
-    const first = this.mark == null;
-    this.mark = mark;
     clearTimeout(this.soon);
-    // A subagent's last items can land just after it settles.
-    if (first) this.check();
-    else this.soon = setTimeout(() => this.check(), 1500);
+    this.soon = setTimeout(() => this.check(), 1500);
   }
 
   lineage() {
-    return tree(this.refs ?? [], SEEN, { limit: LIMIT, root: this.root });
+    return tree(this.rec.subs, KNOWN, { limit: LIMIT, root: this.root });
   }
 
-  // Read each subagent's thread, one at a time, through the same transcript
-  // read as the thread itself.
+  // The dot says more is on its way: the thread is being read, or a subagent
+  // that nothing is known of yet.
+  pulse() {
+    const busy = !!this.pending || !!this.reading;
+    if (this.busy.hidden === busy) this.busy.hidden = !busy;
+  }
+
+  // Read each subagent's thread that needs it, one at a time, through the
+  // same transcript read as the thread itself.
   async check() {
-    if (this.checking || !this.open || !this.load || !this.target || !this.isConnected) return;
+    if (this.checking || !this.open || !this.load || !this.rec || !this.isConnected) return;
     clearTimeout(this.again);
     const controller = new AbortController();
     const began = Date.now();
@@ -516,31 +689,40 @@ class Panel extends HTMLElement {
       for (;;) {
         const node = this.lineage().nodes.find((n) => due(n, Date.now()));
         if (!node) break;
-        this.update();
-        let entry;
+        this.reading = !node.entry?.whole;
+        this.pulse();
+        let items = null;
         try {
-          const items = ownItems(
+          items = ownItems(
             await this.load(
               { environmentId: node.environmentId, input: { threadId: node.threadId } },
               { signal: controller.signal },
             ),
             node.threadId,
           );
-          entry = { summary: summarize(items, names), subs: subagents(items, node.environmentId) };
         } catch {
-          // Keep what an earlier read found.
-          entry = { ...node.entry, failed: true };
+          /* What an earlier read found stays. */
         }
         if (controller.signal.aborted) return;
-        remember(node.key, { ...entry, stamp: node.stamp, at: Date.now() });
-        this.update();
+        const entry = node.entry ?? record();
+        const was = entry.whole ? found(entry) : null;
+        if (items) fill(entry, items, node.environmentId, names);
+        const same = !!items && found(entry) === was;
+        entry.quiet = same ? (entry.quiet ?? 0) + 1 : 0;
+        const lost = !items && !entry.failed;
+        entry.failed = !items;
+        entry.stamp = node.stamp;
+        entry.read = Date.now();
+        keep(node.key, entry);
+        if (lost || (items && !same)) this.update();
         await new Promise((done) => setTimeout(done, 100));
         if (controller.signal.aborted) return;
       }
     } finally {
       if (this.checking === controller) {
         this.checking = null;
-        this.update();
+        this.reading = false;
+        this.pulse();
         // One still working can record more: look again later, less often
         // when reading is slow.
         if (this.lineage().nodes.some((n) => n.working)) {
@@ -555,139 +737,146 @@ class Panel extends HTMLElement {
     }
   }
 
-  schedule() {
-    clearTimeout(this.timer);
-    if (this.open && this.isConnected)
-      this.timer = setTimeout(() => this.request(), 1800);
-  }
-
+  // Read the whole thread. Only a record with a hole needs it: one never
+  // read, or one that missed items while nothing was watching.
   async request() {
-    if (this.pending || !this.target || !this.load || !this.open) return;
-    clearTimeout(this.timer);
+    const rec = this.rec;
+    if (this.pending || !rec || rec.whole || !this.load || !this.open || !this.isConnected) return;
+    if (Date.now() < this.until) return;
+    clearTimeout(this.retry);
     const controller = new AbortController();
-    const revision = this.revision;
     this.pending = controller;
-    this.update();
+    this.pulse();
+    let items = null;
     try {
-      const result = await this.load(this.target, { signal: controller.signal });
-      if (controller.signal.aborted || this.revision !== revision) return;
-      const entries = ownItems(result, this.target.input.threadId);
-      this.snapshot = summarize(entries, names);
-      this.started = entries.filter((i) => i.type === "subagent");
-      this.partial = false;
-      this.trace();
+      items = ownItems(await this.load(this.target, { signal: controller.signal }), this.thread);
     } catch {
-      if (controller.signal.aborted) return;
-      this.snapshot = null;
-      this.partial = true;
-    } finally {
-      if (this.pending === controller) {
-        this.pending = null;
-        this.update();
-        if (revision !== this.revision) this.schedule();
-      }
+      /* Tried again below. */
+    }
+    if (this.pending !== controller) return;
+    this.pending = null;
+    this.pulse();
+    if (items) {
+      fill(rec, items, this.environment, names);
+      // What finished since is in the loaded items: take those in again.
+      this.watch = watching(true);
+      this.rev = rec.rev;
+      this.until = this.reads = 0;
+      this.missing = false;
+      keep(this.root, rec);
+      this.look();
+      this.check();
+    } else {
+      // Try again, later each time.
+      const wait = Math.min(30_000 * 2 ** this.reads++, 30 * 60_000);
+      this.until = Date.now() + wait;
+      this.retry = setTimeout(() => this.request(), wait);
+      this.missing = true;
+      this.update();
     }
   }
 
   update() {
-    const own = this.snapshot ?? this.live;
-    if (!own) {
-      this.hidden = true;
-      return;
-    }
-    const { nodes, total, skipped } = this.lineage();
-    const view = overview(
-      own,
-      nodes
-        .filter((node) => node.entry?.summary)
-        .map((node) => ({ name: node.name, summary: node.entry.summary })),
-    );
-    const { rows, used, loaded, unread } = view;
-    const anything = rows.length || used.length || loaded.length || unread.changes || unread.learned;
-    this.hidden = !this.available || !anything;
-    if (this.hidden) return;
+    const rec = this.rec;
+    this.drawn = rec?.rev;
+    const { nodes, total, skipped } = rec ? this.lineage() : { nodes: [] };
+    const view =
+      rec &&
+      overview(
+        rec.sum,
+        nodes.filter((node) => node.entry).map((node) => ({ name: node.name, summary: node.entry.sum })),
+      );
+    const { rows, used, loaded, unread } = view ?? {};
+    const hide = !view || !(rows.length || used.length || loaded.length || unread.changes || unread.learned);
+    if (this.hidden !== hide) this.hidden = hide;
+    if (hide) return;
 
-    this.head.setAttribute("aria-expanded", String(this.open));
-    this.busy.hidden = !this.pending && !this.checking;
+    attr(this.head, "aria-expanded", String(this.open));
+    this.pulse();
     const parts = [];
     if (view.changes) parts.push(plural(view.changes, "change"));
     if (view.learned) parts.push(view.learned + " learned");
     if (view.skills) parts.push(plural(view.skills, "skill"));
     if (!parts.length && view.preferences) parts.push(plural(view.preferences, "preference"));
     // Open, the entries speak for themselves: only the total stays.
-    this.sum.textContent = this.open ? (view.changes ? parts[0] : "") : parts.slice(0, 2).join(" · ");
-    this.body.hidden = !this.open;
-    if (!this.open) {
-      this.drawn = null;
-      this.body.replaceChildren();
-      return;
-    }
+    text(this.sum, this.open ? (view.changes ? parts[0] : "") : parts.slice(0, 2).join(" · "));
+    if (this.body.hidden === this.open) this.body.hidden = !this.open;
+    // Closed, the entries wait as they are until they are shown again.
+    if (!this.open) return;
 
     const open = (item) => item.id === this.focus;
-    const out = [];
-    if (rows.length)
-      out.push(
-        h(
-          "ul",
-          { class: "rows" },
-          rows.map((item) =>
-            h("li", {}, row(item, open(item)), open(item) ? detail(item, false) : null),
-          ),
-        ),
-      );
-    const chips = this.more ? [...used, ...loaded] : used;
-    if (used.length || loaded.length) {
-      const named = [...rows, ...used].some((item) => item.kind === "preference");
-      out.push(
-        h(
-          "div",
-          { class: "chips" },
-          used.map((item) => chip(item, open(item))),
-          loaded.length
-            ? h(
-                "button",
-                { class: "chip quiet more", type: "button", "data-id": "loaded", "aria-expanded": String(!!this.more) },
-                svg("preference"),
-                named ? `+${loaded.length} loaded` : `${plural(loaded.length, "preference")} loaded`,
-              )
-            : null,
-          this.more ? loaded.map((item) => chip(item, open(item))) : null,
-        ),
-      );
-    }
-    const picked = chips.find(open);
-    if (picked) out.push(detail(picked, true));
+    // An entry is drawn from nothing but what it holds and whether it is open.
+    const block = (item, make) => ({ key: item.id, sig: JSON.stringify(item) + open(item), make });
+    const active = this.shadowRoot.activeElement;
+    patch(
+      this.rows,
+      rows.map((item) =>
+        block(item, () => h("li", {}, row(item, open(item)), open(item) ? detail(item, false) : null)),
+      ),
+    );
+    const named = [...rows, ...used].some((item) => item.kind === "preference");
+    const label = named ? `+${loaded.length} loaded` : `${plural(loaded.length, "preference")} loaded`;
+    const shown = this.more ? loaded : [];
+    patch(this.chips, [
+      ...used.map((item) => block(item, () => chip(item, open(item)))),
+      ...(loaded.length
+        ? [
+            {
+              key: "loaded",
+              sig: label + !!this.more,
+              make: () =>
+                h(
+                  "button",
+                  { class: "chip quiet more", type: "button", "data-id": "loaded", "aria-expanded": String(!!this.more) },
+                  svg("preference"),
+                  label,
+                ),
+            },
+          ]
+        : []),
+      ...shown.map((item) => block(item, () => chip(item, open(item)))),
+    ]);
+    const picked = [...used, ...shown].find(open);
+    patch(this.spot, picked ? [block(picked, () => detail(picked, true))] : []);
 
-    const line = (cls, text) => out.push(h("p", { class: cls, text }));
-    const lost = nodes.filter((node) => node.entry?.failed && !node.entry.summary);
+    const lines = [];
+    const lost = nodes.filter((node) => node.entry?.failed && !node.entry.whole);
     const away = lost.filter((node) => node.machine);
     if (lost.length > away.length)
-      line("quiet-line", `${plural(lost.length - away.length, "subagent")} couldn't be read.`);
+      lines.push(["quiet-line", `${plural(lost.length - away.length, "subagent")} couldn't be read.`]);
     if (away.length) {
       const machine = new Set(away.map((node) => node.machine)).size === 1 ? away[0].machine : "other machines";
-      line("quiet-line", `Can't reach ${plural(away.length, "subagent")} on ${machine}.`);
+      lines.push(["quiet-line", `Can't reach ${plural(away.length, "subagent")} on ${machine}.`]);
     }
-    if (skipped) line("quiet-line", `Read the ${total - skipped} most recent of ${total} subagents.`);
-    if (this.partial) line("warn", "Older activity may be missing.");
+    if (skipped) lines.push(["quiet-line", `Read the ${total - skipped} most recent of ${total} subagents.`]);
+    if (this.missing && !rec.whole) lines.push(["warn", "Older activity may be missing."]);
     else {
-      if (unread.changes) line("warn", `${plural(unread.changes, "change")} couldn't be read.`);
-      if (unread.learned) line("warn", `${plural(unread.learned, "saved preference")} couldn't be confirmed.`);
+      if (unread.changes) lines.push(["warn", `${plural(unread.changes, "change")} couldn't be read.`]);
+      if (unread.learned)
+        lines.push(["warn", `${plural(unread.learned, "saved preference")} couldn't be confirmed.`]);
     }
+    patch(
+      this.notes,
+      lines.map(([cls, line]) => ({ key: cls + line, sig: "", make: () => h("p", { class: cls, text: line }) })),
+    );
 
-    // Draw only when something changed, and keep the keyboard where it was.
-    const drawn = out.map((node) => node.outerHTML).join("");
-    if (drawn === this.drawn) return;
-    this.drawn = drawn;
-    const scroll = this.body.scrollTop;
-    const active = this.shadowRoot.activeElement?.dataset?.id;
-    this.body.replaceChildren(...out);
-    if (active)
+    // The keyboard stays on an entry that was drawn again.
+    if (active?.dataset?.id && !active.isConnected)
       [...this.body.querySelectorAll("[data-id]")]
-        .find((node) => node.dataset.id === active)
+        .find((node) => node.dataset.id === active.dataset.id)
         ?.focus({ preventScroll: true });
-    this.body.scrollTop = scroll;
     if (this.fresh) this.reveal();
     this.fresh = null;
+    if (!this.ticking) this.tick();
+  }
+
+  // Times are told from now: keep the ones in sight current.
+  tick() {
+    this.ticking = 0;
+    if (!this.open || !this.isConnected) return;
+    const times = this.body.querySelectorAll("time");
+    for (const node of times) text(node, ago(Date.parse(node.dateTime)));
+    if (times.length) this.ticking = setTimeout(() => this.tick(), 60_000);
   }
 
   // A detail that was just opened rises in. Below the fold of the panel, it
@@ -696,6 +885,8 @@ class Panel extends HTMLElement {
     const detail = this.body.querySelector("#tb-detail");
     if (!detail) return;
     detail.classList.add("fresh");
+    // An entry that is kept as it is must not rise again when it is moved.
+    detail.addEventListener("animationend", () => detail.classList.remove("fresh"), { once: true });
     const box = this.body.getBoundingClientRect();
     const entry = (detail.previousElementSibling?.matches(".row") ? detail.previousElementSibling : detail).getBoundingClientRect();
     const by = Math.min(detail.getBoundingClientRect().bottom + 6 - box.bottom, entry.top - box.top);
