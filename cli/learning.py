@@ -3,6 +3,7 @@
 import hashlib
 import re
 import sys
+from contextlib import nullcontext
 
 import store
 import telemetry
@@ -93,9 +94,11 @@ def run(args):
         db = store.connect()
     except store.Unavailable as error:
         return offline(p, token, error)
-    with db.transaction(lock=p["action"] in ("record", "undo", "restore")):
+    writes = p["action"] in ("record", "undo", "restore")
+    # Reads need no transaction; on Postgres that saves two round trips.
+    with db.transaction(lock=True) if writes else nullcontext():
         result, events = apply(db, p, token)
-    store.save_snapshot(db)
+    store.save_snapshot(db, getattr(db, "active_lessons", None))
     telemetry.log(events, token, db)
     return result
 
@@ -159,6 +162,7 @@ def apply(db, p, token):
     rows = db.rows(
         "SELECT id,key,rule,scope,explicit,proof,undone FROM lessons WHERE undone=0 ORDER BY id"
     )
+    db.active_lessons = rows
     result = summarize(rows, p["here"], action)
     if action == "applied":
         result = only(result, p["key"])

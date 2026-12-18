@@ -239,6 +239,28 @@ class Store:
             query += " ON CONFLICT DO NOTHING"
         return self.run(query, [row[c] for c in cols])
 
+    def insert_many(self, table, rows, ignore=True):
+        """Insert rows in as few round trips as the driver allows."""
+        groups = {}
+        for row in rows:
+            cols = tuple(c for c in row if c in COLUMNS[table])
+            if len(cols) != len(row):
+                raise ValueError("Unknown column")
+            groups.setdefault(cols, []).append([row[c] for c in cols])
+        added = 0
+        for cols, params in groups.items():
+            query = f"INSERT INTO {table}({','.join(cols)}) VALUES ({','.join('?' * len(cols))})"
+            if ignore:
+                query += " ON CONFLICT DO NOTHING"
+            if self.kind == "sqlite":
+                cur = self.conn.executemany(query, params)
+            else:
+                # psycopg pipelines executemany: one round trip, not one per row.
+                cur = self.conn.cursor()
+                cur.executemany(self.sql(query), params)
+            added += max(cur.rowcount, 0)
+        return added
+
     def close(self):
         try:
             self.conn.close()
@@ -269,7 +291,13 @@ def open_postgres(url, force=False):
         raise Unavailable("Postgres was unreachable less than a minute ago")
     pg = psycopg()
     try:
-        conn = pg.connect(url, connect_timeout=CONNECT_TIMEOUT, autocommit=True)
+        # search_path rides on the connection, saving a round trip per command.
+        conn = pg.connect(
+            url,
+            connect_timeout=CONNECT_TIMEOUT,
+            autocommit=True,
+            options="-c search_path=tinderbox",
+        )
     except pg.Error as error:
         try:
             private_dir(DOWN.parent)
@@ -279,11 +307,6 @@ def open_postgres(url, force=False):
         reason = (str(error).strip().splitlines() or ["connection failed"])[-1]
         raise Unavailable(f"Postgres is unreachable: {reason}") from None
     DOWN.unlink(missing_ok=True)
-    if not conn.execute(
-        "SELECT 1 FROM pg_namespace WHERE nspname = 'tinderbox'"
-    ).fetchone():
-        conn.execute("CREATE SCHEMA IF NOT EXISTS tinderbox")
-    conn.execute("SET search_path TO tinderbox")
     return Store(conn, "postgres")
 
 
@@ -375,7 +398,16 @@ def ddl(kind):
     ]
 
 
-def schema_version(store):
+def schema_version(store, fast=False):
+    if fast and store.kind == "postgres":
+        # One round trip when the schema is in place, the usual case. Only
+        # outside a transaction: a failed query would abort it.
+        pg = psycopg()
+        try:
+            row = store.one("SELECT max(version) AS version FROM tinderbox.schema_version")
+            return (row or {}).get("version") or 0
+        except (pg.errors.UndefinedTable, pg.errors.InvalidSchemaName):
+            return 0
     if store.kind == "sqlite":
         exists = store.one(
             "SELECT 1 AS hit FROM sqlite_master WHERE type='table' AND name='schema_version'"
@@ -391,11 +423,13 @@ def schema_version(store):
 
 
 def ensure_schema(store):
-    if schema_version(store) >= SCHEMA and not (
+    if schema_version(store, fast=True) >= SCHEMA and not (
         store.kind == "sqlite" and LEGACY_EVENTS.exists()
     ):
         return
     with store.transaction(lock=True):
+        if store.kind == "postgres":
+            store.run("CREATE SCHEMA IF NOT EXISTS tinderbox")
         if schema_version(store) < SCHEMA:
             # Views change shape between versions; tables only gain columns.
             for view in VIEWS:
@@ -566,8 +600,8 @@ def write_rows(tables, store=None):
         store.busy(200)
         try:
             with store.transaction():
-                for e in entries:
-                    store.insert(e["table"], e["row"])
+                for table, rows in tables.items():
+                    store.insert_many(table, rows)
         finally:
             store.busy(10_000)
         return "stored"
@@ -610,13 +644,15 @@ REPLAY["rows"] = replay_rows
 # Snapshot of lessons for when Postgres is unreachable
 
 
-def save_snapshot(store):
+def save_snapshot(store, rows=None):
+    """Keep the active lessons locally. Pass rows already read to skip a query."""
     if store.kind != "postgres":
         return
     try:
-        rows = store.rows(
-            "SELECT id,key,rule,scope,explicit,proof,undone FROM lessons WHERE undone=0 ORDER BY id"
-        )
+        if rows is None:
+            rows = store.rows(
+                "SELECT id,key,rule,scope,explicit,proof,undone FROM lessons WHERE undone=0 ORDER BY id"
+            )
         write_private(SNAPSHOT, json.dumps({"saved": now(), "lessons": rows}))
     except (OSError, ValueError):
         pass

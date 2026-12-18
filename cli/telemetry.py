@@ -517,10 +517,8 @@ def import_t3(args=None, db=None):
         row = db.one("SELECT last_rowid FROM import_state WHERE source='t3'")
         start = int(row["last_rowid"]) if row else 0
         rows, cursor = t3_rows(start)
-        added = 0
         with db.transaction(lock=True):
-            for r in rows:
-                added += max(db.insert("usage", r).rowcount, 0)
+            added = db.insert_many("usage", rows)
             db.run(
                 """INSERT INTO import_state(source,last_rowid,updated) VALUES ('t3',?,?)
                    ON CONFLICT(source) DO UPDATE SET last_rowid=excluded.last_rowid,

@@ -172,6 +172,7 @@ def migrate(args):
             source.busy(10_000)
             source.conn.execute("BEGIN IMMEDIATE")
         rows, sums = snapshot(source)
+        cursors = import_cursors(source)
         target = open_kind(args.to)
         existing, target_sums = snapshot(target)
         counts = {t: len(r) for t, r in rows.items()}
@@ -194,6 +195,7 @@ def migrate(args):
             return dict(plan, ok=True, dry_run=True, already_copied=same and not empty)
         if not same:
             copy(target, rows, sums)
+        keep_cursors(target, cursors)
         if args.to == "postgres":
             backup = store.SQLITE.with_name(
                 f"lessons-{time.strftime('%Y%m%d-%H%M%S')}.db"
@@ -219,6 +221,25 @@ def migrate(args):
             target.close()
 
 
+def import_cursors(db):
+    """Where each import left off, so the new store doesn't import it all again."""
+    try:
+        return db.rows("SELECT source,last_rowid,updated FROM import_state")
+    except Exception:
+        return []
+
+
+def keep_cursors(db, cursors):
+    for row in cursors:
+        db.run(
+            """INSERT INTO import_state(source,last_rowid,updated) VALUES (?,?,?)
+               ON CONFLICT(source) DO UPDATE SET last_rowid=excluded.last_rowid,
+               updated=excluded.updated
+               WHERE import_state.last_rowid < excluded.last_rowid""",
+            (row["source"], row["last_rowid"], row["updated"]),
+        )
+
+
 def late_rows(path, counts):
     """Rows committed to the old file by processes that opened it before the switch."""
     time.sleep(0.3)
@@ -235,8 +256,7 @@ def late_rows(path, counts):
 def copy(target, rows, sums):
     with target.transaction(lock=True):
         for table in store.TABLES:
-            for row in rows[table]:
-                target.insert(table, row, ignore=False)
+            target.insert_many(table, rows[table], ignore=False)
             if target.kind == "postgres":
                 target.run(
                     f"""SELECT setval(pg_get_serial_sequence('{table}', 'id'),

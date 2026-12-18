@@ -501,6 +501,13 @@ class Postgres(Base):
         self.assertEqual(moved["rows"], {"lessons": 3, "usage": 7, "decisions": 1})
         self.assertFalse(self.db.exists())
         self.assertEqual(self.tb("db", "status")["backend"], "postgres")
+        import psycopg
+
+        with psycopg.connect(PG, autocommit=True) as conn:
+            cursor = conn.execute(
+                "SELECT last_rowid FROM tinderbox.import_state WHERE source='t3'"
+            ).fetchone()
+        self.assertEqual(cursor, (1,))  # the T3 import resumes, not restarts
         self.assertEqual((self.learn("list"), self.learn("activity"), self.tb("telemetry", "decisions")), before)
         self.record("--explicit", key="fresh", task="c")
         self.assertEqual(self.learn("history")[-1]["id"], 4)
