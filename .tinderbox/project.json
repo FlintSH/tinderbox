@@ -1,1 +1,1 @@
-{"static":[["scripts/check.sh"]],"behaviors":[["bin/tb","eval"]]}
+{"static":[["scripts/check.sh"]],"behaviors":[["bin/tb","eval"],["node","--test","integrations/t3/activity.test.mjs"]]}
