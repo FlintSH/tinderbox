@@ -254,7 +254,12 @@ class Panel extends HTMLElement {
     this.head.onclick = () => this.toggle();
     this.body = h("div", { class: "body", id: "tb-body" });
     root.append(h("style", { text: STYLE }), this.head, this.body);
-    this.hidden = true;
+  }
+
+  // A constructor may not add attributes: document.createElement, which React
+  // uses, throws if it does. Start hidden once attached instead.
+  connectedCallback() {
+    if (!this.snapshot && !this.live) this.hidden = true;
   }
 
   toggle() {
