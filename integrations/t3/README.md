@@ -1,7 +1,9 @@
 # Tinderbox in T3 thread details
 
-This opt-in frontend adds one folded **Tinderbox** row at the bottom of the
+This opt-in frontend adds a **Tinderbox** section at the bottom of the
 right-hand thread details card, including its popover on narrow windows.
+It shows what tinderbox changed in the thread and what it drew on. It stays
+hidden in threads with no tinderbox activity.
 The normal Tinderbox installer, including `--all`, does nothing here.
 
 ## On each viewing desktop
@@ -27,7 +29,7 @@ The normal Tinderbox installer, including `--all`, does nothing here.
    the same access as the app. **View → Restore Bundled Frontend** reverses
    the choice. Rebuild against compatible assets after a desktop update.
 
-Open a saved thread, show thread details and expand Tinderbox. It reads the
+Open a saved thread and show thread details. Tinderbox opens there. It reads the
 selected environment's authenticated T3 transcript, using the same transport
 as T3's thread attachment feature. No separate listener, API key, local
 database access or copy of the remote preference store is needed. This
@@ -74,21 +76,28 @@ records and require no extra agent work.
 
 ## Reading the evidence
 
-- **Recorded here** shows the matching key from a successful `tb learn record`
-  result. The status is from that command. A repeat may update an existing
-  observation. A later undo or change elsewhere does not rewrite history.
-- **Decisions** come from successful `tb decision` results: the source, what
-  changed and why, in the agent's words. A preference decision also counts as
-  applied. Nothing checks a decision against the diff.
-- **Applied** is the agent's explicit acknowledgement. **Retrieved** means
-  the command returned the preference. Neither proves compliance.
-- **Skills** separates explicit invocations from reads of a known skill's
-  SKILL.md. A read may be for inspection. Silent prompt injection, internal
-  reasoning and other threads' work are not counted.
-- The collapsed row uses loaded activity. Expanding fetches the visible
-  transcript and refreshes as tools finish. T3 can limit or omit history,
-  including on large threads. A failed fetch falls back to loaded activity.
-  An empty section is not proof the agent ignored a rule.
+The section lists, in order:
+
+- **Changes**: successful `tb decision` results, newest last. Each shows its
+  preference or skill, the target, before and after (with a swatch when a value
+  names a color), the note and when it happened. Select a preference change to
+  see its rule. These are the agent's own words. Nothing checks them against
+  the diff.
+- **Learned**: preferences recorded in this thread by a successful
+  `tb learn record`, with their state at the time: active, needing a repeat
+  from another task, or undone. A later change elsewhere does not rewrite it.
+- **Skills**: tinderbox skills the agent invoked, with a count. An outlined
+  chip was only read, which may have been for inspection. Silent prompt
+  injection, internal reasoning and other threads' work are not counted.
+- **Preferences**: preferences applied without a recorded change, then the
+  rest that `tb learn list` returned. Being returned does not mean being
+  followed.
+
+The section starts from activity already loaded, then fetches the visible
+transcript and refreshes as tools finish. T3 can limit or omit history,
+including on large threads; the section says so when a fetch fails. Select
+the Tinderbox heading to collapse it. The choice is remembered. An empty
+section is not proof the agent ignored a rule.
 
 ## Maintenance
 
