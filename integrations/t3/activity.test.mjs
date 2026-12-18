@@ -239,3 +239,26 @@ test("reads every provider's shapes as T3 records them", () => {
   assert.deepEqual([...result.applied], ["mobile"]);
   assert.deepEqual([...result.returned], [["mobile", "Check mobile."]]);
 });
+test("tb runs aimed at another home, store or thread are not this thread's activity", () => {
+  const result = summarize(
+    [
+      cmd(1, "HOME=/tmp/x tb learn list"),
+      cmd(2, "T3CODE_THREAD_ID= tb learn list | python3 -c 'print(1)'"),
+      cmd(
+        3,
+        "env TINDERBOX_DATABASE_URL=postgresql://x tb learn applied mobile",
+        [rule],
+      ),
+      cmd(
+        4,
+        "cd /x && HOME=/tmp/y ./bin/tb decision skill:delivery --added check --what x",
+      ),
+      cmd(5, "TB_CLIENT=codex tb learn applied mobile", [rule]),
+    ],
+    names,
+  );
+  assert.equal(result.missing, 0);
+  assert.equal(result.lookups, 0);
+  assert.deepEqual([...result.applied], ["mobile"]);
+  assert.equal(result.decisions.length, 0);
+});

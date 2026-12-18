@@ -71,13 +71,22 @@ const PREFIX = new Set([
 ]);
 function command(args) {
   let i = 0;
-  while (
-    i < args.length &&
-    (PREFIX.has(args[i]) || /^[A-Za-z_]\w*=/.test(args[i]))
-  )
+  const env = [];
+  while (i < args.length) {
+    const assignment = /^([A-Za-z_]\w*)=/.exec(args[i]);
+    if (assignment) env.push(assignment[1]);
+    else if (!PREFIX.has(args[i])) break;
     i++;
-  return args.slice(i);
+  }
+  const rest = args.slice(i);
+  rest.env = env;
+  return rest;
 }
+
+// A tb run that points at another home, store or thread is a test or a
+// look elsewhere, not this thread's activity.
+const ELSEWHERE =
+  /^(HOME|XDG_\w+|T3CODE_THREAD_ID|T3CODE_HOME|OPENCODE_SESSION_ID|TINDERBOX_\w+)$/;
 
 // Antigravity reports "Command exited with code N." and "Command output:"
 // ahead of the output, with CRLF line ends from its terminal.
@@ -188,8 +197,11 @@ export function summarize(items, names) {
     )
       continue;
     const actions = [];
-    for (const [path, ...args] of commands(item.input)) {
+    for (const segment of commands(item.input)) {
+      const [path, ...args] = segment;
       const tool = path.split("/").at(-1);
+      if (tool === "tb" && segment.env.some((name) => ELSEWHERE.test(name)))
+        continue;
       if (
         [
           "cat",
