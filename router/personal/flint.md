@@ -19,6 +19,7 @@ in `~/.claude/CLAUDE.md` and `~/.codex/AGENTS.md`.
 - Flare PRs often ask for a Greptile 5/5. Recent PRs mention `@greptileai`
   (older threads used `@greptile-apps`). Verify scores against the current head.
 - For Flint's Minecraft plugins, commit to main and push directly. Skip PRs.
+- For tinderbox, commit to main and push directly once the change is verified. Skip PRs.
 - Minecraft work (Planetry and others): check the actual Paper, Velocity or
   Fabric target and versions against the build and official APIs. Never test
   against the production network.
