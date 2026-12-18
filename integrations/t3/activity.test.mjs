@@ -138,3 +138,52 @@ test("agent-host activity supplies missing results and explicit acknowledgements
   assert.equal(result.learned.size, 1);
   assert.equal(result.learned.get("other").change, "undo");
 });
+
+test("decisions are read from tb decision results and imply application", () => {
+  const decision = {
+    source: "preference:mobile",
+    action: "changed",
+    target: "ui",
+    from: "green accent",
+    to: "teal",
+    note: null,
+    rule: "Check mobile.",
+    status: "stored",
+  };
+  const skill = {
+    source: "skill:delivery",
+    action: "added",
+    target: "check",
+    from: null,
+    to: "mobile capture",
+    note: null,
+    status: "queued",
+  };
+  const result = summarize(
+    [
+      cmd(
+        1,
+        'tb decision preference:mobile --changed ui --from "green accent" --to teal',
+        [decision],
+      ),
+      cmd(2, "tb decision skill:delivery --added check --what 'mobile capture'", [
+        skill,
+      ]),
+      cmd(3, "tb decision skill:delivery --added check --what x", [
+        { ...skill, source: "skill:Delivery!" },
+      ]),
+      { ...cmd(4, "tb decision preference:mobile --added ui --what x"), exitCode: 1 },
+    ],
+    names,
+  );
+  assert.deepEqual(
+    result.decisions.map((d) => [d.source, d.action, d.to]),
+    [
+      ["preference:mobile", "changed", "teal"],
+      ["skill:delivery", "added", "mobile capture"],
+    ],
+  );
+  assert.deepEqual([...result.applied], ["mobile"]);
+  assert.equal(result.returned.get("mobile"), "Check mobile.");
+  assert.equal(result.missing, 1);
+});

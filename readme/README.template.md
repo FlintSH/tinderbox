@@ -43,9 +43,11 @@
 Run `tb verify --plan` to see what a project checks. Run `tb verify` in a trusted
 checkout. Use `tb share <file>` for a verified link and `tb learn history` to
 inspect corrections. Two independent tasks activate a preference. Undo a record
-with `tb learn undo <id>`. Learned preferences stay on your machine.
+with `tb learn undo <id>`. Learned preferences stay on your machine unless
+you point tinderbox at your own Postgres. `tb decision` records what a preference
+or skill changed.
 
-[Commands and workflows](docs/ROUTING.md) · [Evaluation method](docs/EVALS.md)
+[Commands and workflows](docs/ROUTING.md) · [Evaluation method](docs/EVALS.md) · [Telemetry](docs/TELEMETRY.md)
 
 ## // autosync
 

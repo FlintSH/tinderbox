@@ -51,12 +51,21 @@ add this to your **private** agent instructions, outside any published router.
 > Only in a T3 thread with T3CODE_THREAD_ID set and the file
 > ~/.config/tinderbox/thread-activity.enabled present, run `tb learn list`
 > as a standalone command at the start of project work. When an active
-> preference materially changed your work, run `tb learn applied KEY` once
-> for that preference. Never acknowledge rules just because they were listed.
-> After recording, undoing or restoring a preference, run `tb learn activity`
-> as a standalone command so the thread includes its activity summary.
+> preference or a tinderbox skill concretely changed what you did, record
+> it with `tb decision` as a standalone command, once per change, naming
+> what it was and what it became, for example
+> `tb decision preference:KEY --changed ui --from "green accent" --to "teal"`
+> or `tb decision skill:NAME --removed copy --what "hero tagline"`. Use
+> `--declined` with a `--note` when you deliberately did not follow one.
+> Record only changes you made, not routine steps a skill always asks for.
+> If a preference shaped the work without one concrete change, run
+> `tb learn applied KEY` once instead. Never acknowledge rules just because
+> they were listed. After recording, undoing or restoring a preference, run
+> `tb learn activity` as a standalone command so the thread includes its
+> activity summary.
 
-The SQLite log stays on the agent host. The desktop reads the results
+The store stays on the agent host, or in your own Postgres; see
+[docs/TELEMETRY.md](../../docs/TELEMETRY.md). The desktop reads the results
 of these commands through T3. It never executes commands on your behalf.
 People with access to the thread may see the returned preferences.
 Removing the marker and the instruction stops future reporting. Saved
@@ -68,6 +77,9 @@ records and require no extra agent work.
 - **Recorded here** shows the matching key from a successful `tb learn record`
   result. The status is from that command. A repeat may update an existing
   observation. A later undo or change elsewhere does not rewrite history.
+- **Decisions** come from successful `tb decision` results: the source, what
+  changed and why, in the agent's words. A preference decision also counts as
+  applied. Nothing checks a decision against the diff.
 - **Applied** is the agent's explicit acknowledgement. **Retrieved** means
   the command returned the preference. Neither proves compliance.
 - **Skills** separates explicit invocations from reads of a known skill's

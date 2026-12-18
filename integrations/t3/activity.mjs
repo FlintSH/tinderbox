@@ -50,6 +50,22 @@ function commands(input) {
   return result;
 }
 
+const DECISION_SOURCE = /^(preference|skill):[a-z0-9][a-z0-9-]{1,63}$/;
+
+function decisionRow(r) {
+  const text = (v) => v == null || (typeof v === "string" && v.length <= 120);
+  return (
+    typeof r?.source === "string" &&
+    DECISION_SOURCE.test(r.source) &&
+    typeof r.action === "string" &&
+    typeof r.target === "string" &&
+    text(r.from) &&
+    text(r.to) &&
+    text(r.note) &&
+    (r.rule == null || (typeof r.rule === "string" && r.rule.length <= 400))
+  );
+}
+
 // Tinderbox emits pretty JSON. Recover complete arrays from mixed command
 // output only when all entries match the lesson schema.
 function collections(output) {
@@ -62,13 +78,14 @@ function collections(output) {
       const rows = JSON.parse(match);
       if (
         Array.isArray(rows) &&
-        rows.every(
+        (rows.every(
           (r) =>
             typeof r?.key === "string" &&
             typeof r.active === "boolean" &&
             typeof r.rule === "string" &&
             r.rule.length <= 400,
-        )
+        ) ||
+          (rows.length === 1 && decisionRow(rows[0])))
       )
         result.push(rows);
     } catch {
@@ -84,7 +101,8 @@ export function summarize(items, names) {
     learned = new Map(),
     returned = new Map();
   const applied = new Set(),
-    unverified = new Set();
+    unverified = new Set(),
+    decisions = [];
   let lookups = 0,
     missing = 0;
   function skill(name, kind) {
@@ -130,6 +148,8 @@ export function summarize(items, names) {
       const tool = path.split("/").at(-1);
       if (["cat", "head", "tail", "sed", "bat", "less"].includes(tool))
         args.forEach(read);
+      if (tool === "tb" && args[0] === "decision")
+        actions.push(["decision", args[1]]);
       if (
         tool === "tb" &&
         args[0] === "learn" &&
@@ -149,7 +169,19 @@ export function summarize(items, names) {
     const results = collections(item.output);
     for (const [index, [action, key, project]] of actions.entries()) {
       const rows = results.length === actions.length ? results[index] : null;
-      if (action === "activity") {
+      if (action === "decision") {
+        const row = rows?.length === 1 && decisionRow(rows[0]) ? rows[0] : null;
+        if (!row) {
+          missing++;
+          continue;
+        }
+        decisions.push(row);
+        const [kind, name] = row.source.split(":");
+        if (kind === "preference") {
+          applied.add(name);
+          if (row.rule) returned.set(name, row.rule);
+        }
+      } else if (action === "activity") {
         if (!rows) {
           missing++;
           continue;
@@ -192,5 +224,14 @@ export function summarize(items, names) {
     }
   }
   for (const key of learned.keys()) unverified.delete(key);
-  return { skills, learned, returned, applied, lookups, missing, unverified };
+  return {
+    skills,
+    learned,
+    returned,
+    applied,
+    decisions,
+    lookups,
+    missing,
+    unverified,
+  };
 }

@@ -136,17 +136,30 @@ class Panel extends HTMLElement {
   }
 
   update() {
-    const { skills, learned, applied, returned, lookups, missing, unverified } =
-      this.snapshot ?? this.live;
-    const total = skills.size + learned.size + applied.size;
-    const count = learned.size || applied.size || skills.size;
+    const {
+      skills,
+      learned,
+      applied,
+      decisions = [],
+      returned,
+      lookups,
+      missing,
+      unverified,
+    } = this.snapshot ?? this.live;
+    const total = skills.size + learned.size + applied.size + decisions.length;
+    const count =
+      learned.size || decisions.length || applied.size || skills.size;
     const label = learned.size
       ? "recorded"
-      : applied.size
-        ? "applied"
-        : skills.size === 1
-          ? "skill"
-          : "skills";
+      : decisions.length
+        ? decisions.length === 1
+          ? "decision"
+          : "decisions"
+        : applied.size
+          ? "applied"
+          : skills.size === 1
+            ? "skill"
+            : "skills";
     this.label.textContent = this.pending
       ? "Reading…"
       : count
@@ -183,6 +196,18 @@ class Panel extends HTMLElement {
                 : "Pending then",
           r.rule,
         );
+    }
+    if (decisions.length) {
+      heading("Decisions · agent reported");
+      for (const d of decisions) {
+        const change =
+          d.from && d.to ? d.from + " → " + d.to : d.to || d.from || "";
+        row(
+          d.source,
+          d.action + " " + d.target,
+          [change, d.note].filter(Boolean).join(" · "),
+        );
+      }
     }
     if (unverified.size) {
       heading("Recording unconfirmed");

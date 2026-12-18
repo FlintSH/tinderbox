@@ -6,8 +6,10 @@ import sys
 from pathlib import Path
 
 import compare
+import database
 import learning
 import sharing
+import telemetry
 import work
 from common import CONFIG, ROOT, identity, save
 
@@ -41,6 +43,15 @@ def bind(args):
     return dict(profile=args.profile)
 
 
+def telemetry_run(args):
+    return {
+        "decisions": telemetry.decisions,
+        "hook": telemetry.hook,
+        "export": telemetry.export,
+        "erase": telemetry.erase,
+    }[args.action](args)
+
+
 def main():
     os.umask(0o077)
     parser = argparse.ArgumentParser(
@@ -55,6 +66,35 @@ def main():
 
     p = sub("learn", learning.run, "Record, list or undo private preferences")
     learning.register(p)
+    p = sub(
+        "decision",
+        lambda a: telemetry.decision(a, learning.lookup),
+        "Record what a preference or skill changed in this task",
+    )
+    p.add_argument("source", help="preference:KEY or skill:NAME")
+    acts = p.add_mutually_exclusive_group(required=True)
+    for action in telemetry.ACTIONS:
+        acts.add_argument("--" + action, metavar="TARGET")
+    p.add_argument("--from", dest="from_value", metavar="TEXT")
+    p.add_argument("--to", dest="to_value", metavar="TEXT")
+    p.add_argument("--what", metavar="TEXT")
+    p.add_argument("--note", metavar="TEXT")
+    p = sub("telemetry", telemetry_run, "Read, export or erase private telemetry")
+    t = p.add_subparsers(dest="action", required=True)
+    t.add_parser("decisions", help="Decisions recorded in this thread")
+    t.add_parser("hook", help="Record a skill call from a Claude Code hook")
+    e = t.add_parser("export", help="Rows from the stable views")
+    e.add_argument("--view", choices=["all", "usage", "decisions", "stats"], default="all")
+    e.add_argument("--since", help="UTC date or time")
+    e.add_argument("--format", choices=["ndjson", "json"], default="ndjson")
+    e = t.add_parser("erase", help="Delete usage and decisions")
+    which = e.add_mutually_exclusive_group(required=True)
+    which.add_argument("--thread", action="store_true")
+    which.add_argument("--project", action="store_true")
+    which.add_argument("--all", action="store_true")
+    e.add_argument("--yes", action="store_true")
+    p = sub("db", database.run, "Choose, check or migrate the lessons and telemetry store")
+    database.register(p)
     p = sub(
         "share",
         lambda a: sharing.share(a.file, a.visibility, a.new),
@@ -100,7 +140,10 @@ def main():
         parser.error("Use --repo and --pr together")
     try:
         result = a.run(a)
-        print(json.dumps(result, indent=2))
+        if isinstance(result, telemetry.Raw):
+            sys.stdout.write(result)
+            return
+        print(json.dumps(result, indent=2, default=str))
         if isinstance(result, dict) and result.get("ok") is False:
             sys.exit(1)
     except (OSError, ValueError, KeyError, subprocess.SubprocessError) as e:

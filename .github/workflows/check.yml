@@ -9,3 +9,22 @@ jobs:
       - run: bin/tb verify
       - run: HOME="$RUNNER_TEMP/home" scripts/install.sh --skills --upstream --cli --router --opencode --antigravity
       - run: HOME="$RUNNER_TEMP/home" "$RUNNER_TEMP/home/.local/bin/tb" learn list
+  postgres:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: tinderbox
+          POSTGRES_PASSWORD: tinderbox
+          POSTGRES_DB: tinderbox
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U tinderbox" --health-interval 2s
+          --health-timeout 5s --health-retries 20
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 -m venv "$RUNNER_TEMP/venv" && "$RUNNER_TEMP/venv/bin/pip" install 'psycopg[binary]'
+      - run: PATH="$RUNNER_TEMP/venv/bin:$PATH" python3 -m unittest evals.test_telemetry -v
+        env:
+          TB_TEST_POSTGRES_URL: postgresql://tinderbox:tinderbox@127.0.0.1:5432/tinderbox
