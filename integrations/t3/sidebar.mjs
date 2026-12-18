@@ -362,7 +362,7 @@ class Panel extends HTMLElement {
       this.hidden = true;
       return;
     }
-    const { skills, learned, applied, returned, lookups, missing, decisions = [] } = data;
+    const { skills, learned, applied, returned, lookups, unread, decisions = [] } = data;
     const loaded = [...returned].filter(([key]) => !applied.has(key));
     const anything =
       decisions.length || learned.size || skills.size || applied.size || returned.size || lookups;
@@ -470,7 +470,12 @@ class Panel extends HTMLElement {
     }
 
     if (this.partial) out.push(h("p", { class: "warn", text: "Older activity may be missing." }));
-    else if (missing) out.push(h("p", { class: "warn", text: "Some tinderbox results couldn't be read." }));
+    else {
+      if (unread?.changes)
+        out.push(h("p", { class: "warn", text: `${plural(unread.changes, "more change")} recorded here couldn't be read.` }));
+      if (unread?.learned)
+        out.push(h("p", { class: "warn", text: `${plural(unread.learned, "saved preference")} couldn't be confirmed.` }));
+    }
 
     const scroll = this.body.scrollTop;
     const openMore = this.body.querySelector("details")?.open;

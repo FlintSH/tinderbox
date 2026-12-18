@@ -152,6 +152,8 @@ export function summarize(items, names) {
     decisions = [];
   let lookups = 0,
     missing = 0;
+  // Unread writes matter to the reader; an unread lookup hides nothing shown.
+  const unread = { changes: 0, learned: 0 };
   function skill(name, kind) {
     if (typeof name !== "string" || !names.has(name.split(":").at(-1))) return;
     const counts = skills.get(name) ?? { reads: 0, calls: 0 };
@@ -241,6 +243,7 @@ export function summarize(items, names) {
         const row = rows?.length === 1 && decisionRow(rows[0]) ? rows[0] : null;
         if (!row) {
           missing++;
+          unread.changes++;
           continue;
         }
         decisions.push(row);
@@ -287,6 +290,7 @@ export function summarize(items, names) {
         else {
           unverified.add(key);
           missing++;
+          unread.learned++;
         }
       }
     }
@@ -300,6 +304,7 @@ export function summarize(items, names) {
     decisions,
     lookups,
     missing,
+    unread,
     unverified,
   };
 }

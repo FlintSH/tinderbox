@@ -262,3 +262,16 @@ test("tb runs aimed at another home, store or thread are not this thread's activ
   assert.deepEqual([...result.applied], ["mobile"]);
   assert.equal(result.decisions.length, 0);
 });
+test("only unread writes are reported as unread", () => {
+  const result = summarize(
+    [
+      cmd(1, "tb learn list | head -5"),
+      cmd(2, "tb learn applied mobile >/dev/null"),
+      cmd(3, "tb decision skill:delivery --added check --what x | grep status"),
+      cmd(4, 'tb learn record focus "Keep focus" --task t | tail -1'),
+    ],
+    names,
+  );
+  assert.equal(result.missing, 4);
+  assert.deepEqual(result.unread, { changes: 1, learned: 1 });
+});
