@@ -308,3 +308,190 @@ export function summarize(items, names) {
     unverified,
   };
 }
+
+// A subagent is one item in its parent thread, naming the thread it ran in:
+// on the same machine, or on a linked one for a remote task. A thread that is
+// sent more work gets an item per run, so the latest one stands for it.
+const WORKING = new Set(["pending", "running", "waiting"]);
+
+function instant(value) {
+  if (value == null) return "";
+  // T3 decodes times to objects in the app and keeps strings in its store.
+  if (typeof value.epochMillis === "number") return String(value.epochMillis);
+  return String(value);
+}
+
+export function subagents(items, environmentId) {
+  const found = new Map();
+  for (const item of items ?? []) {
+    if (item?.type !== "subagent") continue;
+    const remote = item.remoteChild?.threadId ? item.remoteChild : null;
+    const environment = remote ? remote.environmentId : environmentId;
+    const thread = remote ? remote.threadId : item.childThreadId;
+    if (typeof thread !== "string" || typeof environment !== "string") continue;
+    const key = environment + "\n" + thread;
+    const working = WORKING.has(item.status);
+    found.delete(key);
+    found.set(key, {
+      key,
+      environmentId: environment,
+      threadId: thread,
+      title: String(item.title || remote?.title || "").trim() || "Subagent",
+      machine:
+        remote && environment !== environmentId
+          ? remote.label || "another machine"
+          : null,
+      working,
+      // Changes once the run settles, not with each progress update.
+      stamp: working
+        ? "working"
+        : item.status + " " + instant(item.updatedAt ?? item.completedAt),
+    });
+  }
+  return [...found.values()];
+}
+
+// The subagents to show for a thread: the ones it started, each followed by
+// the ones that subagent started in turn, named by the path down to it. `seen`
+// holds what was read from each subagent's thread. Past the limit, the most
+// recent are kept and `skipped` counts the rest.
+export function tree(refs, seen, { limit = 60, depth = 3, root } = {}) {
+  const taken = new Set(root ? [root] : []);
+  const groups = [];
+  let count = 0;
+  function walk(ref, path, machine, level, group) {
+    if (taken.has(ref.key) || count >= limit) return;
+    taken.add(ref.key);
+    count++;
+    const node = {
+      ...ref,
+      name: path ? path + " › " + ref.title : ref.title,
+      machine: ref.machine ?? machine,
+      entry: seen.get(ref.key) ?? null,
+    };
+    group.push(node);
+    if (level < depth)
+      for (const child of node.entry?.subs ?? [])
+        walk(child, node.name, node.machine, level + 1, group);
+  }
+  let next = refs.length;
+  while (next > 0 && count < limit) {
+    const group = [];
+    walk(refs[--next], "", null, 1, group);
+    if (group.length) groups.push(group);
+  }
+  return { nodes: groups.reverse().flat(), total: refs.length, skipped: next };
+}
+
+// Changes that say the same thing are one change, made more than once.
+const SAME = ["action", "target", "from", "to", "note"];
+const order = (a, b) => (a < b ? -1 : a > b ? 1 : 0);
+
+// A thread at a glance: one entry for each preference and skill that it and
+// its subagents drew on. `rows` changed something or were learned here, `used`
+// were invoked or applied without a recorded change, `loaded` were only
+// returned by a lookup. `agents` are the subagents read so far, by name; each
+// entry lists the ones behind it.
+export function overview(own, agents = []) {
+  const entries = new Map();
+  const unread = { changes: 0, learned: 0 };
+  let changes = 0;
+  function entry(kind, name) {
+    const id = kind + ":" + name;
+    if (!entries.has(id))
+      entries.set(id, {
+        id,
+        kind,
+        name,
+        rule: null,
+        changes: [],
+        total: 0,
+        learned: null,
+        uses: [],
+        applied: [],
+        agents: [],
+      });
+    return entries.get(id);
+  }
+  for (const { name: by = null, summary } of [{ summary: own }, ...agents]) {
+    unread.changes += summary.unread.changes;
+    unread.learned += summary.unread.learned;
+    for (const decision of summary.decisions) {
+      const [kind, name] = decision.source.split(":");
+      const item = entry(kind, name);
+      item.rule ??= decision.rule ?? null;
+      item.total++;
+      changes++;
+      const created = decision.created ?? "";
+      const same = item.changes.find((change) =>
+        SAME.every((f) => change[f] === (decision[f] ?? null)),
+      );
+      if (same) {
+        if (by && !same.by.includes(by)) same.by.push(by);
+        if (!by) same.own = true;
+        if (created > same.created) same.created = created;
+        continue;
+      }
+      const change = { created, by: by ? [by] : [], own: !by };
+      for (const field of SAME) change[field] = decision[field] ?? null;
+      item.changes.push(change);
+    }
+    for (const [skill, { calls, reads }] of summary.skills) {
+      // A skill can be named with or without its plugin.
+      const item = entry("skill", skill.split(":").at(-1));
+      const use = item.uses.find((u) => u.by === by);
+      if (use) {
+        use.calls += calls;
+        use.reads += reads;
+      } else item.uses.push({ by, calls, reads });
+    }
+    for (const [key, rule] of summary.returned)
+      entry("preference", key).rule ??= rule ?? null;
+    for (const key of summary.applied)
+      entry("preference", key).applied.push(by);
+    for (const [key, { rule, active, change }] of summary.learned) {
+      const item = entry("preference", key);
+      item.learned ??= { active, change: change ?? null, by };
+      item.rule ??= rule ?? null;
+    }
+  }
+  const rows = [];
+  const used = [];
+  const loaded = [];
+  for (const item of entries.values()) {
+    item.changes.sort((a, b) => order(a.created, b.created));
+    // The subagents behind what the entry shows.
+    const behind = (names) => [...new Set(names.filter(Boolean))];
+    if (item.total || item.learned) {
+      item.agents = behind([
+        ...item.changes.flatMap((change) => change.by),
+        item.learned?.by,
+      ]);
+      rows.push(item);
+    } else if (item.uses.length || item.applied.length) {
+      item.agents = behind([
+        ...item.uses.map((use) => use.by),
+        ...item.applied,
+      ]);
+      used.push(item);
+    } else loaded.push(item);
+  }
+  // In the order each first changed something; what was only learned is last.
+  const first = (item) => item.changes[0]?.created ?? "￿";
+  rows.sort((a, b) => order(first(a), first(b)));
+  // Skills, then preferences, each with the thread's own first.
+  const rank = (item) =>
+    (item.kind === "skill" ? 0 : 2) + (item.agents.length ? 1 : 0);
+  used.sort((a, b) => rank(a) - rank(b));
+  const all = [...entries.values()];
+  return {
+    rows,
+    used,
+    loaded,
+    changes,
+    unread,
+    skills: all.filter((item) => item.kind === "skill").length,
+    learned: all.filter((item) => item.learned).length,
+    preferences: all.filter((item) => item.kind === "preference").length,
+  };
+}

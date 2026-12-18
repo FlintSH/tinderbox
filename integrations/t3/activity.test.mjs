@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { summarize } from "./activity.mjs";
+import { overview, subagents, summarize, tree } from "./activity.mjs";
 const names = new Set(["delivery", "learn"]);
 const rule = {
   key: "mobile",
@@ -274,4 +274,217 @@ test("only unread writes are reported as unread", () => {
   );
   assert.equal(result.missing, 4);
   assert.deepEqual(result.unread, { changes: 1, learned: 1 });
+});
+
+const sub = (id, fields) => ({
+  type: "subagent",
+  id,
+  status: "completed",
+  title: "Review diff",
+  childThreadId: "thread:subagent:" + id,
+  updatedAt: "2026-12-18T05:00:00.000Z",
+  ...fields,
+});
+test("finds the thread each subagent ran in, here or on a linked machine", () => {
+  const remoteChild = {
+    environmentId: "env-b",
+    threadId: "mcp:launch:1",
+    label: "seraphis",
+    title: "build there",
+  };
+  const found = subagents(
+    [
+      sub("a"),
+      cmd(1, "tb learn list", [rule]),
+      sub("b", { title: null, childThreadId: null, remoteChild }),
+      sub("c", { childThreadId: null }),
+      sub("d", { status: "running", title: " Explore " }),
+      // The same thread, sent more work: the later run stands for it.
+      sub("a2", {
+        childThreadId: "thread:subagent:a",
+        title: "Review diff again",
+        status: "failed",
+        updatedAt: { epochMillis: 5 },
+      }),
+    ],
+    "env-a",
+  );
+  assert.deepEqual(
+    found.map((f) => [f.environmentId, f.threadId, f.title, f.machine]),
+    [
+      ["env-b", "mcp:launch:1", "build there", "seraphis"],
+      ["env-a", "thread:subagent:d", "Explore", null],
+      ["env-a", "thread:subagent:a", "Review diff again", null],
+    ],
+  );
+  assert.deepEqual(
+    found.map((f) => [f.working, f.stamp]),
+    [
+      [false, "completed 2026-12-18T05:00:00.000Z"],
+      [true, "working"],
+      [false, "failed 5"],
+    ],
+  );
+  assert.equal(new Set(found.map((f) => f.key)).size, 3);
+  assert.deepEqual(subagents(undefined, "env-a"), []);
+});
+test("names nested subagents by their path and keeps the most recent past the limit", () => {
+  const ref = (key, title, machine = null) => ({ key, title, machine });
+  const [a, b, c] = [ref("a", "A"), ref("b", "B", "seraphis"), ref("c", "C")];
+  const seen = new Map([
+    // A started X, which started Y, which started Z and names A again.
+    ["a", { subs: [ref("x", "X"), ref("root", "Self")] }],
+    ["x", { subs: [ref("y", "Y")] }],
+    ["y", { subs: [ref("z", "Z"), a] }],
+    ["b", { subs: [ref("r", "R")] }],
+  ]);
+  const all = tree([a, b, c], seen, { root: "root" });
+  assert.deepEqual(
+    all.nodes.map((n) => [n.name, n.machine]),
+    [
+      ["A", null],
+      ["A › X", null],
+      ["A › X › Y", null],
+      ["B", "seraphis"],
+      ["B › R", "seraphis"],
+      ["C", null],
+    ],
+  );
+  assert.equal(all.nodes[0].entry, seen.get("a"));
+  assert.equal(all.nodes.at(-1).entry, null);
+  assert.deepEqual([all.total, all.skipped], [3, 0]);
+  const some = tree([a, b, c], seen, { limit: 3 });
+  assert.deepEqual(
+    some.nodes.map((n) => n.name),
+    ["B", "B › R", "C"],
+  );
+  assert.deepEqual([some.total, some.skipped], [3, 1]);
+});
+test("a thread at a glance is one entry per preference and skill, with who was behind it", () => {
+  const decide = (id, source, to, created, note = null) =>
+    cmd(id, `tb decision ${source} --added check --what x`, [
+      {
+        source,
+        action: "added",
+        target: "check",
+        from: null,
+        to,
+        note,
+        rule: source === "preference:mobile" ? "Check mobile." : null,
+        created,
+      },
+    ]);
+  const tool = (id, toolName, input) => ({
+    type: "dynamic_tool",
+    status: "completed",
+    id,
+    toolName,
+    input,
+  });
+  const listing = [
+    rule,
+    { ...rule, key: "focus", rule: "Keep focus." },
+    { ...rule, key: "tone", rule: "Plain words." },
+  ];
+  const own = summarize(
+    [
+      cmd(1, "tb learn list", listing),
+      decide(2, "skill:delivery", "worktree", "2026-12-18 05:00:00"),
+      decide(3, "preference:mobile", "phone capture", "2026-12-18 05:10:00"),
+      tool(4, "Skill", { skill: "tinderbox:delivery" }),
+      tool(5, "Read", { file_path: "/x/skills/delivery/SKILL.md" }),
+      cmd(6, "tb decision skill:learn --added check --what y | tail -1"),
+    ],
+    names,
+  );
+  const worker = (id) =>
+    summarize(
+      [
+        cmd(1, "tb learn list", listing),
+        // The same change from two subagents, and one that differs.
+        decide(2, "preference:mobile", "phone capture", "2026-12-18 05:0" + id),
+        decide(3, "preference:mobile", "tablet capture", "2026-12-18 04:00:00"),
+        tool(4, "Skill", { skill: "learn" }),
+        cmd(5, "tb learn applied focus", listing),
+        cmd(6, 'tb learn record voice "First person" --task t', [
+          {
+            key: "voice",
+            scope: "global",
+            rule: "First person",
+            active: false,
+          },
+        ]),
+      ],
+      names,
+    );
+  const view = overview(own, [
+    { name: "A", summary: worker(1) },
+    { name: "A › B", summary: worker(2) },
+    { name: "Idle", summary: summarize([], names) },
+  ]);
+  assert.deepEqual(
+    view.rows.map((r) => [r.id, r.total, r.agents]),
+    [
+      ["preference:mobile", 5, ["A", "A › B"]],
+      ["skill:delivery", 1, []],
+      ["preference:voice", 0, ["A"]],
+    ],
+  );
+  const [mobile, delivery, voice] = view.rows;
+  assert.equal(mobile.rule, "Check mobile.");
+  assert.deepEqual(
+    mobile.changes.map((c) => [c.to, c.by, c.own, c.created]),
+    [
+      ["tablet capture", ["A", "A › B"], false, "2026-12-18 04:00:00"],
+      ["phone capture", ["A", "A › B"], true, "2026-12-18 05:10:00"],
+    ],
+  );
+  // Called with its plugin name and read by path: one skill, one use.
+  assert.deepEqual(delivery.uses, [{ by: null, calls: 1, reads: 1 }]);
+  assert.deepEqual(voice.learned, { active: false, change: null, by: "A" });
+  assert.equal(voice.rule, "First person");
+  assert.deepEqual(
+    view.used.map((u) => [u.id, u.agents, u.uses, u.applied]),
+    [
+      [
+        "skill:learn",
+        ["A", "A › B"],
+        [
+          { by: "A", calls: 1, reads: 0 },
+          { by: "A › B", calls: 1, reads: 0 },
+        ],
+        [],
+      ],
+      ["preference:focus", ["A", "A › B"], [], ["A", "A › B"]],
+    ],
+  );
+  assert.deepEqual(
+    view.loaded.map((l) => [l.id, l.rule]),
+    [["preference:tone", "Plain words."]],
+  );
+  assert.deepEqual(
+    [view.changes, view.skills, view.learned, view.preferences],
+    [6, 2, 1, 4],
+  );
+  assert.deepEqual(view.unread, { changes: 1, learned: 0 });
+  // The thread's own summary is left as it was.
+  assert.equal(own.decisions.length, 2);
+  assert.deepEqual(own.unread, { changes: 1, learned: 0 });
+
+  const alone = overview(own);
+  assert.deepEqual(
+    alone.rows.map((r) => [r.id, r.total, r.agents]),
+    [
+      ["skill:delivery", 1, []],
+      ["preference:mobile", 1, []],
+    ],
+  );
+  assert.deepEqual([alone.used, alone.changes], [[], 2]);
+  assert.deepEqual(
+    alone.loaded.map((l) => [l.name, l.agents]),
+    [
+      ["focus", []],
+      ["tone", []],
+    ],
+  );
 });

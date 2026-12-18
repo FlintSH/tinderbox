@@ -2,8 +2,8 @@
 
 This opt-in frontend adds a **Tinderbox** section at the bottom of the
 right-hand thread details card, including its popover on narrow windows.
-It shows what tinderbox changed in the thread and what it drew on. It stays
-hidden in threads with no tinderbox activity.
+It shows what tinderbox changed in the thread and its subagents, and what they
+drew on. It stays hidden in threads with no tinderbox activity.
 The normal Tinderbox installer, including `--all`, does nothing here.
 
 ## On each viewing desktop
@@ -85,28 +85,54 @@ CRLF line ends.
 
 ## Reading the evidence
 
-The section lists, in order:
+The section has one entry for each preference and skill the thread and its
+subagents drew on. How far an entry went decides how it shows:
 
-- **Changes**: successful `tb decision` results, newest last. Each shows its
-  preference or skill, the target, before and after (with a swatch when a value
-  names a color), the note and when it happened. Select a preference change to
-  see its rule. These are the agent's own words. Nothing checks them against
-  the diff.
-- **Learned**: preferences recorded in this thread by a successful
-  `tb learn record`, with their state at the time: active, needing a repeat
-  from another task, or undone. A later change elsewhere does not rewrite it.
-- **Skills**: tinderbox skills the agent invoked, with a count. An outlined
-  chip was only read, which may have been for inspection. Silent prompt
-  injection, internal reasoning and other threads' work are not counted.
-- **Preferences**: preferences applied without a recorded change, then the
-  rest that `tb learn list` returned. Being returned does not mean being
-  followed.
+- **Rows** changed something. A row names the preference or skill and puts its
+  latest successful `tb decision` on one line: added, removed, chosen, declined,
+  or changed to a new value, with a swatch when a value names a color. `+2`
+  after it means two more changes. A preference recorded in the thread by a
+  successful `tb learn record` also gets a row, with its state at the time:
+  learned, needing a repeat from another task, or undone. A later change
+  elsewhere does not rewrite it.
+- **Chips** were used without a recorded change: skills the agent invoked, with
+  `×2` for two calls, and preferences marked with `tb learn applied`. An
+  outlined skill chip was only read, which may have been for inspection.
+- **+N loaded** opens the preferences that `tb learn list` returned and nothing
+  more. It reads **N preferences loaded** when no other preference shows. Being
+  returned does not mean being followed.
+
+Select an entry for the rest: each change in full with its note, target and
+time, the rule behind a preference, how often a skill was called and read, and
+who was behind it. One entry is open at a time.
+
+These are the agent's own words. Nothing checks them against the diff. Silent
+prompt injection, internal reasoning and other threads' work are not counted.
+An empty section is not proof the agent ignored a rule.
+
+### Subagents
+
+A bot icon marks an entry that subagents are behind. Hover it for their names,
+or open the entry: each change names the subagents that made it, and
+`This thread` when the thread made the same change itself. A subagent started
+by another is named by the path down to it, as in
+`Audit uploads › Check contrast`. The same change from several subagents shows
+once, with all of their names.
+
+This covers the subagents of every provider, delegated tasks and tasks on
+linked machines. Each subagent's transcript is read through T3 the same way as
+the thread's, one at a time and only while the section is open. A finished
+subagent is read once and kept until the window reloads. One that is still
+working is read again about once a minute. The section follows subagents
+three levels down and reads up to 60 of them, the most recent first. It says
+so when it left some out or could not read one. A subagent on a linked machine
+can be read only while this desktop is connected to that machine.
 
 The section starts from activity already loaded, then fetches the visible
 transcript and refreshes as tools finish. T3 can limit or omit history,
 including on large threads; the section says so when a fetch fails. Select
-the Tinderbox heading to collapse it. The choice is remembered. An empty
-section is not proof the agent ignored a rule.
+the Tinderbox heading to collapse it. The choice is remembered. Collapsed, it
+reads nothing and counts only what it already has.
 
 ## Maintenance
 
@@ -114,5 +140,5 @@ Run `node --test integrations/t3/activity.test.mjs` and `scripts/check.sh`.
 The builder adapts the compiled ThreadDetailsCard in a private copy. When
 porting, check the scoped thread shell and projection hooks, the transcript
 command and the card's React cache against the matching T3 source. Verify
-draft, inline and popover views, navigation during a fetch, and the unavailable
-history state before trusting another build.
+draft, inline and popover views, a thread with subagents, navigation during a
+fetch, and the unavailable history state before trusting another build.
