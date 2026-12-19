@@ -1,0 +1,57 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "tinderbox-cli"
+version = "0.2.0"
+description = "a shared context layer for your agents"
+readme = "README.md"
+license = { file = "LICENSE" }
+requires-python = ">=3.10"
+dependencies = []
+
+[project.urls]
+Homepage = "https://github.com/FlintSH/tinderbox"
+Repository = "https://github.com/FlintSH/tinderbox"
+
+[project.optional-dependencies]
+postgres = ["psycopg[binary]>=3.1"]
+
+[project.scripts]
+tb = "tinderbox_cli._entry:main"
+
+[tool.setuptools]
+packages = [
+    "tinderbox_cli",
+    "tinderbox_cli._data",
+    "tinderbox_cli._data.skills",
+    "tinderbox_cli._data.plugins",
+    "tinderbox_cli._data.router",
+    "tinderbox_cli._data.upstream",
+    "tinderbox_cli._data.profiles",
+    "tinderbox_cli._data.lessons",
+]
+include-package-data = false
+
+[tool.setuptools.package-dir]
+tinderbox_cli = "cli"
+"tinderbox_cli._data" = "."
+"tinderbox_cli._data.skills" = "skills"
+"tinderbox_cli._data.plugins" = "plugins"
+"tinderbox_cli._data.router" = "router"
+"tinderbox_cli._data.upstream" = "upstream"
+"tinderbox_cli._data.profiles" = "profiles"
+"tinderbox_cli._data.lessons" = "lessons"
+
+[tool.setuptools.package-data]
+"tinderbox_cli._data" = [
+    ".claude-plugin/marketplace.json",
+    ".agents/plugins/marketplace.json",
+]
+"tinderbox_cli._data.skills" = ["*", "**/*"]
+"tinderbox_cli._data.plugins" = ["*", "**/*", "**/.claude-plugin/*", "**/.codex-plugin/*"]
+"tinderbox_cli._data.router" = ["*", "**/*"]
+"tinderbox_cli._data.upstream" = ["*", "**/*"]
+"tinderbox_cli._data.profiles" = ["*", "**/*"]
+"tinderbox_cli._data.lessons" = ["*", "**/*"]

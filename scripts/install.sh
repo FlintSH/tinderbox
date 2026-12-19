@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
-# Install tinderbox into Claude Code (~/.claude), Codex (~/.agents, ~/.codex) and Antigravity (~/.gemini).
+# Install tinderbox into Claude Code (~/.claude), Codex (~/.agents, ~/.codex), OpenCode and Antigravity (~/.gemini).
+# For guided setup, run: tb setup  (or: scripts/install.sh --setup)
 #
+#   scripts/install.sh --setup      interactive guided setup (delegates to bin/tb setup)
 #   scripts/install.sh --skills     tinderbox's own skills: real copies in ~/.agents/skills, symlinks in ~/.claude/skills
 #   scripts/install.sh --upstream   Pinned third-party git skills from upstream/sources.json
 #                                   (one with a modified copy in skills/ is left to --skills)
@@ -21,20 +23,21 @@ STATE="${HOME}/.local/share/tinderbox"
 BACKUP="$STATE/backup/$(date +%Y%m%d-%H%M%S)"
 AGENTS_SKILLS="${HOME}/.agents/skills"
 CLAUDE_SKILLS="${HOME}/.claude/skills"
-DRY=0; DO_SKILLS=0; DO_UP=0; DO_PLUGIN=0; DO_CLI=0; DO_ROUTER=0; DO_AUTOSYNC=0; DO_AGY=0; DO_OC=0
+DRY=0; DO_SETUP=0; DO_SKILLS=0; DO_UP=0; DO_PLUGIN=0; DO_CLI=0; DO_ROUTER=0; DO_AUTOSYNC=0; DO_AGY=0; DO_OC=0
 
 for a in "$@"; do
   case "$a" in
+    --setup) DO_SETUP=1 ;;
     --skills) DO_SKILLS=1 ;; --upstream) DO_UP=1 ;; --plugin) DO_PLUGIN=1 ;;
     --cli) DO_CLI=1 ;; --router) DO_ROUTER=1 ;; --autosync) DO_AUTOSYNC=1 ;;
     --antigravity) DO_AGY=1 ;; --opencode) DO_OC=1 ;;
     --dry-run) DRY=1 ;;
     --all) DO_SKILLS=1; DO_UP=1; DO_PLUGIN=1; DO_CLI=1 ;;
-    -h|--help) sed -n 2,17p "$0"; exit 0 ;;
+    -h|--help) sed -n 2,19p "$0"; exit 0 ;;
     *) echo "unknown option: $a" >&2; exit 2 ;;
   esac
 done
-[ $((DO_SKILLS+DO_UP+DO_PLUGIN+DO_CLI+DO_ROUTER+DO_AUTOSYNC+DO_AGY+DO_OC)) -gt 0 ] || { sed -n 2,17p "$0"; exit 2; }
+[ $((DO_SETUP+DO_SKILLS+DO_UP+DO_PLUGIN+DO_CLI+DO_ROUTER+DO_AUTOSYNC+DO_AGY+DO_OC)) -gt 0 ] || { sed -n 2,19p "$0"; exit 2; }
 
 run() { echo "+ $*"; [ "$DRY" = 1 ] || "$@"; }
 
@@ -214,6 +217,13 @@ if [ "$DO_AUTOSYNC" = 1 ]; then
   fi
   run systemctl --user enable --now tinderbox-autosync.timer
   echo "logs: journalctl --user -u tinderbox-autosync"
+fi
+
+if [ "$DO_SETUP" = 1 ]; then
+  if [ "$DRY" = 0 ] && [ $((DO_SKILLS+DO_UP+DO_PLUGIN+DO_CLI+DO_ROUTER+DO_AUTOSYNC+DO_AGY+DO_OC)) = 0 ]; then
+    exec "$ROOT/bin/tb" setup
+  fi
+  run "$ROOT/bin/tb" setup
 fi
 
 [ -d "$BACKUP" ] && echo "backups: $BACKUP"

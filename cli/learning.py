@@ -5,6 +5,7 @@ import re
 import sys
 from contextlib import nullcontext
 
+import config
 import store
 import telemetry
 from common import identity
@@ -12,31 +13,42 @@ from common import identity
 
 def register(parser):
     cmds = parser.add_subparsers(dest="action", required=True)
-    add = cmds.add_parser("record")
+    add = cmds.add_parser("record", help="record a correction or lasting preference")
     add.add_argument("key")
     add.add_argument("rule")
     add.add_argument(
-        "--task", required=True, help="Stable source task ID (hashed locally)"
+        "--task", required=True, help="stable source task id (hashed locally)"
     )
     add.add_argument(
         "--explicit",
         action="store_true",
-        help="User explicitly made this a lasting preference",
+        help="user explicitly made this a lasting preference",
     )
-    add.add_argument("--project", action="store_true", help="Limit to this repository")
+    scope = add.add_mutually_exclusive_group()
+    scope.add_argument("--project", action="store_true", help="limit to this repository")
+    scope.add_argument(
+        "--global",
+        dest="global_scope",
+        action="store_true",
+        help="apply across all repositories",
+    )
     add.add_argument(
         "--check",
         default="judgment",
-        help="Reference to the check or workflow, never executed",
+        help="reference to the check or workflow, never executed",
     )
-    cmds.add_parser("list")
-    cmds.add_parser("history")
-    cmds.add_parser("activity", help="Show private learning events for this thread")
-    cmds.add_parser("applied", help="Mark one active preference as used").add_argument(
+    cmds.add_parser("list", help="list active preferences for this repository")
+    cmds.add_parser("history", help="show all recorded preference observations")
+    cmds.add_parser("activity", help="show private learning events for this thread")
+    cmds.add_parser("applied", help="mark one active preference as used").add_argument(
         "key"
     )
-    for action in ["undo", "restore"]:
-        cmds.add_parser(action).add_argument("id", type=int)
+    cmds.add_parser("undo", help="undo one recorded observation by id").add_argument(
+        "id", type=int
+    )
+    cmds.add_parser("restore", help="restore an undone observation by id").add_argument(
+        "id", type=int
+    )
 
 
 def params(args):
@@ -61,10 +73,16 @@ def params(args):
                 )
         if not args.task.strip():
             raise ValueError("Missing task ID")
+        if args.project:
+            scope = here
+        elif getattr(args, "global_scope", False):
+            scope = "global"
+        else:
+            scope = here if config.default_scope() == "project" else "global"
         p.update(
             key=args.key,
             rule=args.rule,
-            scope=here if args.project else "global",
+            scope=scope,
             task=hashlib.sha256(args.task.strip().encode()).hexdigest(),
             explicit=int(args.explicit),
             check=args.check,
@@ -198,9 +216,12 @@ def summarize(rows, here, action):
         g["ids"].append(str(r["id"]))
         if r["proof"] is not None and r["proof"] not in g["checks"]:
             g["checks"].append(r["proof"])
+    threshold = config.preference_threshold()
     result = []
     for g in sorted(groups.values(), key=lambda g: (g["key"], g["scope"], g["rule"])):
-        active = bool(g["explicit"] or g["observations"] >= 2)
+        active = bool(
+            g["explicit"] or (threshold is not None and g["observations"] >= threshold)
+        )
         if action in ("list", "applied") and not active:
             continue
         result.append(
@@ -228,7 +249,10 @@ def change_event(db, event, observation_id):
         "SELECT explicit FROM lessons WHERE scope=? AND key=? AND rule=? AND undone=0",
         (a["scope"], a["key"], a["rule"]),
     )
-    active = len(rows) >= 2 or any(int(r["explicit"] or 0) for r in rows)
+    threshold = config.preference_threshold()
+    active = (threshold is not None and len(rows) >= threshold) or any(
+        int(r["explicit"] or 0) for r in rows
+    )
     return event, a["key"], observation_id, active
 
 

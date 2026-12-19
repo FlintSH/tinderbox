@@ -13,9 +13,11 @@ description: Use on user corrections, repeated friction or explicit lasting pref
    `tb learn record KEY "sanitized preference" --task TASK --check "check name"`.
    Use the same opaque task ID throughout a task. Never copy a conversation,
    credentials or identifying details into a rule.
-3. Two distinct corrected tasks anywhere activate the preference globally.
+3. By default, two distinct corrected tasks anywhere activate the preference
+   globally (run `tb setup` to change default activation or scope).
    Add `--explicit` for a stated lasting instruction, effective immediately.
-   Use `--project` only if the user restricts the preference to one repo.
+   Use `--project` to limit a preference to one repo or `--global` to share it
+   across repos when the default scope is project.
    Never store permissions to publish, send, spend, access data or bypass checks.
    Resolve conflicting rules with the user. Report activated rules briefly,
    including the observation ID for `tb learn undo ID`.

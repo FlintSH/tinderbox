@@ -18,7 +18,12 @@ function commands(input) {
   for (let i = 0; i < src.length; i++) {
     const c = src[i];
     if (c === "\\" && quote !== "'") {
-      word += src[++i] ?? "";
+      const next = src[i + 1];
+      const escapes =
+        quote === '"'
+          ? next != null && '"\\$`\n'.includes(next)
+          : next != null && /[\s'"`\\;&|<>()$#]/.test(next);
+      word += escapes ? src[++i] : c;
       continue;
     }
     if (quote) {
@@ -178,6 +183,22 @@ export function blank() {
   };
 }
 
+const FORMAT_FLAGS = new Set(["--json", "--pretty"]);
+
+function recordPositionals(args) {
+  const pos = [];
+  for (let i = 0; i < args.length; i++) {
+    const a = args[i];
+    if (a === "--task" || a === "--check") {
+      i++;
+      continue;
+    }
+    if (a.startsWith("--")) continue;
+    pos.push(a);
+  }
+  return pos;
+}
+
 // Add finished items to it, in the order they ran, and say how many were new.
 // Only those are worked on.
 export function fold(sum, items, names) {
@@ -229,7 +250,8 @@ export function fold(sum, items, names) {
     const actions = [];
     for (const segment of commands(item.input)) {
       const [path, ...args] = segment;
-      const tool = path.split("/").at(-1);
+      const base = path.split(/[\\/]/).at(-1);
+      const tool = /^tb(?:\.(?:cmd|exe))?$/i.test(base) ? "tb" : base;
       if (tool === "tb" && segment.env.some((name) => ELSEWHERE.test(name)))
         continue;
       if (
@@ -246,28 +268,43 @@ export function fold(sum, items, names) {
         ].includes(tool)
       )
         args.forEach(read);
-      if (tool === "tb" && args[0] === "skill" && args.length === 2)
-        skill(args[1], "reads");
-      if (tool === "tb" && args[0] === "decision")
-        actions.push(["decision", args[1]]);
-      if (
-        tool === "tb" &&
-        args[0] === "learn" &&
-        [
-          "list",
-          "record",
-          "history",
-          "undo",
-          "restore",
-          "activity",
-          "applied",
-        ].includes(args[1])
-      )
-        actions.push([args[1], args[2], args.includes("--project")]);
+      if (tool === "tb") {
+        const tbArgs = args.filter((a) => !FORMAT_FLAGS.has(a));
+        if (tbArgs[0] === "skill" && tbArgs.length === 2)
+          skill(tbArgs[1], "reads");
+        if (tbArgs[0] === "decision") actions.push(["decision", tbArgs[1]]);
+        if (
+          tbArgs[0] === "learn" &&
+          [
+            "list",
+            "record",
+            "history",
+            "undo",
+            "restore",
+            "activity",
+            "applied",
+          ].includes(tbArgs[1])
+        ) {
+          if (tbArgs[1] === "record") {
+            const [recKey, recRule] = recordPositionals(tbArgs.slice(2));
+            actions.push([
+              "record",
+              recKey,
+              {
+                explicitProject: tbArgs.includes("--project"),
+                explicitGlobal: tbArgs.includes("--global"),
+                rule: recRule,
+              },
+            ]);
+          } else {
+            actions.push([tbArgs[1], tbArgs[2], null]);
+          }
+        }
+      }
     }
     if (!actions.length) continue;
     const results = collections(plain(item.output));
-    for (const [index, [action, key, project]] of actions.entries()) {
+    for (const [index, [action, key, scope]] of actions.entries()) {
       const rows = results.length === actions.length ? results[index] : null;
       if (action === "decision") {
         const row = rows?.length === 1 && decisionRow(rows[0]) ? rows[0] : null;
@@ -313,9 +350,48 @@ export function fold(sum, items, names) {
         action === "record" &&
         /^[a-z0-9][a-z0-9-]{1,63}$/.test(key ?? "")
       ) {
-        const row = rows?.find(
-          (r) => r.key === key && (r.scope !== "global") === project,
-        );
+        let row = null;
+        if (rows) {
+          if (scope?.explicitProject) {
+            row = rows.find((r) => r.key === key && r.scope !== "global");
+          } else if (scope?.explicitGlobal) {
+            row = rows.find((r) => r.key === key && r.scope === "global");
+          } else {
+            const matches = rows.filter((r) => r.key === key);
+            const newest = (list) => {
+              let best = null;
+              let bestId = -1;
+              for (const r of list) {
+                const maxId =
+                  typeof r.ids === "string"
+                    ? Math.max(
+                        -1,
+                        ...r.ids
+                          .split(",")
+                          .map((n) => Number.parseInt(n, 10))
+                          .filter(Number.isFinite),
+                      )
+                    : -1;
+                if (maxId > bestId) {
+                  best = r;
+                  bestId = maxId;
+                }
+              }
+              return best;
+            };
+            const ruleMatches =
+              scope?.rule != null
+                ? matches.filter((r) => r.rule === scope.rule)
+                : [];
+            const pool = ruleMatches.length ? ruleMatches : matches;
+            row =
+              pool.length <= 1
+                ? (pool[0] ?? null)
+                : (newest(pool) ??
+                  pool.find((r) => r.scope === "global") ??
+                  pool[0]);
+          }
+        }
         if (row) learned.set(key, { rule: row.rule, active: row.active });
         else {
           unverified.add(key);

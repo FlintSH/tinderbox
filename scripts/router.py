@@ -19,6 +19,7 @@ sys.path.insert(0, os.path.join(os.path.dirname(os.path.realpath(__file__)), "..
 import startup
 
 BEGIN, END = "<!-- tinderbox:begin", "<!-- tinderbox:end -->"
+CUSTOM_PREFIX = "<!-- tinderbox:begin. Managed by tinderbox (tb setup)."
 
 
 def read(path):
@@ -87,7 +88,11 @@ def split(sources, core, personal=None):
     if not span:
         print(f"warning: no tinderbox block in {src}; {core} left as is")
         return
-    write(core, text[span[0]:span[1]])
+    block = text[span[0]:span[1]]
+    if block.startswith(CUSTOM_PREFIX):
+        print(f"warning: customized tinderbox block in {src}; {core} left as is")
+    else:
+        write(core, block)
     if personal:
         rest = (text[:span[0]] + text[span[1]:]).strip()
         if rest:

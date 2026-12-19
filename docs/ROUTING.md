@@ -1,34 +1,103 @@
 # How Tinderbox works
 
-The same managed block starts Claude Code, Codex, OpenCode and Antigravity.
-The first two use the plugin. The other two load the same skills by symlink.
-The personal example in [router/personal](../router/personal/flint.md) opts in
-to `flint-mode`. Keep your own instructions below the managed block. Run
-`scripts/install.sh --skills --cli --plugin --router --opencode --antigravity`
-from a persistent checkout with Python 3.10+ and put `~/.local/bin` on PATH.
+Tinderbox is an agent toolkit and shared context layer across Claude Code,
+Codex, OpenCode and Antigravity. It works with or without t3, on Linux, macOS
+and Windows, and lets you enable one, some, or all four harnesses.
+
+The same managed block starts each configured harness. Claude Code and Codex
+use the plugin; OpenCode and Antigravity load the same skills by symlink (or
+copied directories when symlinks are unavailable). The personal example in
+[router/personal](../router/personal/flint.md) opts in to `flint-mode`. Keep
+your own instructions below the managed block.
+
+## Cross-platform installation
+
+Requires Python 3.10+ and Git.
+
+- **Linux / macOS:** `curl -fsSL https://raw.githubusercontent.com/FlintSH/tinderbox/main/install.sh | sh`
+  (clones into `~/.local/share/tinderbox/repo`, links `~/.local/bin/tb`, and
+  launches `tb setup`; pass `--no-setup` to skip setup or `--defaults` to accept
+  the stock config).
+- **Windows (PowerShell):** `irm https://raw.githubusercontent.com/FlintSH/tinderbox/main/install.ps1 | iex`
+  (clones into `%LOCALAPPDATA%\tinderbox\repo`, installs `tb.cmd`
+  into `%LOCALAPPDATA%\tinderbox\bin`, updates user `PATH`, and launches
+  `tb setup`; set `$env:TINDERBOX_NO_SETUP="1"` or pass `-NoSetup` to skip).
+- **Python tooling (`uv` / `pipx`):** `uv tool install git+https://github.com/FlintSH/tinderbox.git && tb setup`
+  (or `pipx install git+https://github.com/FlintSH/tinderbox.git && tb setup`).
+- **Checkout script:** from a persistent checkout, `scripts/install.sh --setup`
+  launches `tb setup`, and the legacy flags
+  (`scripts/install.sh --skills --cli --plugin --router --opencode --antigravity`)
+  remain supported for scripts and CI.
+
 Existing installations should remove their old external playbook plugin in
 each client and archive its rule sheets before running the installer.
+
+## Setup and configuration (`tb setup`, `tb config`)
+
+Run `tb setup` to configure tinderbox interactively (or `tb setup --defaults`
+to accept all stock defaults without prompts). Settings are saved to
+`~/.config/tinderbox/config.json` (mode `0600` on POSIX). Use `tb config show`,
+`tb config path`, or `tb config reset` to inspect, locate, or reset settings,
+and re-run `tb setup` whenever you want to change them.
+
+`tb setup` lets you customize:
+
+1. **Harnesses (subset supported):** detects installed CLIs and config folders
+   for Claude Code (`~/.claude/CLAUDE.md`, `~/.claude/skills`), Codex
+   (`~/.codex/AGENTS.md`, `~/.agents/skills`), OpenCode
+   (`~/.config/opencode/AGENTS.md`, `~/.config/opencode/skills`) and
+   Antigravity (`~/.gemini/config/AGENTS.md`, `~/.gemini/config/skills`). Pick
+   one, several, or all four; unconfigured harnesses are left untouched.
+2. **Preference rules:**
+   - **Activation mode:**
+     - `two-tasks` (default): activates a preference once the same rule is
+       recorded across 2 independent tasks (explicit rules apply immediately).
+     - `one-task`: activates a preference on the first recorded correction.
+     - `explicit-only`: activates only preferences explicitly marked lasting
+       with `--explicit`.
+   - **Default scope:** `global` (default) or `project`. Override on any single
+     `tb learn record` call with `--global` or `--project`.
+   - **Storage backend:** local SQLite by default
+     (`~/.local/state/tinderbox/lessons.db`), or your own Postgres via
+     `tb db set postgres`.
+3. **Opinionated workflow defaults:** all defaults are enabled by default and
+   can be toggled individually (`deliver`, `visual_qa`, `worktrees`,
+   `identity`, `pr_follow_through`, `git_asked`, `official_docs`, `ui_content`,
+   `share_files`, `swarm`). When every default and preference setting matches
+   stock, tinderbox installs [router/core.md](../router/core.md) verbatim. When
+   customized, it renders a managed block with only the enabled rules and your
+   selected preference policy. Anything replaced during setup is backed up
+   under `~/.local/share/tinderbox/backup/<timestamp>/` across all OSes.
+
+In interactive terminals, `tb` renders fl1nt-themed output. Pass `--json` (or
+set `TB_FORMAT=json`) for machine-readable output in scripts and agents;
+non-TTY pipes and machine-parsed agent sessions default to JSON automatically.
 
 ## Shared startup
 
 To put a selected engineering mode in the global instructions themselves, run
-this from the persistent checkout after installing the CLI and skills.
+this from a persistent checkout after installing the CLI and skills (or choose
+a mode during `tb setup`):
 
 ```sh
 TINDERBOX_MODE=flint-mode scripts/install.sh --router --opencode --antigravity
 tb doctor
 ```
 
-This copies the bundled mode body into a separate managed block on all four
-clients. The next install refreshes each selected mode. Set `TINDERBOX_MODE=`
-to remove the managed mode blocks. Personal instructions remain in place.
-Sync excludes these blocks from both the core and personal exports.
+This copies the bundled mode body into a separate managed block on each
+configured client. On first run, `tb setup` seeds any existing `tinderbox-mode`
+block or `TINDERBOX_MODE` environment variable so your current mode is
+preserved; you can change it with `tb setup --mode <name>` or clear it with
+`tb setup --mode ""` (or set `TINDERBOX_MODE=` with `scripts/install.sh`).
+The next install refreshes each selected mode. Personal instructions outside
+the managed blocks remain in place. Sync excludes managed blocks from both the
+core and personal exports.
 
 If Codex uses a nonempty `AGENTS.override.md`, refresh it from the base file
-using its owner’s normal process. The installer leaves overrides alone.
-Doctor checks the effective router and mode contents and flags disagreements.
-Start a fresh session to pick up changes. A passing check verifies files,
-not whether a model followed them.
+using its owner's normal process. The installer leaves overrides alone.
+`tb doctor` checks the configured harnesses, effective router and mode
+contents, and flags disagreements. Start a fresh session to pick up changes.
+A passing check verifies files, not whether a model followed them.
 
 Run `tb learn list` in the project for current rules. Run `tb skill delivery`
 for the bundled instructions and workflows when native discovery is missing.
@@ -77,11 +146,18 @@ and recorded size before returning a URL. Check latest uploads before using
 ## Corrections
 
 Use [learn](../skills/learn/SKILL.md) with a stable task ID and canonical rule.
-Record the first correction and continue. A second independent task with the
-same rule activates it globally. Explicit lasting preferences apply immediately.
-User-scoped repository rules use `--project`. `tb learn history` shows IDs.
-`tb learn undo ID` removes one observation from the count. `tb learn restore ID`
-reinstates it. The CLI counts what agents record. It does not mine private chats.
+By default (`two-tasks` mode), record the first correction and continue; a
+second independent task with the same rule activates it. In `one-task` mode,
+the first recorded correction activates immediately. In `explicit-only` mode,
+only preferences recorded with `--explicit` activate. Explicit lasting
+preferences apply immediately in every mode.
+
+Recorded preferences follow your configured default scope (`global` unless
+changed to `project` by re-running `tb setup`; inspect with `tb config show`
+or reset with `tb config reset`). Override per record with
+`--project` or `--global`. `tb learn history` shows IDs. `tb learn undo ID`
+removes one observation from the count. `tb learn restore ID` reinstates it.
+The CLI counts what agents record. It does not mine private chats.
 The [registry](../lessons/registry.json) connects public examples to checks.
 Private records, handoffs, receipts, hashes and comparison results live in
 `~/.local/state/tinderbox`, outside the synced directories.

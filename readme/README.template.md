@@ -4,6 +4,119 @@
 
 {{pitch}}
 
+## // install
+
+{{install-intro}}
+
+### let your agent install it
+
+paste this into claude code, codex, opencode or antigravity:
+
+```text
+install tinderbox (https://github.com/FlintSH/tinderbox) for me:
+
+1. install the cli for my os without launching interactive setup yet:
+   - linux / macos: curl -fsSL https://raw.githubusercontent.com/FlintSH/tinderbox/main/install.sh | sh -s -- --no-setup
+   - windows (powershell): $env:TINDERBOX_NO_SETUP="1"; irm https://raw.githubusercontent.com/FlintSH/tinderbox/main/install.ps1 | iex
+   - or with python tooling: uv tool install git+https://github.com/FlintSH/tinderbox.git (or pipx install git+https://github.com/FlintSH/tinderbox.git)
+   if `tb` is not on PATH yet in this shell after install, invoke `~/.local/bin/tb` (or `%LOCALAPPDATA%\tinderbox\bin\tb.cmd` on windows).
+2. detect which agent harnesses i have installed (claude code, codex, opencode, antigravity).
+3. before changing my config, ask me what i want configured and show tinderbox's defaults so i can keep or tweak them:
+   - harnesses: detected harnesses by default (options: any subset of `claude`, `codex`, `opencode`, `antigravity`, `auto`, or `none` for cli + preferences only)
+   - preference activation: `two-tasks` (options: `two-tasks`, `one-task`, `explicit-only`)
+   - default preference scope: `global` (options: `global`, `project`)
+   - preference storage: `sqlite` (options: `sqlite`, `postgres`)
+   - workflow defaults (all on by default; turn off any with `--skip-defaults`): `deliver`, `visual_qa`, `worktrees`, `identity`, `pr_follow_through`, `git_asked`, `official_docs`, `ui_content`, `share_files`, `swarm`
+   - skill packs (all on by default): core skills (`--no-skills`), workflow plugin (`--no-plugin`), pinned upstream skills (`--no-upstream`)
+   - optional bundled engineering mode: none by default (`--mode <name>` or `--mode ""`)
+   - optional t3 thread activity tracking (`--t3` or `--no-t3`)
+4. run `tb setup --defaults` with my choices (`--harnesses`, `--preferences`, `--scope`, `--storage`, `--skip-defaults`, `--no-skills`, `--no-plugin`, `--no-upstream`, `--mode`, `--t3`/`--no-t3`).
+5. run `tb doctor` to verify everything wired up cleanly and summarize what changed.
+```
+
+### or install it yourself
+
+linux / macos:
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/FlintSH/tinderbox/main/install.sh | sh
+```
+
+windows (powershell):
+
+```powershell
+irm https://raw.githubusercontent.com/FlintSH/tinderbox/main/install.ps1 | iex
+```
+
+or with python tooling (`uv` or `pipx`):
+
+```sh
+uv tool install git+https://github.com/FlintSH/tinderbox.git && tb setup
+# or with pipx
+pipx install git+https://github.com/FlintSH/tinderbox.git && tb setup
+```
+
+`tb setup` walks you through harnesses, preference rules, storage, and workflow defaults with sensible defaults pre-filled so you can just hit enter or tweak anything. run `tb setup --defaults` to skip the prompts and accept the stock setup.
+
+{{install-notes}}
+
+<details>
+<summary><b>single skill or manual repo install</b></summary>
+
+one skill:
+
+```sh
+git clone https://github.com/FlintSH/tinderbox.git && cd tinderbox
+cp -R skills/visual-polish-loop ~/.agents/skills/
+ln -s ~/.agents/skills/visual-polish-loop ~/.claude/skills/visual-polish-loop
+```
+
+manual `scripts/install.sh` flags (still supported for scripts and CI):
+
+```sh
+# see what it would do
+scripts/install.sh --all --dry-run
+# skills, pinned upstream, tinderbox plugin, tb (Claude Code + Codex)
+scripts/install.sh --all
+# optional: tinderbox defaults as a block in ~/.claude/CLAUDE.md and
+# ~/.codex/AGENTS.md (your own rules there are kept)
+scripts/install.sh --router
+# optional: the same setup for Antigravity (agy) and OpenCode
+scripts/install.sh --antigravity --opencode
+# or launch the interactive setup wizard from a checkout
+scripts/install.sh --setup
+```
+
+</details>
+
+## // preferences
+
+{{preferences-intro}}
+
+- **one context layer, every harness:** record a preference in claude code and codex, opencode and antigravity pick it up on the next session via `tb learn list`.
+- **local by default:** preferences stay on your machine in sqlite (`~/.local/state/tinderbox/lessons.db`), or point tinderbox at your own postgres with `tb db set postgres`.
+- **your activation rules:** by default, a correction activates after **2 independent tasks** (rules marked `--explicit` apply right away). switch to **1 task** (`one-task`) or **explicit-only** (`explicit-only`) anytime by re-running `tb setup` (inspect with `tb config show` or reset with `tb config reset`).
+- **global or per-project:** defaults to `global` scope, or switch the default to `project` and override per record with `--global` / `--project`.
+- **reversible:** inspect with `tb learn history`, remove an observation with `tb learn undo <id>`, or bring it back with `tb learn restore <id>`.
+
+## // tb
+
+`tb` prints interactive fl1nt-themed output in your terminal and switches cleanly to `--json` for scripts and agents.
+
+| command | what it does |
+| --- | --- |
+| `tb setup` | configure harnesses, preference rules, storage and workflow defaults (`--defaults` skips prompts) |
+| `tb doctor` | check installed harnesses, rules, skills and storage (`--online` checks sharing tools) |
+| `tb learn list` | show active global and project preferences for the current directory |
+| `tb learn record` | record a correction or explicit lasting preference (`--explicit`, `--project`, `--global`) |
+| `tb config show` | view current tinderbox settings (harnesses, preference mode, enabled defaults) |
+| `tb verify` | run named project checks (`--plan` previews what would run) |
+| `tb share <file>` | upload a deliverable and return a verified link |
+
+you can also track what a preference or skill changed in a task with `tb decision`, or inspect and roll back preference observations with `tb learn history` and `tb learn undo <id>`.
+
+[Commands and workflows](docs/ROUTING.md) · [Evaluation method](docs/EVALS.md) · [Telemetry](docs/TELEMETRY.md)
+
 ## // opinionated defaults
 
 {{defaults-intro}}
@@ -38,17 +151,6 @@
 
 </details>
 
-## // tb
-
-Run `tb verify --plan` to see what a project checks. Run `tb verify` in a trusted
-checkout. Use `tb share <file>` for a verified link and `tb learn history` to
-inspect corrections. Two independent tasks activate a preference. Undo a record
-with `tb learn undo <id>`. Learned preferences stay on your machine unless
-you point tinderbox at your own Postgres. `tb decision` records what a preference
-or skill changed.
-
-[Commands and workflows](docs/ROUTING.md) · [Evaluation method](docs/EVALS.md) · [Telemetry](docs/TELEMETRY.md)
-
 ## // autosync
 
 {{autosync-intro}}
@@ -60,34 +162,6 @@ or skill changed.
 5. **ship:** commit and push to `main` every 10 minutes, re-rendering this README when skills change
 
 Setup and controls: [docs/AUTOSYNC.md](docs/AUTOSYNC.md).
-
-## // install
-
-{{install-intro}}
-
-One skill:
-
-```sh
-git clone https://github.com/FlintSH/tinderbox.git && cd tinderbox
-cp -R skills/visual-polish-loop ~/.agents/skills/
-ln -s ~/.agents/skills/visual-polish-loop ~/.claude/skills/visual-polish-loop
-```
-
-Everything:
-
-```sh
-# see what it would do
-scripts/install.sh --all --dry-run
-# skills, pinned upstream, tinderbox plugin, tb (Claude Code + Codex)
-scripts/install.sh --all
-# optional: tinderbox defaults as a block in ~/.claude/CLAUDE.md and
-# ~/.codex/AGENTS.md (your own rules there are kept)
-scripts/install.sh --router
-# optional: the same setup for Antigravity (agy) in ~/.gemini/config
-scripts/install.sh --antigravity --opencode
-```
-
-{{install-notes}}
 
 ## // license
 
