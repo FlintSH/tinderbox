@@ -106,6 +106,16 @@ Select an entry for the rest: each change in full with its note, target and
 time, the rule behind a preference, how often a skill was called and read, and
 who was behind it. One entry is open at a time.
 
+Each entry comes from what tb printed. A result is matched to its command by
+what it holds, so several tb calls in one command, a pipe through `grep`,
+`head` or `tail`, a provider cutting long output, or a Python script printing
+the rows still read. When nothing of the output is left, a `tb decision`,
+`tb learn record` or `tb learn applied` is worked out from the command itself,
+unless something says it failed: a failed exit, an error from tb, or a crash.
+A failed write never shows. `--help` runs are not counted. The section warns
+only about a write it can neither read nor work out, such as one whose key is
+a loop variable. A lookup it could not read is not a warning.
+
 These are the agent's own words. Nothing checks them against the diff. Silent
 prompt injection, internal reasoning and other threads' work are not counted.
 An empty section is not proof the agent ignored a rule.

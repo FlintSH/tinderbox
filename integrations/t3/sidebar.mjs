@@ -1,4 +1,7 @@
-import { fill, overview, record, take, tree, watching } from "./activity.mjs";
+import * as activity from "./activity.mjs";
+
+// One import, which build.py points at the bundled copy.
+const { blank, fill, overview, record, take, tree, watching } = activity;
 
 const names = new Set([
   /*SKILLS*/
@@ -7,6 +10,16 @@ const OPEN_KEY = "tinderbox.panel.open";
 const LIMIT = 60;
 const POLL = 60_000;
 const RETRY = 5 * 60_000;
+// A read that fails is tried again soon, then less and less often. A failure
+// is reported only once a second try fails too: a moment without a connection
+// is not worth a warning.
+const SOON = [3_000, 20_000];
+const LATEST = 30 * 60_000;
+const backoff = (fails, base = RETRY) =>
+  fails <= SOON.length ? SOON[fails - 1] : Math.min(base * 2 ** (fails - SOON.length - 1), LATEST);
+// A settled thread whose read left writes unaccounted for is read a few more
+// times: its last output can land after it settles.
+const RECHECK = [10_000, 60_000, 5 * 60_000];
 
 // What is known of each thread, the one in view and the ones its subagents ran
 // in: see record() in activity.mjs. A record is added to as items finish, and
@@ -18,11 +31,30 @@ const KEEP = 400;
 const DB = "tinderbox";
 const STORE = "threads";
 // Stored records are dropped when this changes. Raise the number when a record
-// is shaped differently or items are read differently. A build that knows
-// other skills counts too.
-const SIGN = "1 " + [...names].sort().join(" ");
+// is shaped differently or items are read differently; activity.mjs can say
+// so itself with an exported FORMAT. A build that knows other skills counts
+// too.
+const SIGN = "2 " + (activity.FORMAT ?? 0) + " " + [...names].sort().join(" ");
+
+// A stored record is used only if it has every part a fresh one has, of the
+// same kind.
+const SHAPE = blank();
+function fits(rec) {
+  const sum = rec?.sum;
+  if (!sum || typeof sum !== "object" || !Array.isArray(rec.subs)) return false;
+  for (const [key, value] of Object.entries(SHAPE)) {
+    const kept = sum[key];
+    if (value === null || typeof value !== "object") {
+      if (typeof kept !== typeof value) return false;
+    } else if (kept?.constructor !== value.constructor) return false;
+  }
+  return true;
+}
 
 let db = null;
+// Storage that failed to open, or was closed for another version, is not
+// written to: nothing is held for it.
+let lost = false;
 let warm = false;
 const unsaved = new Set();
 let saving = 0;
@@ -41,6 +73,8 @@ async function recall() {
   base.onversionchange = () => {
     base.close();
     if (db === base) db = null;
+    lost = true;
+    unsaved.clear();
   };
   // One record at a time, so that a full store never holds the page up. The
   // format is the first key: nothing after it is read if it does not match.
@@ -53,7 +87,7 @@ async function recall() {
     const rec = at.value;
     if (at.key === "") match = rec === SIGN;
     // What was read meanwhile is newer than what was stored.
-    else if (!KNOWN.has(at.key) && rec?.sum?.seen instanceof Set && Array.isArray(rec.subs)) found.push([at.key, rec]);
+    else if (!KNOWN.has(at.key) && fits(rec)) found.push([at.key, rec]);
     if (match) at.continue();
   };
   await settle(walk.transaction);
@@ -71,7 +105,13 @@ async function recall() {
 
 // Storage is a convenience. Without it, or when it is slow to open, a thread
 // is read when it is opened.
-const ready = Promise.race([recall().catch(() => {}), new Promise((done) => setTimeout(done, 1000))]).then(() => {
+const ready = Promise.race([
+  recall().catch(() => {
+    lost = true;
+    unsaved.clear();
+  }),
+  new Promise((done) => setTimeout(done, 1000)),
+]).then(() => {
   warm = true;
 });
 
@@ -91,11 +131,18 @@ function flush() {
   if (!db || !unsaved.size) return;
   try {
     // Nothing here is worth waiting for the disk.
-    const store = db.transaction(STORE, "readwrite", { durability: "relaxed" }).objectStore(STORE);
+    const tx = db.transaction(STORE, "readwrite", { durability: "relaxed" });
+    tx.onerror = tx.onabort = (event) => event?.preventDefault?.();
+    const store = tx.objectStore(STORE);
     for (const key of unsaved) {
-      const rec = KNOWN.get(key);
-      if (rec) store.put(rec, key);
-      else store.delete(key);
+      // One record that cannot be stored does not keep the others out.
+      try {
+        const rec = KNOWN.get(key);
+        if (rec) store.put(rec, key);
+        else store.delete(key);
+      } catch {
+        /* Kept in memory only. */
+      }
     }
   } catch {
     /* Storage can fail or fill up. */
@@ -113,35 +160,124 @@ function keep(key, rec, wait = 1000) {
   if (KNOWN.size > KEEP) {
     const [oldest] = KNOWN.keys();
     KNOWN.delete(oldest);
-    unsaved.add(oldest);
+    if (!lost) unsaved.add(oldest);
   }
+  if (lost) return;
   unsaved.add(key);
   later(wait);
 }
 
-// A thread's own items from its transcript. A fork also carries its parent's.
+// What a failed read says about itself, wherever T3 put it: the server's
+// reason or code, or the tag of the error.
+function why(cause) {
+  const words = [];
+  const stack = [[cause, 0]];
+  const met = new Set();
+  while (stack.length && words.length < 40) {
+    const [node, depth] = stack.pop();
+    if (!node || typeof node !== "object" || met.has(node) || depth > 6) continue;
+    met.add(node);
+    for (const field of ["reason", "code", "_tag", "name"])
+      if (typeof node[field] === "string") words.push(node[field]);
+    for (const field of ["cause", "error", "defect", "reasons", "failures", "left", "right", "errors"]) {
+      const next = node[field];
+      if (Array.isArray(next)) for (const one of next) stack.push([one, depth + 1]);
+      else stack.push([next, depth + 1]);
+    }
+  }
+  const said = words.join(" ");
+  // The thread was deleted, or is not on that machine (yet).
+  if (/thread_not_found|\bnot_found\b|NotFound/.test(said)) return "gone";
+  // Too large to send whole: reading it again changes nothing.
+  if (/too_large|TooLarge/.test(said)) return "large";
+  return "failed";
+}
+
+// A thread's own items from its transcript, or why there are none. A fork also
+// carries its parent's. Never throws.
 function ownItems(result, id) {
-  if (result?._tag !== "Success" || result.value?.threadId !== id) throw Error();
-  return result.value.items
-    .filter((row) => row.visibility !== "inherited")
-    .map((row) => row.item)
-    .filter((i) => i?.threadId === id);
+  if (result?._tag !== "Success") return { error: why(result?.cause ?? result) };
+  const value = result.value;
+  if (value?.threadId !== id || !Array.isArray(value.items)) return { error: "failed" };
+  return {
+    items: value.items
+      .filter((row) => row?.visibility !== "inherited")
+      .map((row) => row?.item)
+      .filter((i) => i?.threadId === id),
+  };
 }
 
-// A settled subagent is read once. One still working can record more: it is
-// read again, less often while nothing new turns up. A failed read gets
-// another try later. A record that lost its place since, as the thread in
-// view, is read again too.
-function due(node, now) {
+// Reads in flight, by thread. Two panels, the rail and the popover, or a
+// thread that is also another's subagent, share one read while it is fresh.
+// T3's read cannot be cancelled: one left behind by a thread switch is joined
+// rather than sent again.
+const READING = new Map();
+const SHARE = 2_000;
+function readThread(load, environmentId, threadId) {
+  const key = environmentId + "\n" + threadId;
+  const was = READING.get(key);
+  if (was && Date.now() - was.at < SHARE) return was.done;
+  const done = (async () => {
+    try {
+      return ownItems(await load({ environmentId, input: { threadId } }), threadId);
+    } catch (error) {
+      return { error: why(error) };
+    }
+  })();
+  const reading = { at: Date.now(), done };
+  READING.set(key, reading);
+  done.then(() => READING.get(key) === reading && READING.delete(key));
+  return done;
+}
+
+// When a subagent's thread should be read next. A settled one is read once,
+// and a few more times if that read left writes unaccounted for. One still
+// working can record more: it is read again, less often while nothing new
+// turns up. A failed read gets another try later; a deleted thread none. A
+// record that lost its place since, as the thread in view, is read again too.
+function dueAt(node) {
   const entry = node.entry;
-  if (!entry || entry.stamp !== node.stamp) return true;
-  if (entry.failed) return now - entry.read >= RETRY;
-  if (!entry.whole) return true;
-  return node.working && now - entry.read >= POLL * 2 ** Math.min(entry.quiet ?? 0, 4);
+  if (!entry || entry.stamp !== node.stamp) return 0;
+  if (entry.gone) return Infinity;
+  if (entry.failed) return entry.read + (entry.error === "large" ? LATEST : backoff(entry.fails ?? 1));
+  if (!entry.whole) return 0;
+  if (node.working) return entry.read + POLL * 2 ** Math.min(entry.quiet ?? 0, 4);
+  const unsure = entry.unsure ?? 0;
+  if (unsure < RECHECK.length && unaccounted(entry.sum)) return entry.read + RECHECK[unsure];
+  return Infinity;
+}
+const due = (node, now) => dueAt(node) <= now;
+
+const unaccounted = (sum) => !!(sum?.unread?.changes || sum?.unread?.learned);
+
+// What a read of a subagent's thread found, to tell when one finds nothing
+// new. An item whose result came in later counts as new.
+function digest(entry) {
+  const { sum } = entry;
+  const sizes = Object.values(sum).map((part) =>
+    part instanceof Map || part instanceof Set ? part.size : Array.isArray(part) ? part.length : JSON.stringify(part),
+  );
+  return sizes.join(" ") + " " + JSON.stringify([...sum.skills]) + " " + entry.subs.map((ref) => ref.key + " " + ref.stamp).join("\n");
 }
 
-// What a read of a subagent's thread found, to tell when one finds nothing new.
-const found = (entry) => entry.sum.seen.size + " " + entry.subs.map((ref) => ref.key + " " + ref.stamp).join("\n");
+// A failed read worth telling about: not a moment without a connection, and
+// not a thread that is gone or, still running elsewhere, not there yet.
+const unreadable = (entry) =>
+  !!entry?.failed &&
+  !entry.whole &&
+  !entry.gone &&
+  entry.error !== "gone" &&
+  (entry.error === "large" || (entry.fails ?? 1) >= 2);
+
+// The panel runs inside T3's own rendering. Nothing it does may throw there:
+// a fault is logged and the panel carries on with what it has.
+function safely(run) {
+  try {
+    return run();
+  } catch (error) {
+    console.warn("tinderbox panel:", error);
+  }
+}
 
 // Lucide icons, the set T3 uses. Static markup only.
 const ICONS = {
@@ -573,9 +709,10 @@ class Panel extends HTMLElement {
       /* Storage can be unavailable. */
     }
     if (!this.open) this.rest();
-    this.update();
+    safely(() => this.update());
     if (this.open) {
-      this.until = 0;
+      // Opened by hand: a read that failed is worth another try now.
+      if (!this.pending) this.until = 0;
       this.request();
       this.check();
     }
@@ -594,6 +731,7 @@ class Panel extends HTMLElement {
 
   leave() {
     clearTimeout(this.retry);
+    this.retry = 0;
     this.pending?.abort();
     this.pending = null;
     this.rest();
@@ -603,25 +741,33 @@ class Panel extends HTMLElement {
     this.leave();
   }
 
+  // Called from T3's layout effect with the thread in view and its loaded
+  // items. A thread is the environment and the thread together.
   bindThread(target, items, load) {
-    const { environmentId, threadId } = target;
-    this.load = load;
+    safely(() => this.bind(target, items, load));
+  }
+
+  bind(target, items, load) {
+    const { environmentId, threadId } = target ?? {};
+    if (typeof environmentId !== "string" || typeof threadId !== "string") return;
+    if (typeof load === "function") this.load = load;
     if (this.environment !== environmentId || this.thread !== threadId) {
       this.leave();
       const root = (this.root = environmentId + "\n" + threadId);
       this.environment = environmentId;
       this.thread = threadId;
       this.target = { environmentId, input: { threadId } };
-      this.items = items ?? null;
+      this.items = Array.isArray(items) ? items : null;
       this.focus = this.fresh = null;
       this.more = false;
       this.rec = null;
+      this.missing = false;
       if (warm) this.enter();
       else {
-        this.update();
-        ready.then(() => this.root === root && !this.rec && this.enter());
+        safely(() => this.update());
+        ready.then(() => this.root === root && !this.rec && safely(() => this.enter()));
       }
-    } else if (items && items !== this.items) {
+    } else if (Array.isArray(items) && items !== this.items) {
       // A moment without the loaded items changes nothing that is known.
       this.items = items;
       if (this.rec) this.look();
@@ -645,18 +791,25 @@ class Panel extends HTMLElement {
   // Take in what T3 has loaded, and show it if that added anything.
   look() {
     const rec = this.rec;
-    // Read again from elsewhere, as another thread's subagent: what this
-    // watch had looked at no longer counts.
-    if (rec.rev !== this.rev) this.watch = watching(rec.whole);
-    const tip = rec.tip;
-    const moved =
-      !!this.items && take(rec, this.items, this.thread, this.environment, names, this.watch).moved;
-    if (rec.rev !== this.rev) keep(this.root, rec);
-    else if (rec.tip !== tip) keep(this.root, rec, 10_000);
+    let moved = false;
+    try {
+      // Read again from elsewhere, as another thread's subagent or in another
+      // panel: what this watch had looked at no longer counts.
+      if (rec.rev !== this.rev) this.watch = watching(rec.whole);
+      const tip = rec.tip;
+      moved = !!this.items && !!take(rec, this.items, this.thread, this.environment, names, this.watch).moved;
+      if (rec.rev !== this.rev) keep(this.root, rec);
+      else if (rec.tip !== tip) keep(this.root, rec, 10_000);
+    } catch (error) {
+      // The next look starts over. Reading the whole thread again would meet
+      // the same item, so the record keeps what it has.
+      console.warn("tinderbox panel:", error);
+      this.watch = watching();
+    }
     this.rev = rec.rev;
     if (!rec.whole) this.request();
     if (moved) this.trace();
-    if (this.drawn !== rec.rev) this.update();
+    if (this.drawn !== rec.rev) safely(() => this.update());
   }
 
   // The subagents changed: read the ones that need it. A subagent's last
@@ -684,57 +837,103 @@ class Panel extends HTMLElement {
     clearTimeout(this.again);
     const controller = new AbortController();
     const began = Date.now();
+    const load = this.load;
     this.checking = controller;
     try {
+      // Each subagent once per pass at most, so that one that keeps failing
+      // waits for the next pass.
+      const done = new Set();
       for (;;) {
-        const node = this.lineage().nodes.find((n) => due(n, Date.now()));
+        const now = Date.now();
+        const node = this.lineage().nodes.find((n) => !done.has(n.key) && due(n, now));
         if (!node) break;
+        done.add(node.key);
         this.reading = !node.entry?.whole;
         this.pulse();
-        let items = null;
-        try {
-          items = ownItems(
-            await this.load(
-              { environmentId: node.environmentId, input: { threadId: node.threadId } },
-              { signal: controller.signal },
-            ),
-            node.threadId,
-          );
-        } catch {
-          /* What an earlier read found stays. */
-        }
+        const asked = KNOWN.get(node.key);
+        const last = asked?.read;
+        const { items, error } = await readThread(load, node.environmentId, node.threadId);
         if (controller.signal.aborted) return;
-        const entry = node.entry ?? record();
-        const was = entry.whole ? found(entry) : null;
-        if (items) fill(entry, items, node.environmentId, names);
-        const same = !!items && found(entry) === was;
+        // Another panel took in this read, or a newer one, meanwhile: show
+        // it, but count it once.
+        const current = KNOWN.get(node.key);
+        if (current && (current !== asked || current.read !== last) && current.stamp === node.stamp) {
+          safely(() => this.update());
+          continue;
+        }
+        // What is known of it may have been replaced meanwhile.
+        const entry = current ?? node.entry ?? record();
+        // A recheck is worth a try, not a retry: one that fails counts as made.
+        const recheck = entry.whole && !entry.failed && entry.stamp === node.stamp && !node.working;
+        const was = entry.whole ? digest(entry) : null;
+        let read = !!items;
+        if (read)
+          try {
+            fill(entry, items, node.environmentId, names);
+          } catch (fault) {
+            console.warn("tinderbox panel:", fault);
+            read = false;
+          }
+        const same = read && digest(entry) === was;
+        const before = unreadable(entry);
         entry.quiet = same ? (entry.quiet ?? 0) + 1 : 0;
-        const lost = !items && !entry.failed;
-        entry.failed = !items;
+        if (read) {
+          entry.failed = entry.gone = false;
+          entry.fails = 0;
+          entry.error = null;
+          // A settled read that leaves writes unaccounted for is read again.
+          entry.unsure = entry.stamp === node.stamp && !node.working ? (entry.unsure ?? 0) + 1 : 0;
+        } else if (recheck) {
+          entry.unsure = (entry.unsure ?? 0) + 1;
+        } else {
+          const kind = error ?? "failed";
+          // Gone only once it settles: a remote task may not be there yet.
+          entry.gone = kind === "gone" && !node.working;
+          entry.failed = true;
+          entry.fails = (entry.fails ?? 0) + 1;
+          entry.error = kind;
+        }
         entry.stamp = node.stamp;
         entry.read = Date.now();
         keep(node.key, entry);
-        if (lost || (items && !same)) this.update();
+        if ((read && !same) || unreadable(entry) !== before) safely(() => this.update());
         await new Promise((done) => setTimeout(done, 100));
         if (controller.signal.aborted) return;
       }
+    } catch (fault) {
+      console.warn("tinderbox panel:", fault);
     } finally {
       if (this.checking === controller) {
         this.checking = null;
         this.reading = false;
         this.pulse();
-        // One still working can record more: look again later, less often
-        // when reading is slow.
-        if (this.lineage().nodes.some((n) => n.working)) {
-          const wait = Math.max(POLL, 20 * (Date.now() - began));
-          const look = () => {
-            if (document.hidden) this.again = setTimeout(look, POLL);
-            else this.check();
-          };
-          this.again = setTimeout(look, wait);
-        }
+        this.plan(began);
       }
     }
+  }
+
+  // Look again when the next subagent is due: one still working can record
+  // more, and a failed read gets another try. Less often when reading is slow.
+  plan(began) {
+    clearTimeout(this.again);
+    if (!this.open || !this.rec || !this.isConnected) return;
+    let next = Infinity;
+    safely(() => {
+      for (const node of this.lineage().nodes) next = Math.min(next, dueAt(node));
+    });
+    if (next === Infinity) return;
+    const wait = Math.max(next - Date.now(), 20 * (Date.now() - began), 1000);
+    const look = () => {
+      if (document.hidden) this.again = setTimeout(look, POLL);
+      else this.check();
+    };
+    this.again = setTimeout(look, Math.min(wait, LATEST));
+  }
+
+  // A whole read that was put off comes due.
+  reread() {
+    this.retry = 0;
+    this.request();
   }
 
   // Read the whole thread. Only a record with a hole needs it: one never
@@ -742,37 +941,57 @@ class Panel extends HTMLElement {
   async request() {
     const rec = this.rec;
     if (this.pending || !rec || rec.whole || !this.load || !this.open || !this.isConnected) return;
-    if (Date.now() < this.until) return;
+    // Not yet: the read waits for its turn, once.
+    const early = (this.until ?? 0) - Date.now();
+    if (early > 0) {
+      if (!this.retry && this.until !== Infinity) this.retry = setTimeout(() => this.reread(), early);
+      return;
+    }
     clearTimeout(this.retry);
+    this.retry = 0;
     const controller = new AbortController();
     this.pending = controller;
     this.pulse();
-    let items = null;
-    try {
-      items = ownItems(await this.load(this.target, { signal: controller.signal }), this.thread);
-    } catch {
-      /* Tried again below. */
-    }
-    if (this.pending !== controller) return;
+    const { items, error } = await readThread(this.load, this.environment, this.thread);
+    // Another thread is in view now, or this one was entered again.
+    if (this.pending !== controller || this.rec !== rec) return;
     this.pending = null;
     this.pulse();
-    if (items) {
-      fill(rec, items, this.environment, names);
+    let read = !!items;
+    if (read)
+      try {
+        fill(rec, items, this.environment, names);
+      } catch (fault) {
+        console.warn("tinderbox panel:", fault);
+        read = false;
+      }
+    if (read) {
       // What finished since is in the loaded items: take those in again.
       this.watch = watching(true);
       this.rev = rec.rev;
-      this.until = this.reads = 0;
+      this.reads = 0;
+      // A thread is read whole at most once a second, whatever it does.
+      this.until = Date.now() + 1000;
       this.missing = false;
       keep(this.root, rec);
       this.look();
       this.check();
-    } else {
-      // Try again, later each time.
-      const wait = Math.min(30_000 * 2 ** this.reads++, 30 * 60_000);
+      return;
+    }
+    // Try again, soon and then later each time. A thread too large to send
+    // whole is not tried again until it is opened again. One that is not
+    // there, a new or deleted thread, has nothing older to miss.
+    const kind = error ?? "failed";
+    this.reads++;
+    if (kind !== "large") {
+      const wait = backoff(this.reads, 30_000);
       this.until = Date.now() + wait;
-      this.retry = setTimeout(() => this.request(), wait);
-      this.missing = true;
-      this.update();
+      this.retry = setTimeout(() => this.reread(), wait);
+    } else this.until = Infinity;
+    const missing = kind === "large" || (kind !== "gone" && this.reads >= 2);
+    if (missing !== this.missing) {
+      this.missing = missing;
+      safely(() => this.update());
     }
   }
 
@@ -840,7 +1059,7 @@ class Panel extends HTMLElement {
     patch(this.spot, picked ? [block(picked, () => detail(picked, true))] : []);
 
     const lines = [];
-    const lost = nodes.filter((node) => node.entry?.failed && !node.entry.whole);
+    const lost = nodes.filter((node) => unreadable(node.entry));
     const away = lost.filter((node) => node.machine);
     if (lost.length > away.length)
       lines.push(["quiet-line", `${plural(lost.length - away.length, "subagent")} couldn't be read.`]);

@@ -88,7 +88,7 @@ test("counts calls separately from reads and ignores unrelated, failed and dupli
   );
   assert.equal(result.applied.size, 0);
 });
-test("missing results and failed lookups do not create lessons", () => {
+test("missing results and failed lookups return nothing, a clean write is worked out from its command", () => {
   const result = summarize(
     [
       cmd(1, "tb learn list"),
@@ -97,10 +97,15 @@ test("missing results and failed lookups do not create lessons", () => {
     ],
     names,
   );
-  assert.equal(result.missing, 2);
-  assert.equal(result.returned.size + result.learned.size, 0);
+  assert.equal(result.missing, 1);
+  assert.equal(result.returned.size, 0);
+  // Not explicit, so it needs a repeat before it is active.
+  assert.deepEqual(
+    [...result.learned],
+    [["mobile", { rule: "Check mobile", active: false }]],
+  );
 });
-test("recover structured results in compound commands, never infer use from a pipe", () => {
+test("recover structured results in compound commands, a list piped away is only missing", () => {
   const item = cmd(
     1,
     `/bin/bash -lc "cat skills/learn/SKILL.md; tb learn list; pwd"`,
@@ -118,8 +123,9 @@ test("recover structured results in compound commands, never infer use from a pi
   assert.equal(result.lookups, 2);
   assert.equal(result.skills.get("learn").reads, 1);
   assert.equal(result.returned.get("mobile"), rule.rule);
-  assert.equal(result.applied.size, 0);
-  assert.equal(result.missing, 2);
+  // Nothing says the mark failed, so it is worked out from the command.
+  assert.deepEqual([...result.applied], ["mobile"]);
+  assert.equal(result.missing, 1);
 });
 test("keep two writes separate and exclude unrelated existing lessons", () => {
   const item = cmd(
@@ -194,16 +200,19 @@ test("decisions are read from tb decision results and imply application", () => 
     ],
     names,
   );
+  // A row that is not tb's is not read; the third is worked out from its
+  // command instead. The failed fourth shows nothing.
   assert.deepEqual(
     result.decisions.map((d) => [d.source, d.action, d.to]),
     [
       ["preference:mobile", "changed", "teal"],
       ["skill:delivery", "added", "mobile capture"],
+      ["skill:delivery", "added", "x"],
     ],
   );
   assert.deepEqual([...result.applied], ["mobile"]);
   assert.equal(result.returned.get("mobile"), "Check mobile.");
-  assert.equal(result.missing, 1);
+  assert.equal(result.missing, 0);
 });
 test("reads every provider's shapes as T3 records them", () => {
   const tool = (id, toolName, input) => ({
@@ -275,17 +284,26 @@ test("tb runs aimed at another home, store or thread are not this thread's activ
   assert.deepEqual([...result.applied], ["mobile"]);
   assert.equal(result.decisions.length, 0);
 });
-test("only unread writes are reported as unread", () => {
+test("only writes that can be neither read nor worked out are reported as unread", () => {
   const result = summarize(
     [
       cmd(1, "tb learn list | head -5"),
       cmd(2, "tb learn applied mobile >/dev/null"),
       cmd(3, "tb decision skill:delivery --added check --what x | grep status"),
       cmd(4, 'tb learn record focus "Keep focus" --task t | tail -1'),
+      // A loop variable or a command substitution cannot be filled in.
+      cmd(5, 'for k in a b; do tb learn record "$k" "Rule." --task t; done'),
+      cmd(6, "tb decision $(cat source) --added check --what x | tail -1"),
     ],
     names,
   );
-  assert.equal(result.missing, 4);
+  assert.deepEqual([...result.applied], ["mobile"]);
+  assert.deepEqual(
+    result.decisions.map((d) => d.to),
+    ["x"],
+  );
+  assert.deepEqual([...result.learned.keys()], ["focus"]);
+  assert.equal(result.missing, 3);
   assert.deepEqual(result.unread, { changes: 1, learned: 1 });
 });
 
@@ -406,7 +424,7 @@ test("a thread at a glance is one entry per preference and skill, with who was b
       decide(3, "preference:mobile", "phone capture", "2026-12-18 05:10:00"),
       tool(4, "Skill", { skill: "tinderbox:delivery" }),
       tool(5, "Read", { file_path: "/x/skills/delivery/SKILL.md" }),
-      cmd(6, "tb decision skill:learn --added check --what y | tail -1"),
+      cmd(6, 'tb decision "$source" --added check --what y | tail -1'),
     ],
     names,
   );
@@ -756,6 +774,7 @@ test("whatever a thread does, a whole record has all of it", () => {
   };
   let reads = 0;
   for (let round = 0; round < 150; round++) {
+    const failed = new Set();
     let thread = [];
     let next = 0;
     let start = 0;
@@ -764,17 +783,17 @@ test("whatever a thread does, a whole record has all of it", () => {
     const working = () => thread.findIndex((item) => item.status === "running");
     const truth = () =>
       thread
-        .filter((item) => item.status === "completed" && carries(item))
+        .filter((item) => item.status !== "running" && carries(item))
         .map((item) => item.id)
         .sort();
     for (let step = 0; step < 120; step++) {
       const roll = rand(20);
       if (roll < 6) thread = [...thread, said("m" + next++)];
-      else if (roll < 10)
-        thread = [
-          ...thread,
-          decided("d" + next++, rand(2) ? "running" : "completed"),
-        ];
+      else if (roll < 10) {
+        const item = decided("d" + next++, ["running", "completed", "failed"][rand(3)]);
+        if (item.status === "failed") failed.add(item.id);
+        thread = [...thread, item];
+      }
       else if (roll < 12)
         thread = [
           ...thread,
@@ -812,9 +831,11 @@ test("whatever a thread does, a whole record has all of it", () => {
         assert.deepEqual(seen, truth(), `round ${round} step ${step}`);
       // Whole or not, nothing loaded and finished is left out.
       for (const item of loaded)
-        if (item.status === "completed" && carries(item))
+        if (item.status !== "running" && carries(item))
           assert.ok(rec.sum.seen.has(item.id), `round ${round} step ${step}`);
-      assert.equal(rec.sum.decisions.length, rec.sum.seen.size);
+      // A failed tb decision did not go through.
+      const through = [...rec.sum.seen].filter((id) => !failed.has(id));
+      assert.equal(rec.sum.decisions.length, through.length);
     }
   }
   assert.ok(reads > 100, "reads " + reads);
@@ -1003,4 +1024,643 @@ test("normalizes tb executable variants and strips global format flags", () => {
   );
   assert.deepEqual([...result.skills], [["delivery", { reads: 1, calls: 0 }]]);
   assert.equal(result.missing, 0);
+});
+
+// Synthetic transcripts modeled on how each provider records tb runs.
+const pretty = (rows) => JSON.stringify(rows, null, 2);
+const crlf = (text) => text.replace(/\n/g, "\r\n");
+const said_ = (code, text) =>
+  `Command exited with code ${code}.\r\n\r\nCommand output:\r\n` + crlf(text);
+// Antigravity: the shape it records, with its header and CRLF.
+const antigravity = (id, input, output, exitCode = 0) => ({
+  type: "command_execution",
+  status: "completed",
+  id,
+  input,
+  exitCode,
+  output: said_(exitCode, output),
+});
+// Claude Code: no exit code on a command that finished.
+const claude = (id, input, output) => ({
+  type: "command_execution",
+  status: "completed",
+  id,
+  input,
+  output,
+  completedAt: "2026-12-18T05:20:00.000Z",
+});
+const codex = (id, script, output, exitCode = 0) => ({
+  ...cmd(id, "/bin/bash -lc " + script),
+  output,
+  exitCode,
+});
+const lesson = (key, text, fields) => ({
+  key,
+  scope: "global",
+  rule: text,
+  observations: 1,
+  explicit: 1,
+  ids: "7",
+  checks: "judgment",
+  active: true,
+  ...fields,
+});
+const event = (name, key, text) => ({
+  event: name,
+  key,
+  rule: text,
+  active: true,
+  observation_id: 7,
+  scope: "global",
+  created: "2026-12-18 05:00:00",
+});
+const quiet = (sum) => [sum.unread.changes, sum.unread.learned];
+
+test("help is not an action, for any provider", () => {
+  const usage =
+    "usage: tb decision [-h]\n                   (--changed TARGET | --added TARGET)\n                   source\n\npositional arguments:\n  source  preference:KEY or skill:NAME\n";
+  const result = summarize(
+    [
+      claude(1, "tb decision --help", usage),
+      claude(2, "tb learn record --help", "usage: tb learn record [-h] --task TASK key rule\n"),
+      claude(3, "grep -n x a.mjs | head; tb decision --help 2>&1 | head -30", "1: x\n" + usage),
+      codex(4, "'tb learn applied -h'", "usage: tb learn applied [-h] key\n"),
+      antigravity(5, "./bin/tb learn record --help && ./bin/tb --help", "usage: tb learn record\n"),
+      cmd(6, "tb learn record focus 'Keep focus' --task t --help", [rule]),
+      cmd(7, "tb skill --help"),
+      cmd(8, "tb --json learn --help"),
+    ],
+    names,
+  );
+  assert.deepEqual(
+    [result.missing, result.lookups, result.decisions.length, result.learned.size, result.applied.size, result.skills.size],
+    [0, 0, 0, 0, 0, 0],
+  );
+  assert.deepEqual(quiet(result), [0, 0]);
+});
+
+test("writes whose output was piped or filtered are read from the pieces left, or worked out", () => {
+  const visible = "Report every tb command.";
+  const fragment = pretty([lesson("visibility", visible)])
+    .split("\n")
+    .slice(1, -1)
+    .join("\n");
+  const result = summarize(
+    [
+      // Claude Code: two decisions, each piped through grep.
+      claude(
+        1,
+        `cd ~/x && tb decision skill:delivery --removed copy --what "repeated rows" --note "said once" | grep -E '"(status|repo)"'; tb decision preference:mobile --removed ui --what "refresh button" --note "not needed" | grep -E '"(status|repo)"'`,
+        '    "repo": "o/r",\n    "status": "stored"\n    "repo": "o/r",\n    "status": "stored",\n\nShell cwd was reset to /x',
+      ),
+      // Codex: a history grep, then a record filtered down to one row.
+      codex(
+        2,
+        `"cd /x; tb learn history | grep -iE 'share' |cut -c1-160; tb learn record visibility '${visible}' --explicit --task t --check 'chat' |grep -B1 -A8 '\\"key\\": \\"visibility\\"'; git status --short|wc -l"`,
+        fragment + ",\n22\n",
+      ),
+      // Claude Code: activity cut by tail.
+      claude(
+        3,
+        "tb learn activity | tail -c 300",
+        pretty([event("applied", "focus", "Keep focus."), event("applied", "mobile", "Check mobile.")]).slice(-260),
+      ),
+      claude(4, "tb learn applied tone >/dev/null && echo ok", "ok"),
+      // A list cut by head keeps its whole rows.
+      cmd(5, "tb learn list | head -14"),
+    ],
+    names,
+  );
+  result.decisions.sort((a, b) => (a.source < b.source ? -1 : 1));
+  assert.deepEqual(
+    result.decisions.map((d) => [d.source, d.action, d.target, d.from, d.to, d.note, d.created]),
+    [
+      ["preference:mobile", "removed", "ui", "refresh button", null, "not needed", "2026-12-18 05:20:00"],
+      ["skill:delivery", "removed", "copy", "repeated rows", null, "said once", "2026-12-18 05:20:00"],
+    ],
+  );
+  assert.deepEqual([...result.learned], [["visibility", { rule: visible, active: true }]]);
+  assert.deepEqual([...result.applied].sort(), ["mobile", "tone"]);
+  assert.deepEqual(quiet(result), [0, 0]);
+
+  const listed = cmd(6, "tb learn list | head -14");
+  listed.output = pretty([rule, lesson("focus", "Keep focus."), lesson("tone", "Plain.")])
+    .split("\n")
+    .slice(0, 14)
+    .join("\n");
+  const cut = summarize([listed], names);
+  assert.deepEqual([...cut.returned.keys()], ["mobile"]);
+  assert.equal(cut.missing, 0);
+});
+
+test("several tb calls in one command each find their own result", () => {
+  const generic = "Avoid generic tells.";
+  const result = summarize(
+    [
+      // Claude Code: a record, then a tail of the thread's activity.
+      claude(
+        1,
+        `tb learn record generic "${generic}" --task t --explicit --check "Review new UI" 2>&1; echo; tb learn activity 2>&1 | tail -20`,
+        pretty([rule, lesson("generic", generic)]) +
+          "\n\n" +
+          pretty([event("applied", "mobile", "Check mobile."), event("recorded", "generic", generic)])
+            .split("\n")
+            .slice(-20)
+            .join("\n"),
+      ),
+      // OpenCode: a list piped into a script, an unrelated array, then a record.
+      {
+        ...cmd(
+          2,
+          "tb learn list | python3 -c 'import json,sys; print(len(json.load(sys.stdin)))'; gh pr list --json number; tb learn record focus 'Keep focus.' --task t",
+        ),
+        output: "3\n" + pretty([{ number: 12 }]) + "\n" + pretty([rule, lesson("focus", "Keep focus.", { explicit: 0, active: false })]),
+      },
+      // Codex: an undo between two writes takes its own list.
+      codex(
+        3,
+        "'tb learn undo 4; tb learn record tone Plain. --task t; tb decision preference:tone --chose copy --what plain'",
+        pretty([rule]) +
+          "\n" +
+          pretty([rule, lesson("tone", "Plain.")]) +
+          "\n" +
+          pretty([{ source: "preference:tone", action: "chose", target: "copy", from: null, to: "plain", note: null, rule: "Plain." }]),
+      ),
+    ],
+    names,
+  );
+  assert.deepEqual(
+    [...result.learned],
+    [
+      ["generic", { rule: generic, active: true }],
+      ["focus", { rule: "Keep focus.", active: false }],
+      ["tone", { rule: "Plain.", active: true }],
+    ],
+  );
+  assert.deepEqual([...result.applied].sort(), ["mobile", "tone"]);
+  assert.equal(result.decisions.length, 1);
+  assert.equal(result.lookups, 1);
+  // Only the list piped into a script went unread.
+  assert.equal(result.missing, 1);
+  assert.deepEqual(quiet(result), [0, 0]);
+});
+
+test("Antigravity output cut in the middle keeps the whole rows on each side", () => {
+  const rows = [rule, lesson("focus", "Keep focus."), lesson("tone", "Plain."), lesson("voice", "First person.")];
+  const text = pretty(rows);
+  const cut = text.slice(0, text.indexOf('"tone"') + 20) + "\n<truncated 2048 bytes>\n" + text.slice(text.indexOf('"voice"') - 10);
+  const head = "[Earlier output truncated]\n\n" + text.slice(text.lastIndexOf("  {", text.indexOf('"tone"')));
+  const result = summarize(
+    [
+      antigravity("a1", "tb learn record voice 'First person.' --task t --explicit", cut),
+      antigravity("a2", "tb learn list", head),
+      antigravity("a3", 'tb learn list', "The tool's output was truncated due to its size.\n"),
+    ],
+    names,
+  );
+  assert.deepEqual([...result.learned], [["voice", { rule: "First person.", active: true }]]);
+  assert.deepEqual([...result.returned.keys()], ["tone", "voice"]);
+  assert.equal(result.lookups, 2);
+  assert.equal(result.missing, 1);
+  assert.deepEqual(quiet(result), [0, 0]);
+});
+
+test("Codex runs through bash wrappers, variables and Python scripts", () => {
+  const visible = "Report every tb command.";
+  const repr = (rows) =>
+    "[" +
+    rows
+      .map(
+        (r) =>
+          "{" +
+          Object.entries(r)
+            .map(([k, v]) => `'${k}': ${v === true ? "True" : v === false ? "False" : v == null ? "None" : typeof v === "number" ? v : `'${v}'`}`)
+            .join(", ") +
+          "}",
+      )
+      .join(", ") +
+    "]";
+  const result = summarize(
+    [
+      // The quoting Codex uses for a script with a variable in it.
+      codex(
+        1,
+        `"cd ~/x; set -eo pipefail\nrule='${visible}'\ntb learn record visibility \\""'$rule" --task v --explicit --check '"'User-visible activity' |python3 -c 'import json,sys; print([r for r in json.load(sys.stdin) if r[\\"key\\"]==\\"visibility\\"])'\nsleep 2\ntb learn list |python3 -c 'import json,sys;rows=json.load(sys.stdin);print(len(rows),[r[\\"key\\"] for r in rows])'"`,
+        repr([lesson("visibility", visible)]) + "\n8 ['mobile', 'visibility']\n",
+      ),
+      // The variable is worked out even when the output is gone.
+      codex(2, `"tone='Plain words.'; tb learn record tone \\"\\$tone\\" --task t --explicit >/dev/null"`, ""),
+      codex(3, "'python3 bin/tb learn applied mobile'", pretty([rule])),
+      codex(4, "'TB_CLIENT=codex ./bin/tb.cmd --json decision skill:delivery --chose workflow --what=worktree'", ""),
+    ],
+    names,
+  );
+  assert.deepEqual(
+    [...result.learned],
+    [
+      ["visibility", { rule: visible, active: true }],
+      ["tone", { rule: "Plain words.", active: true }],
+    ],
+  );
+  assert.deepEqual([...result.applied], ["mobile"]);
+  assert.deepEqual(result.decisions.map((d) => [d.source, d.to]), [["skill:delivery", "worktree"]]);
+  assert.equal(result.lookups, 1);
+  assert.deepEqual(quiet(result), [0, 0]);
+});
+
+test("a failed write is never shown as done", () => {
+  const result = summarize(
+    [
+      // Antigravity: tb refused it and exited 1.
+      antigravity(
+        1,
+        "tb learn record mobile 'Other rule.' --task t",
+        '{"ok": false, "error": "Reuse the exact existing rule for a repeat. Undo conflicting records first."}\n',
+        1,
+      ),
+      // Claude Code: argparse rejected it.
+      claude(
+        2,
+        'tb learn record focus "Keep focus."',
+        "usage: tb learn record [-h] --task TASK key rule\ntb learn record: error: the following arguments are required: --task\n",
+      ),
+      // The command looked fine, but tb's own error names it.
+      claude(
+        3,
+        "tb decision skill:delivery --chose workflow --what x --bogus 2>&1 | tail -3; tb decision $(echo skill:learn) --chose copy --what y 2>&1 | tail -2",
+        "tb decision: error: unrecognized arguments: --bogus\ntb decision: error: one of the arguments is required\n",
+      ),
+      // A failed exit from the last command.
+      { ...cmd(5, "tb decision skill:delivery --added check --what z"), exitCode: 1 },
+      { ...cmd(6, 'tb learn record voice "First person." --task t'), exitCode: 2 },
+      // tb was not there to run.
+      { ...cmd(7, "tb learn applied mobile"), output: "bash: tb: command not found\n", exitCode: 127 },
+      // tb would refuse these arguments.
+      cmd(9, "tb decision preference:mobile --changed ui --to teal"),
+      cmd(10, "tb decision skill:unknown --chose x --what y"),
+      cmd(11, "tb learn record Bad_Key 'Rule.' --task t"),
+      cmd(12, "tb decision preference:mobile --declined ui --what x"),
+      // Claude Code marks a failed command as failed.
+      { ...claude(13, "tb learn applied mobile", "Error: Exit code 1\n"), status: "failed" },
+    ],
+    names,
+  );
+  const crashed = summarize(
+    [{ ...cmd(4, 'tb learn record tone "Plain." --task t'), output: "Traceback (most recent call last):\n  File x\nKeyError: 'tone'\n", exitCode: 1 }],
+    names,
+  );
+  const errored = summarize(
+    [{ ...cmd(8, "tb learn applied mobile 2>&1 | tail -1"), output: '{"ok": false, "error": "Expected exactly one active preference for this key"}\n' }],
+    names,
+  );
+  for (const sum of [crashed, errored]) {
+    assert.deepEqual([sum.learned.size, sum.applied.size, ...quiet(sum)], [0, 0, 0, 0]);
+  }
+  assert.deepEqual([result.learned.size, result.applied.size, result.decisions.length], [0, 0, 0]);
+  assert.deepEqual(quiet(result), [0, 0]);
+  // Without the error, nothing is against it: worked out.
+  assert.equal(summarize([cmd(8, "tb learn applied mobile 2>&1 | tail -1")], names).applied.has("mobile"), true);
+});
+
+test("a write with doubt about it is unread, not done", () => {
+  const result = summarize(
+    [
+      // A later command failed: the record may or may not have run.
+      { ...cmd(1, "tb learn record focus 'Keep focus.' --task t; npm test"), exitCode: 1 },
+      // Its script crashed reading the output.
+      cmd(2, "tb decision skill:delivery --chose copy --what x | python3 -c 'import json'"),
+      // What it printed names the key, but not as written.
+      cmd(3, "tb learn record mobile 'New rule.' --task t", [rule]),
+    ],
+    names,
+  );
+  const crash = summarize(
+    [{ ...cmd(2, "tb decision skill:delivery --chose copy --what x | python3 -c 'import json'"), output: "Traceback (most recent call last):\n  File \"<string>\"\nValueError\n" }],
+    names,
+  );
+  assert.deepEqual(quiet(crash), [1, 0]);
+  assert.equal(crash.decisions.length, 0);
+  assert.deepEqual([...result.unverified].sort(), ["focus", "mobile"]);
+  assert.equal(result.learned.size, 0);
+  assert.deepEqual(result.unread.learned, 2);
+});
+
+test("an unread lookup is never a warning", () => {
+  const result = summarize(
+    [
+      cmd(1, "tb learn list | wc -l"),
+      antigravity(2, "tb learn list", "", 0),
+      claude(3, "tb learn activity", "Output too large (32KB). Full output saved to: /x"),
+    ],
+    names,
+  );
+  assert.deepEqual([result.lookups, result.missing, ...quiet(result)], [2, 3, 0, 0]);
+});
+
+test("skill reads and calls look the same across providers", () => {
+  const tool = (id, toolName, input, output) => ({ type: "dynamic_tool", status: "completed", id, toolName, input, output });
+  const result = summarize(
+    [
+      tool("cc1", "Skill", { skill: "tinderbox:delivery" }, { success: true, commandName: "tinderbox:delivery" }),
+      tool("cc2", "Read", { file_path: "/x/.claude/skills/learn/SKILL.md" }),
+      tool("cc3", "Read", { file_path: "/x/skills/learn/SKILL.md" }, { success: false }),
+      tool("ag1", "Read", { Path: "/x/skills/delivery/SKILL.md", path: "/x/skills/delivery/SKILL.md" }),
+      tool("oc1", "skill", { id: "learn" }),
+      tool("oc2", "read", { path: "/x/skills/delivery/SKILL.md" }),
+      codex("cx1", "'sed -n 1,200p ~/.agents/skills/learn/SKILL.md'", "---\nname: learn\n"),
+      codex("cx2", "\"cat > notes.md <<'EOF'\ncat skills/learn/SKILL.md\nEOF\ncat ~/.agents/skills/delivery/SKILL.md | head -80\"", "---"),
+      codex("cx3", "'tb skill tinderbox:delivery'", "---"),
+      // A shell some providers report as a tool.
+      tool("sh1", "bash", { command: "tb learn applied mobile" }, { output: pretty([rule]), exitCode: 0 }),
+      tool("sh2", "run_command", { command: ["tb", "learn", "list"] }, { stdout: pretty([rule]) }),
+      // Writing a skill file is not reading it.
+      cmd("w1", "cat > skills/learn/SKILL.md <<'EOF'\n# Learn\nEOF"),
+    ],
+    names,
+  );
+  assert.deepEqual(Object.fromEntries(result.skills), {
+    "tinderbox:delivery": { reads: 1, calls: 1 },
+    learn: { reads: 2, calls: 1 },
+    delivery: { reads: 3, calls: 0 },
+  });
+  assert.deepEqual([...result.applied], ["mobile"]);
+  assert.equal(result.lookups, 1);
+  assert.equal(carries({ type: "dynamic_tool", toolName: "bash", input: { command: "tb learn list" } }), true);
+  assert.equal(carries({ type: "dynamic_tool", toolName: "bash", input: { command: "ls" } }), false);
+});
+
+test("tb runs exported to another home or thread stay out, wherever they are set", () => {
+  const result = summarize(
+    [
+      codex(1, "'mkdir -p v3; cd v3; export HOME=$(mktemp -d); for t in a b;do tb learn record first \"Lead.\" --task $t --explicit;done'", ""),
+      cmd(2, "unset T3CODE_THREAD_ID; tb decision skill:delivery --chose x --what y"),
+      cmd(3, "env -u T3CODE_THREAD_ID tb learn applied mobile"),
+      cmd(4, "TINDERBOX_DATABASE_URL=x; tb learn applied mobile"),
+      // Reading the variable is not changing it.
+      cmd(5, 'if [ -n "$T3CODE_THREAD_ID" ]; then tb learn applied mobile; fi', [rule]),
+    ],
+    names,
+  );
+  assert.deepEqual([result.learned.size, result.decisions.length, ...quiet(result)], [0, 0, 0, 0]);
+  assert.deepEqual([...result.applied], ["mobile"]);
+});
+
+test("an item that changes after it finished is read again, once", () => {
+  const sum = blank();
+  const early = { ...cmd("x", "tb decision skill:delivery --added check --what x"), output: "" };
+  assert.equal(fold(sum, [early], names), 1);
+  // Nothing against it yet: worked out from the command.
+  assert.deepEqual(sum.decisions.map((d) => d.to), ["x"]);
+  assert.equal(fold(sum, [early, { ...early }], names), 0);
+  // Its output lands: tb refused it after all.
+  const late = { ...early, output: '{"ok": false, "error": "delivery is not a tinderbox skill"}', exitCode: 1 };
+  assert.equal(fold(sum, [late], names), 1);
+  assert.deepEqual([sum.decisions.length, ...quiet(sum)], [0, 0, 0]);
+  // A new signature that reads the same changes nothing.
+  assert.equal(fold(sum, [{ ...late, output: late.output + "\n" }], names), 0);
+  // The same id twice in one read: the later one stands, in the first place.
+  const both = summarize([cmd("b", "tb learn list", [rule]), early, late], names);
+  assert.deepEqual([both.decisions.length, both.lookups, [...both.parts.keys()]], [0, 1, ["b", "x"]]);
+  assert.deepEqual(summarize([late, early], names).decisions.length, 1);
+});
+
+test("a watch notices a finished command whose output lands later", () => {
+  const rec = record();
+  const watch = watching();
+  const write = own({ ...cmd("w", 'tb learn record focus "Keep focus." --task t'), output: "" });
+  let items = [said("m"), write];
+  assert.equal(look(rec, items, watch).added, 1);
+  assert.deepEqual([...rec.sum.learned], [["focus", { rule: "Keep focus.", active: false }]]);
+  const rev = rec.rev;
+  // Looked at again with nothing new: nothing is done.
+  assert.equal(look(rec, items, watch).added, 0);
+  assert.equal(rec.rev, rev);
+  // A new object with the output.
+  items = [said("m"), { ...write, output: pretty([lesson("focus", "Keep focus.")]) }];
+  assert.equal(look(rec, items, watch).added, 1);
+  assert.deepEqual([...rec.sum.learned], [["focus", { rule: "Keep focus.", active: true }]]);
+  assert.equal(rec.rev, rev + 1);
+  // The same object changed in place, as a store that edits in place would.
+  items[1].output = '{"ok": false, "error": "Use a short, stable lowercase key"}';
+  items[1].exitCode = 1;
+  assert.equal(look(rec, items, watch).added, 1);
+  assert.equal(rec.sum.learned.size, 0);
+  assert.deepEqual(rec.sum, summarize(items, names));
+});
+
+test("a record kept from before items were kept apart only takes new items", () => {
+  const old = blank();
+  delete old.parts;
+  old.seen.add("x");
+  old.decisions.push({ source: "skill:delivery", action: "added", target: "check", from: null, to: "x", note: null });
+  const late = { ...cmd("x", "tb decision skill:delivery --added check --what x"), output: '{"ok": false, "error": "no"}' };
+  assert.equal(fold(old, [late, decided("y")], names), 1);
+  assert.deepEqual(targets(old), ["x", "y"]);
+});
+
+test("a command split over lines with backslashes reads as one", () => {
+  const result = summarize(
+    [
+      claude(1, 'tb learn record focus \\\n  "Keep focus." \\\n  --task t --explicit', pretty([lesson("focus", "Keep focus.")])),
+      codex(2, '"tb learn applied \\\\\n  mobile"', pretty([rule])),
+      antigravity(3, "tb decision skill:delivery \\\n  --chose copy --what plain", ""),
+    ],
+    names,
+  );
+  assert.deepEqual([...result.learned], [["focus", { rule: "Keep focus.", active: true }]]);
+  assert.deepEqual([...result.applied], ["mobile"]);
+  assert.deepEqual(result.decisions.map((d) => d.to), ["plain"]);
+});
+
+test("options take their values the way argparse does", () => {
+  const result = summarize(
+    [
+      // A value that looks like an option is not taken as one: argparse fails.
+      cmd(1, 'tb learn record focus "Keep focus." --task --explicit'),
+      cmd(2, "tb decision skill:delivery --chose copy --what -x"),
+      // --p could be --project or --pretty: argparse fails.
+      cmd(3, 'tb learn record tone "Plain." --task t --p'),
+    ],
+    names,
+  );
+  assert.deepEqual([result.learned.size, result.decisions.length, ...quiet(result)], [0, 0, 0, 0]);
+  const fine = summarize(
+    [
+      // Text with a space in it is a value even when it starts with a dash.
+      cmd(4, 'tb learn record voice "- first person" --task t'),
+      cmd(5, 'tb decision skill:delivery --chose copy --what "- plain words"'),
+      // Prefixes of --json and --pretty, anywhere.
+      cmd(6, 'tb learn record focus "Keep focus." --task t --j'),
+      cmd(7, "tb --j learn applied mobile --pre"),
+    ],
+    names,
+  );
+  assert.deepEqual([...fine.learned.keys()], ["voice", "focus"]);
+  assert.deepEqual(fine.decisions.map((d) => d.to), ["- plain words"]);
+  assert.deepEqual([...fine.applied], ["mobile"]);
+});
+
+test("a command whose output went to a file takes no other command's result", () => {
+  const tone = lesson("tone", "Plain.");
+  const result = summarize(
+    [cmd(1, "tb learn list; tb learn applied mobile >/dev/null"), cmd(2, "tb learn applied tone > /tmp/x")].map((item, n) => ({
+      ...item,
+      output: n ? '{"ok": false, "error": "Expected exactly one active preference for this key"}\n' : pretty([rule, tone]),
+    })),
+    names,
+  );
+  assert.deepEqual([...result.returned.keys()], ["mobile", "tone"]);
+  assert.equal(result.missing, 0);
+  // Its errors still reach the transcript on stderr.
+  assert.deepEqual([...result.applied], ["mobile"]);
+});
+
+test("a cancelled run wrote nothing", () => {
+  const result = summarize(
+    [{ ...cmd(1, "tb learn applied mobile 2>&1 | tail -1"), output: '{"ok": false, "cancelled": true}\n' }],
+    names,
+  );
+  assert.deepEqual([result.applied.size, ...quiet(result)], [0, 0, 0]);
+});
+
+test("a list Antigravity cut in the middle keeps the rows after the cut", () => {
+  const rows = Array.from({ length: 12 }, (_, i) => lesson("k" + i, "Rule number " + i + "."));
+  const text = crlf(pretty(rows));
+  const at = text.indexOf('"k3"') + 12;
+  const to = text.indexOf('"k7"') + 20;
+  const output =
+    "Command exited with code 0.\r\n\r\nCommand output:\r\n" +
+    text.slice(0, at) +
+    `\n<truncated ${to - at} bytes>\n` +
+    text.slice(to);
+  const result = summarize([{ ...cmd(1, "tb learn list"), output }], names);
+  assert.deepEqual([...result.returned.keys()], ["k0", "k1", "k2", "k8", "k9", "k10", "k11"]);
+  assert.equal(result.missing, 0);
+  // Two arrays either side of a cut stay apart.
+  const two = pretty([rule]) + "\n<truncated 10 bytes>\n" + pretty([lesson("focus", "Keep focus.", { active: false })]);
+  const apart = summarize([{ ...cmd(2, 'tb learn list; tb learn record focus "Keep focus." --task t'), output: two }], names);
+  assert.deepEqual([...apart.returned.keys()], ["mobile"]);
+  assert.deepEqual([...apart.learned], [["focus", { rule: "Keep focus.", active: false }]]);
+  // Even when both were cut.
+  const cut = pretty([rule, lesson("tone", "Plain.")]).slice(0, -30) + "\n<truncated 10 bytes>\n" + pretty([lesson("voice", "First.", { active: false }), rule]).slice(0, -20);
+  const both = summarize([{ ...cmd(3, "tb learn list; tb learn history"), output: cut }], names);
+  assert.deepEqual([...both.returned.keys()], ["mobile"]);
+});
+
+test("output and scripts built to be slow are read quickly", () => {
+  const slow = [
+    "[\n".repeat(30000),
+    "[".repeat(30000),
+    '{"a": \n'.repeat(8000),
+    "[{".repeat(15000),
+  ];
+  let vars = "";
+  for (let i = 0; vars.length < 60000; i++) vars += `a${i}=1;x;`;
+  for (const output of slow) {
+    const started = performance.now();
+    summarize([{ ...cmd(1, "tb learn list"), output }], names);
+    assert.ok(performance.now() - started < 500, output.slice(0, 8));
+  }
+  const started = performance.now();
+  summarize([{ ...cmd(2, vars + "tb learn list"), output: "" }], names);
+  assert.ok(performance.now() - started < 500);
+});
+
+test("a record stops being whole when nothing finished is loaded any more", () => {
+  const rec = record();
+  fill(rec, [], "env-a", names);
+  let watch = watching(true);
+  look(rec, [decided("d0")], watch);
+  assert.equal(rec.whole, true);
+  // Rolled back past everything it took in.
+  look(rec, [], watch);
+  assert.equal(rec.whole, false);
+  // Read again whole, a part with nothing finished in it is trusted.
+  fill(rec, [], "env-a", names);
+  watch = watching(true);
+  look(rec, [decided("r", "running")], watch);
+  assert.equal(rec.whole, true);
+});
+
+test("a failed item shows only the writes tb confirmed for them", () => {
+  const failed = (item) => ({ ...item, status: "failed" });
+  const result = summarize(
+    [
+      // Codex: the record went through, then the tests failed.
+      failed(codex(1, `'tb learn record focus "Keep focus." --task t --explicit; npm test'`, pretty([rule, lesson("focus", "Keep focus.")]) + "\n1 failing\n", 1)),
+      // Antigravity: the same, with its header.
+      failed(antigravity(2, "tb learn applied mobile && npm test", pretty([rule]) + "\n1 failing\n", 1)),
+      // Claude Code: a decision, then a failing build.
+      failed(claude(3, "tb decision skill:delivery --chose copy --what plain; npm run build", "Error: Exit code 2\n" + pretty([{ source: "skill:delivery", action: "chose", target: "copy", from: null, to: "plain", note: null, rule: null }]) + "\nbuild failed\n")),
+    ],
+    names,
+  );
+  assert.deepEqual([...result.learned], [["focus", { rule: "Keep focus.", active: true }]]);
+  assert.deepEqual([...result.applied], ["mobile"]);
+  assert.deepEqual(result.decisions.map((d) => d.to), ["plain"]);
+  assert.deepEqual([result.lookups, result.missing, ...quiet(result)], [0, 0, 0, 0]);
+
+  const none = summarize(
+    [
+      // argparse rejected the decision.
+      failed(claude(4, "tb decision skill:delivery --chose", "Error: Exit code 2\nusage: tb decision [-h]\ntb decision: error: argument --chose: expected one argument\n")),
+      // Its output was piped away, then something failed.
+      failed(codex(5, `'tb learn record tone "Plain." --task t | tail -0; npm test'`, "1 failing\n", 1)),
+      failed(antigravity(6, "tb decision skill:delivery --chose copy --what x >/dev/null; false", "", 1)),
+      // Nothing printed: never worked out from the command.
+      failed(codex(7, "'tb learn applied mobile; npm test'", "1 failing\n", 1)),
+      // tb was the failing part, whatever it printed.
+      failed(codex(8, "'tb learn applied mobile'", pretty([rule]), 1)),
+      // A lookup in a failed item is not counted.
+      failed(codex(9, "'tb learn list; npm test'", pretty([rule]), 1)),
+      // tb's own error names it.
+      failed(claude(10, "tb learn record focus 'Other.' --task t; npm test", "Error: Exit code 1\n" + '{"ok": false, "error": "Reuse the exact existing rule for a repeat."}\n')),
+    ],
+    names,
+  );
+  assert.deepEqual(
+    [none.learned.size, none.applied.size, none.decisions.length, none.returned.size, none.lookups, none.missing, none.unverified.size, ...quiet(none)],
+    [0, 0, 0, 0, 0, 0, 0, 0, 0],
+  );
+});
+
+test("a skill read in a failed item counts only when another command failed", () => {
+  const failed = (id, script) => ({ ...codex(id, script, "---\n", 1), status: "failed" });
+  const result = summarize(
+    [
+      failed(1, "'cat skills/delivery/SKILL.md; npm test'"),
+      failed(2, "'tb skill learn\nnpm test'"),
+      // The read may have been what failed.
+      failed(3, "'npm test; cat skills/learn/SKILL.md'"),
+      failed(4, "'cat skills/learn/SKILL.md && npm test'"),
+      failed(5, "'npm ci && cat skills/learn/SKILL.md; npm test'"),
+      failed(6, "'set -e; cat skills/learn/SKILL.md; npm test'"),
+      failed(7, "'cat skills/learn/SKILL.md | head; npm test'"),
+      { ...failed(8, "-elc 'cat skills/learn/SKILL.md; npm test'"), input: "/bin/bash -elc 'cat skills/learn/SKILL.md; npm test'" },
+      { type: "dynamic_tool", status: "failed", id: 9, toolName: "Read", input: { file_path: "/x/skills/learn/SKILL.md" } },
+    ],
+    names,
+  );
+  assert.deepEqual(Object.fromEntries(result.skills), {
+    delivery: { reads: 1, calls: 0 },
+    learn: { reads: 1, calls: 0 },
+  });
+});
+
+test("a watch reads a command once it fails, and not while it runs", () => {
+  const rec = record();
+  const watch = watching();
+  const write = own({ ...cmd("w", `tb learn record focus "Keep focus." --task t; npm test`), status: "running", output: "" });
+  let items = [said("m"), write];
+  assert.equal(look(rec, items, watch).added, 0);
+  // Output streams in while it runs: nothing is read.
+  items = [said("m"), { ...write, output: pretty([lesson("focus", "Keep focus.")]) }];
+  assert.equal(look(rec, items, watch).added, 0);
+  assert.equal(rec.sum.seen.size, 0);
+  items = [said("m"), { ...items[1], status: "failed", exitCode: 1, output: items[1].output + "\n1 failing\n" }];
+  assert.equal(look(rec, items, watch).added, 1);
+  assert.deepEqual([...rec.sum.learned], [["focus", { rule: "Keep focus.", active: true }]]);
+  assert.equal(look(rec, items, watch).added, 0);
+  assert.equal(carries(items[1]), true);
+  assert.deepEqual(rec.sum, summarize(items, names));
 });
