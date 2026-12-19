@@ -1,0 +1,30 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<link rel="stylesheet" href="panel.css">
+<style>
+#shot { width: 540px; padding: 14px; }
+.terminal { position: relative; background: #070611; }
+.terminal-head { justify-content: space-between; font-size: 14px; font-weight: 700; padding: 8px 14px; }
+.term-title { display: flex; align-items: center; gap: 10px; }
+.term-note { font-weight: 400; font-size: 12.5px; opacity: .8; }
+.terminal-body { padding: 16px 18px 18px; }
+.cmd-line { font-size: 16px; margin-bottom: 10px; }
+pre.ansi { margin: 0; font-family: var(--font-mono); font-size: 15.5px; line-height: 1.5;
+  color: var(--text-primary); white-space: pre-wrap; overflow-wrap: anywhere; }
+</style></head>
+<body>
+<div id="shot">
+  <div class="bg"><canvas></canvas></div>
+  <div class="terminal">
+    <div class="terminal-head">
+      <div class="term-title"><div class="dots"><i></i><i></i><i></i></div><span>tb doctor</span></div>
+      <span class="term-note">real cli output</span>
+    </div>
+    <div class="terminal-body">
+      <div class="cmd-line"><span class="prompt">$</span> <span class="cmd">tb doctor</span></div>
+      <pre class="ansi" data-capture="doctor"></pre>
+    </div>
+  </div>
+</div>
+<script src="panel.js"></script>
+</body></html>

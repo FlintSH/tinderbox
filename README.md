@@ -2,68 +2,80 @@
 
 [![tinderbox: a shared context layer for your agents. teach it once, use it everywhere.](assets/readme/header.gif)](https://fl1nt.dev)
 
-every time you start a new session or switch coding agents, you end up repeating the same corrections. tinderbox fixes that by giving all of your agents one shared context layer.
+i got tired of giving every coding agent the same corrections over and over. so i built tinderbox, an agent toolkit and shared context layer that works across your tools.
 
-the more you use agents with tinderbox installed, the more they learn from your corrections and the better they get at meeting your standards across every tool you use.
+the more you use agents with tinderbox installed, the more they learn how you like things done and hit your standards on the first try.
 
-install it once, pick your harnesses and defaults in `tb setup`, and work normally. works with claude code, codex, opencode and antigravity (one, some, or all) on linux, macos and windows.
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/readme/compare-dark.svg">
+  <source media="(prefers-color-scheme: light)" srcset="assets/readme/compare-light.svg">
+  <img alt="Comparison of a task without tinderbox versus with tinderbox. Without tinderbox: your fixes stay in one agent and new sessions forget your rules, agents guess and drift, you repeat the same corrections, and switching agents resets everything. With tinderbox: global rules and active preferences load on start, the delivery router owns worktrees and verification, repeated corrections promote into active rules, and Claude Code, Codex, OpenCode and Antigravity all share the gain." src="assets/readme/compare-light.svg">
+</picture>
 
 ## // install
 
-let your agent install it, or run one command yourself.
+hand this prompt to your agent, or run one command yourself.
 
-**paste this into your agent:**
+**paste into your agent:**
 
 ```text
-install tinderbox (https://github.com/FlintSH/tinderbox) for me:
+install tinderbox for me:
+https://github.com/FlintSH/tinderbox
 
-1. install the cli for my os without launching interactive setup yet:
-   - linux / macos: curl -fsSL https://raw.githubusercontent.com/FlintSH/tinderbox/main/install.sh | sh -s -- --no-setup
-   - windows (powershell): $env:TINDERBOX_NO_SETUP="1"; irm https://raw.githubusercontent.com/FlintSH/tinderbox/main/install.ps1 | iex
-   - or with python tooling: uv tool install git+https://github.com/FlintSH/tinderbox.git (or pipx install git+https://github.com/FlintSH/tinderbox.git)
-   if `tb` is not on PATH yet in this shell after install, invoke `~/.local/bin/tb` (or `%LOCALAPPDATA%\tinderbox\bin\tb.cmd` on windows).
-2. detect which agent harnesses i have installed (claude code, codex, opencode, antigravity).
-3. before changing my config, ask me what i want configured and show tinderbox's defaults so i can keep or tweak them:
-   - harnesses: detected harnesses by default (options: any subset of `claude`, `codex`, `opencode`, `antigravity`, `auto`, or `none` for cli + preferences only)
-   - preference activation: `two-tasks` (options: `two-tasks`, `one-task`, `explicit-only`)
-   - default preference scope: `global` (options: `global`, `project`)
-   - preference storage: `sqlite` (options: `sqlite`, `postgres`)
-   - workflow defaults (all on by default; turn off any with `--skip-defaults`): `deliver`, `visual_qa`, `worktrees`, `identity`, `pr_follow_through`, `git_asked`, `official_docs`, `ui_content`, `share_files`, `swarm`
-   - skill packs (all on by default): core skills (`--no-skills`), workflow plugin (`--no-plugin`), pinned upstream skills (`--no-upstream`)
-   - optional bundled engineering mode: none by default (`--mode <name>` or `--mode ""`)
-   - optional t3 thread activity tracking (`--t3` or `--no-t3`)
-   - updates: `notify` by default (options: `notify`, `auto`, `off` via `--updates`)
-4. run `tb setup --defaults` with my choices (`--harnesses`, `--preferences`, `--scope`, `--storage`, `--skip-defaults`, `--no-skills`, `--no-plugin`, `--no-upstream`, `--mode`, `--t3`/`--no-t3`, `--updates`).
-5. run `tb doctor` to verify everything wired up cleanly and summarize what changed.
+1. install the cli without setup yet
+   (--no-setup on unix, or
+   TINDERBOX_NO_SETUP=1 on windows).
+2. run `tb setup --defaults --dry-run`
+   and `tb setup --help`.
+3. show my detected agents and defaults,
+   then ask what to keep or change.
+4. apply my choices with `tb setup`
+   flags, then verify with `tb doctor`.
 ```
 
-**or install it yourself:**
+**linux / macos:**
 
 ```sh
-# linux / macos
 curl -fsSL https://raw.githubusercontent.com/FlintSH/tinderbox/main/install.sh | sh
+```
 
-# windows (powershell)
+**windows (powershell):**
+
+```powershell
 irm https://raw.githubusercontent.com/FlintSH/tinderbox/main/install.ps1 | iex
+```
 
-# uv or pipx
+![real tb setup dry-run output](assets/readme/setup.png)
+
+<details>
+<summary><b>setup flags, uv/pipx, single skill &amp; legacy installer</b></summary>
+
+`tb setup` detects your agents, walks through preferences, storage and workflow defaults (hit enter to keep any default, or pass `--defaults`), and backs up anything it replaces to `~/.local/share/tinderbox/backup/<timestamp>/`.
+
+if `tb` is not on `PATH` yet in the same shell after installing, invoke `~/.local/bin/tb` (linux/macos) or `& "$env:LOCALAPPDATA\tinderbox\bin\tb.cmd"` (windows). pass choices non-interactively with `tb setup --defaults` plus `--harnesses`, `--preferences`, `--scope`, `--storage`, `--skip-defaults`, `--mode`, `--no-skills`, `--no-plugin`, `--no-upstream`, `--t3`/`--no-t3`, `--updates`.
+
+uv:
+
+```sh
 uv tool install git+https://github.com/FlintSH/tinderbox.git && tb setup
 ```
 
-`tb setup` detects your installed harnesses, walks through preferences, storage and workflow defaults (hit enter to keep any default, or pass `--defaults` to skip prompts), and backs up anything it replaces to `~/.local/share/tinderbox/backup/<timestamp>/`.
+pipx:
 
-<details>
-<summary><b>single skill, legacy installer flags, and personal layer example</b></summary>
+```sh
+pipx install git+https://github.com/FlintSH/tinderbox.git && tb setup
+```
 
 one skill:
 
 ```sh
 git clone https://github.com/FlintSH/tinderbox.git && cd tinderbox
+mkdir -p ~/.agents/skills ~/.claude/skills
 cp -R skills/visual-polish-loop ~/.agents/skills/
 ln -s ~/.agents/skills/visual-polish-loop ~/.claude/skills/visual-polish-loop
 ```
 
-manual `scripts/install.sh` flags (kept for scripts and CI):
+legacy `scripts/install.sh` flags (kept for scripts and ci):
 
 ```sh
 scripts/install.sh --all --dry-run
@@ -73,71 +85,117 @@ scripts/install.sh --antigravity --opencode
 scripts/install.sh --setup
 ```
 
-routing details live in [docs/ROUTING.md](docs/ROUTING.md), and my own personal layer sits under [router/personal/flint.md](router/personal/flint.md) as a reference.
+routing details live in [docs/ROUTING.md](docs/ROUTING.md), and my personal layer sits under [router/personal/flint.md](router/personal/flint.md) as a reference.
 
 </details>
 
 ## // preferences
 
-a **preference** is a short rule your agents remember for you. instead of re-explaining your standards every session, tinderbox turns your corrections into shared context that loads automatically across every harness you use.
+a **preference** is something you want your agents to remember, like keeping commit messages short or checking ui changes in a real browser.
 
-how it works in practice:
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/readme/preferences-dark.svg">
+  <source media="(prefers-color-scheme: light)" srcset="assets/readme/preferences-light.svg">
+  <img alt="How tinderbox learns preferences and uses them in future sessions. Step 1, first task in Claude Code: you ask for short lowercase commit messages and Claude runs tb learn record. Step 2, second task in any agent: the same correction comes up again, or you pass --explicit once, and tinderbox promotes it to an active preference. Step 3, future sessions across Claude Code, Codex, OpenCode and Antigravity: tb learn list loads it at session start and Codex suggests 'fix mobile nav' with no reminder needed." src="assets/readme/preferences-light.svg">
+</picture>
 
-1. **you correct an agent** ("keep commit messages to one lowercase line") and it records the preference with `tb learn record`.
-2. **it promotes automatically** once the same correction comes up in two separate tasks, or right away when you tell an agent to always do it (`--explicit`).
-3. **every harness picks it up** on the next session via `tb learn list`, so what you teach claude code carries straight into codex, opencode and antigravity.
+<details>
+<summary><b>how activation, scope, storage &amp; undo work</b></summary>
 
-over time, those preferences build up quietly in the background. agents spend less time guessing and more time shipping to your standards on the first try, without you maintaining a giant prompt file by hand.
+- **activation:** promotes after 2 separate tasks (`two-tasks`), or switch to `one-task` / `explicit-only` in `tb setup`. pass `--explicit` to activate a rule right away.
+- **scope:** global by default across all repos, or per-project (`--project` / default scope in `tb setup`).
+- **storage:** local sqlite by default (`~/.local/state/tinderbox/lessons.db`), or sync across machines with your own postgres (`tb db set postgres`).
+- **inspect &amp; roll back:** `tb learn history`, `tb learn undo <id>`, `tb learn restore <id>`.
 
-- **yours to tune:** switch between 2-task, 1-task, or explicit-only activation and global or per-project scope in `tb setup`.
-- **local by default:** stored on your machine in sqlite, or sync across machines with your own postgres (`tb db set postgres`).
-- **easy to inspect or undo:** check `tb learn history`, undo any observation with `tb learn undo <id>`, or restore it with `tb learn restore <id>`.
+</details>
 
 ## // how a task flows
 
-every task moves through four layers. your global rules and learned preferences load first, the router picks the workflow, and narrow skills handle the rest.
+here's what happens from prompt to verified result when tinderbox is wired in.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/readme/taskflow-dark.svg">
+  <source media="(prefers-color-scheme: light)" srcset="assets/readme/taskflow-light.svg">
+  <img alt="Concrete walkthrough of a task flowing through tinderbox: 'fix the mobile nav'. 1, load context: global rules and active preferences load via tb learn list. 2, isolate work: delivery creates a clean git worktree. 3, build and qa: agent edits the code and visual-qa checks desktop and mobile in a real browser. 4, verify and ship: tb verify runs checks and pr-follow-through monitors CI and reviews if asked. 5, learn: any correction runs tb learn record so future sessions improve." src="assets/readme/taskflow-light.svg">
+</picture>
+
+<details>
+<summary><b>skill layers diagram &amp; breakdown</b></summary>
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="assets/readme/flow-dark.svg">
   <source media="(prefers-color-scheme: light)" srcset="assets/readme/flow-light.svg">
-  <img alt="How a task flows through tinderbox, in four layers. 1, always loaded: CLAUDE.md, AGENTS.md. 2, router: delivery, which hands off to pr-follow-through, render-qa, visual-qa. 3, method: tb, tstack, commit-style, fl1nt-design, flint-mode, learn, share-file, swarm, ui-content, visual-polish-loop. 4, domain kits: vercel-react-best-practices, vercel-composition-patterns, web-design-guidelines." src="assets/readme/flow-light.svg">
+  <img alt="How a task flows through tinderbox, in four layers. 1, always loaded: CLAUDE.md, AGENTS.md, tb learn list. 2, router: delivery, which hands off to pr-follow-through, render-qa, visual-qa. 3, method: tb, tstack, commit-style, fl1nt-design, flint-mode, learn, share-file, swarm, ui-content, visual-polish-loop. 4, domain kits: vercel-react-best-practices, vercel-composition-patterns, web-design-guidelines." src="assets/readme/flow-light.svg">
 </picture>
 
-- **always loaded:** your rules and active preferences, loaded at the start of every session across whichever harnesses you use.
+- **always loaded:** your global rules and active preferences (`tb learn list`), loaded at session start across whichever agents you use.
 - **router:** delivery owns the task end to end and hands ui, pr and media work to the skill built for it.
 - **method:** native workflows for fixes, features, measurements and reviews, backed by `tb`.
 - **domain kits:** narrow skills that load only when an agent touches their area.
 
-## // opinionated defaults
+</details>
 
-tinderbox comes with a set of workflow defaults aimed at getting agents to verify their own work before handing it back. every default is pre-filled in `tb setup` so you can keep what fits and turn off what doesn't.
+## // one toolkit, every agent
 
-| default | enforced by |
-| --- | --- |
-| **deliver the whole ask** | [delivery](plugins/tinderbox/skills/delivery/SKILL.md) |
-| **all frontend changes must be validated with demos prepared** | [visual-qa](plugins/tinderbox/skills/visual-qa/SKILL.md) |
-| **agents must use isolated worktrees and not step on each other** | [delivery](plugins/tinderbox/skills/delivery/SKILL.md) |
-| **always preserve product identity** | [router/core.md](router/core.md) |
-| **follow any PR to completion, monitor CI and address reviews** | [pr-follow-through](plugins/tinderbox/skills/pr-follow-through/SKILL.md) |
-| **only perform git actions when requested** | [delivery](plugins/tinderbox/skills/delivery/SKILL.md) |
-| **always back everything in the repo being worked on and official docs** | [Context7](https://github.com/upstash/context7) |
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/readme/toolkit-dark.svg">
+  <source media="(prefers-color-scheme: light)" srcset="assets/readme/toolkit-light.svg">
+  <img alt="Tinderbox shared toolkit architecture: Claude Code, Codex, OpenCode and Antigravity connect to one shared context layer with learned preferences, workflow defaults and the tb CLI, backed by local SQLite or optional Postgres sync on Linux, macOS and Windows." src="assets/readme/toolkit-light.svg">
+</picture>
 
-## // tb
+## // the cli
 
-`tb` gives you interactive output in your terminal and clean json (`--json`) for scripts and agents.
+interactive in your terminal, clean `--json` for scripts and agents.
+
+![real tb doctor output](assets/readme/doctor.png)
+
+![real tb learn list output](assets/readme/learn.png)
+
+<details>
+<summary><b>common tb commands &amp; docs</b></summary>
 
 | command | what it does |
 | --- | --- |
-| `tb setup` | configure harnesses, preferences, storage, updates and workflow defaults (`--defaults` skips prompts) |
+| `tb setup` | configure agents, preferences, storage, updates and workflow defaults (`--defaults` skips prompts) |
 | `tb update` | check for or install a new tinderbox release (`--check`, `--dry-run`, `--force`) |
-| `tb doctor` | check installed harnesses, rules, skills and storage |
+| `tb doctor` | check installed agents, rules, skills and storage |
 | `tb learn list` | show active preferences for the current directory |
-| `tb learn record` | record a correction or explicit preference (`--explicit`, `--project`, `--global`) |
+| `tb learn record` | record a correction or explicit preference (`--task`, `--explicit`, `--project`, `--global`) |
 | `tb config show` | view current settings |
 | `tb verify` | run project checks (`--plan` previews them) |
 | `tb share <file>` | upload a deliverable and return a verified link |
 
-[Commands and workflows](docs/ROUTING.md) · [Evaluation method](docs/EVALS.md) · [Telemetry](docs/TELEMETRY.md)
+[commands and workflows](docs/ROUTING.md) · [evaluation method](docs/EVALS.md) · [telemetry](docs/TELEMETRY.md)
+
+</details>
+
+## // workflow defaults
+
+all 10 workflow defaults ship on. keep what fits, turn off what doesn't.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/readme/defaults-dark.svg">
+  <source media="(prefers-color-scheme: light)" srcset="assets/readme/defaults-light.svg">
+  <img alt="All 10 opinionated workflow defaults pre-filled in tb setup: deliver end to end (delivery), browser visual qa (visual-qa), isolated worktrees (delivery), preserve product identity (router/core), pr follow-through (pr-follow-through), git actions only when asked (delivery), repo & official docs (context7), tighten ui copy (ui-content), share files via verified links (share-file), swarm on max-parallel asks (swarm)." src="assets/readme/defaults-light.svg">
+</picture>
+
+<details>
+<summary><b>all 10 defaults &amp; enforcers</b></summary>
+
+| default | what it does | enforced by |
+| --- | --- | --- |
+| **deliver end to end** (`deliver`) | implement, test, and verify instead of handing back half-done work | [delivery](plugins/tinderbox/skills/delivery/SKILL.md) |
+| **browser visual qa** (`visual_qa`) | validate frontend changes in a real headless browser with screenshots | [visual-qa](plugins/tinderbox/skills/visual-qa/SKILL.md) |
+| **isolated worktrees** (`worktrees`) | one git worktree per task so agents don't step on each other | [delivery](plugins/tinderbox/skills/delivery/SKILL.md) |
+| **preserve product identity** (`identity`) | polish existing surfaces without unasked wholesale redesigns | [router/core.md](router/core.md) |
+| **pr follow-through** (`pr_follow_through`) | monitor ci, inline comments, and review bots through completion | [pr-follow-through](plugins/tinderbox/skills/pr-follow-through/SKILL.md) |
+| **git actions only when asked** (`git_asked`) | never commit, push, merge, or release without explicit sign-off | [delivery](plugins/tinderbox/skills/delivery/SKILL.md) |
+| **repo & official docs** (`official_docs`) | verify actual dependency versions and official docs instead of guessing | [context7](https://github.com/upstash/context7) |
+| **tighten ui copy** (`ui_content`) | run ui-content before building and again on the rendered screen | [ui-content](skills/ui-content/SKILL.md) |
+| **share files via verified links** (`share_files`) | hand over deliverables as verified links instead of local paths | [share-file](skills/share-file/SKILL.md) |
+| **swarm on max-parallel asks** (`swarm`) | use swarm only when asked for maximum parallelism, normal delegation otherwise | [swarm](skills/swarm/SKILL.md) |
+
+</details>
 
 ## // what's inside
 
@@ -145,7 +203,7 @@ tinderbox comes with a set of workflow defaults aimed at getting agents to verif
 | --- | --: |
 | **mine** · [skills/](skills) | 8 |
 | **tinderbox plugin** · [plugins/tinderbox/](plugins/tinderbox) | 4 |
-| **Vercel** · [vercel-labs/agent-skills](https://github.com/vercel-labs/agent-skills) @ `063bee9` | 3 |
+| **vercel** · [vercel-labs/agent-skills](https://github.com/vercel-labs/agent-skills) @ `063bee9` | 3 |
 | **tstack** · [t3dotgg/tstack](https://github.com/t3dotgg/tstack) @ `1085050`, 3 modified | 3 |
 | **total** | **18** |
 
@@ -156,75 +214,65 @@ tinderbox comes with a set of workflow defaults aimed at getting agents to verif
 
 | skill | what it does |
 | --- | --- |
-| [commit-style](skills/commit-style/SKILL.md) | Use whenever drafting or writing a git commit message, including amendments and squash merges. Write one short, plain, all-lowercase line. |
-| [fl1nt-design](skills/fl1nt-design/SKILL.md) | Apply the fl1nt.dev personal brand to interfaces, websites, desktop themes, graphics, documents, and other artifacts using verified website and rice evidence. Use when the user asks for fl1nt.dev branding, the fl1nt design language, or consistency with Flint's rice; do not apply merely because a project belongs to Flint. |
-| [flint-mode](skills/flint-mode/SKILL.md) | Use for Flint's development tasks and handoffs, including review fixes, design passes, performance comparisons and release prep. Apply only when the user's profile selects this mode. |
-| [learn](skills/learn/SKILL.md) | Use on user corrections, repeated friction or explicit lasting preferences. Fix the issue now, then decide whether a reusable check, workflow or private preference should change. |
-| [share-file](skills/share-file/SKILL.md) | Use whenever you are about to give the user a file, even if they never asked for an upload. Share a verified link for deliverables such as videos, images, documents, reports, exports, archives and builds. Extremely small or trivial items can stay inline. |
-| [swarm](skills/swarm/SKILL.md) | Use when the user asks to swarm a task, run a swarm, use /swarm, or parallelize as much as possible. Also applies to equivalent requests for maximum parallelism. Skip ordinary delegation, discussion of swarms, quoted examples and opt-outs. |
-| [ui-content](skills/ui-content/SKILL.md) | Decide what goes on a screen, in what order, and in which words. Use automatically whenever you create UI (landing pages, docs sites, app screens, forms, dialogs, navigation) and whenever you are asked to clean up, tighten or rewrite the content of existing UI. Run it before building and again on the rendered result. It catches metadata and preamble ahead of the thing the page is for, labels and helper text that restate the obvious, slogan headings, pages where nothing leads, repeated content, and mock-ups standing in for the real product. Not for visual design. |
-| [visual-polish-loop](skills/visual-polish-loop/SKILL.md) | Run a recursive, evidence-driven visual polish loop on a web UI. Audit every page, theme and state against a quality bar (palette, contrast, surfaces, typography, spacing, component states, focus), prototype genuinely different directions on the real pages, implement the winner through design tokens, then capture, have independent reviewers scrutinize, fix and repeat until a round comes back clean, and deliver a PR with before/after evidence and metrics. Use this whenever someone asks to polish, refine, clean up, unify, uplift or "make seamless" a UI, theme, palette or colour system, close a quality gap between two themes or screens, do a design or finish pass with high scrutiny, or says "visual clean loop" / "visual polish loop", even if they only mention colours or say it "doesn't feel as polished as" something. Not for building new features or single-bug visual fixes. |
-
-**mine, modified from upstream**
-
-| skill | what it does |
-| --- | --- |
-| [council](skills/council/SKILL.md) · from tstack | Trigger this if the user says 'council'. |
-| [file-pr](skills/file-pr/SKILL.md) · from tstack | Use Review table format A for every pull request title and body you create, draft, rewrite or update. Validate the final Markdown before submission. For review comments alone, use leaving-pr-comments. |
-| [leaving-pr-comments](skills/leaving-pr-comments/SKILL.md) · from tstack | Use whenever leaving comments on GitHub. |
+| [commit-style](skills/commit-style/SKILL.md) | keep git commit messages to one short, plain, lowercase line |
+| [fl1nt-design](skills/fl1nt-design/SKILL.md) | apply the fl1nt.dev personal design language when explicitly requested |
+| [flint-mode](skills/flint-mode/SKILL.md) | optional personal engineering mode for development tasks and handoffs |
+| [learn](skills/learn/SKILL.md) | turn repeated corrections and explicit rules into shared preferences |
+| [share-file](skills/share-file/SKILL.md) | upload deliverables and hand back a verified share link |
+| [swarm](skills/swarm/SKILL.md) | coordinate parallel agent swarms when maximum parallelism is requested |
+| [ui-content](skills/ui-content/SKILL.md) | tighten screen copy, hierarchy and wording before and after building ui |
+| [visual-polish-loop](skills/visual-polish-loop/SKILL.md) | iterative browser visual polish loop with independent review passes |
 
 **tinderbox plugin**
 
 | skill | what it does |
 | --- | --- |
-| [delivery](plugins/tinderbox/skills/delivery/SKILL.md) | Carry a software task end to end, from an isolated worktree through implementation, verification and delivery to a resumable handoff. Use for substantial feature, bug-fix or refactor work, especially when the user hands off a task and expects a finished, verified result without supervising it. |
-| [pr-follow-through](plugins/tinderbox/skills/pr-follow-through/SKILL.md) | Finish a requested GitHub PR or review-fix task through tests, visual evidence, CI, inline/out-of-diff review comments, and AI review bot follow-up. Use for PR creation, failing checks, reviewer feedback, or requests to reach a review bot score. |
-| [render-qa](plugins/tinderbox/skills/render-qa/SKILL.md) | Produce and verify code-rendered films, animation, browser scenes, and audio/video deliverables. Use for Remotion, Three.js, canvas, or FFmpeg media tasks that require finished artifacts, visual quality checks, and resumable multi-agent production. |
-| [visual-qa](plugins/tinderbox/skills/visual-qa/SKILL.md) | Validate changed UI with headless Playwright, screenshots, short demos, console/network checks, and regression coverage. Use automatically for web UI, Electron renderer, browser game, or responsive-layout changes before reporting completion or opening a PR. |
+| [delivery](plugins/tinderbox/skills/delivery/SKILL.md) | own a task end to end in an isolated worktree through verification |
+| [pr-follow-through](plugins/tinderbox/skills/pr-follow-through/SKILL.md) | see open prs through ci, inline comments and review bots |
+| [render-qa](plugins/tinderbox/skills/render-qa/SKILL.md) | verify code-rendered video, canvas and media deliverables visually |
+| [visual-qa](plugins/tinderbox/skills/visual-qa/SKILL.md) | check changed web ui in headless playwright on desktop and mobile |
 
-**Vercel (MIT)**
-
-| skill | what it does |
-| --- | --- |
-| `vercel-react-best-practices` | React and Next.js performance optimization guidelines from Vercel Engineering. This skill should be used when writing, reviewing, or refactoring React/Next.js code to ensure optimal performance patterns. Triggers on tasks involving React components, Next.js pages, data fetching, bundle optimization, or performance improvements. |
-| `vercel-composition-patterns` | React composition patterns that scale. Use when refactoring components with boolean prop proliferation, building flexible component libraries, or designing reusable APIs. Triggers on tasks involving compound components, render props, context providers, or component architecture. Includes React 19 API changes. |
-| `web-design-guidelines` | Review UI code for Web Interface Guidelines compliance. Use when asked to "review my UI", "check accessibility", "audit design", "review UX", or "check my site against best practices". |
-
-**tstack (MIT)**
+**vercel (mit)**
 
 | skill | what it does |
 | --- | --- |
-| [council](skills/council/SKILL.md) · modified | Trigger this if the user says 'council'. |
-| [file-pr](skills/file-pr/SKILL.md) · modified | Use Review table format A for every pull request title and body you create, draft, rewrite or update. Validate the final Markdown before submission. For review comments alone, use leaving-pr-comments. |
-| [leaving-pr-comments](skills/leaving-pr-comments/SKILL.md) · modified | Use whenever leaving comments on GitHub. |
+| `vercel-react-best-practices` | react and next.js performance optimization patterns |
+| `vercel-composition-patterns` | scalable react component composition patterns |
+| `web-design-guidelines` | web interface accessibility and ux compliance review |
 
-Remotion skills and Playwright CLI skill are not installed by the script; it prints their install commands.
+**tstack (mit)**
+
+| skill | what it does |
+| --- | --- |
+| [council](skills/council/SKILL.md) · modified | run multi-model reviews across claude, codex and gemini |
+| [file-pr](skills/file-pr/SKILL.md) · modified | format and validate pull request titles and bodies |
+| [leaving-pr-comments](skills/leaving-pr-comments/SKILL.md) · modified | write direct, grounded github pull request comments |
+
+remotion skills and playwright cli skill are not installed by the script; it prints their install commands.
 
 </details>
 
-## // autosync
+<details>
+<summary><b>autosync, license &amp; credits</b></summary>
 
-this repo updates itself automatically when my live setup changes.
+**autosync:** this repo updates itself automatically when my live setup changes.
 
 1. **watch:** skill folders in `~/.agents`, `~/.claude` and `~/.codex`, the global rules and the tinderbox plugin
 2. **wait:** skip the run until nothing has changed for 2 minutes
 3. **sync:** copy any folder with a `SKILL.md`, minus `sync.ignore` and third-party skills you haven't changed
 4. **gate:** `bin/tb verify` runs offline behavior tests and repository checks before a push
-5. **ship:** commit and push to `main` every 10 minutes, re-rendering this README when skills change
+5. **ship:** commit and push to `main` every 10 minutes, re-rendering this readme when skills change
 
-Setup and controls: [docs/AUTOSYNC.md](docs/AUTOSYNC.md).
+setup and controls: [docs/AUTOSYNC.md](docs/AUTOSYNC.md).
 
-## // license
+**license:** [mpl-2.0](LICENSE). my avatar, wordmark, backgrounds and site snapshots in `skills/fl1nt-design` are not covered and stay all rights reserved; the fonts keep their own licenses. details in [NOTICE](NOTICE).
 
-[MPL-2.0](LICENSE). My avatar, wordmark, backgrounds and site snapshots in
-`skills/fl1nt-design` are not covered and stay all rights reserved; the fonts
-keep their own licenses. Details in [NOTICE](NOTICE).
+**credits:** pinned, not vendored: [tstack](https://github.com/t3dotgg/tstack) by theo browne (mit), [vercel agent skills](https://github.com/vercel-labs/agent-skills), remotion's skills and playwright cli. fonts: terminus (ttf), space mono and handjet, sil ofl 1.1.
 
-## // credits
+</details>
 
-Pinned, not vendored: [tstack](https://github.com/t3dotgg/tstack) by Theo Browne
-(MIT), [Vercel agent skills](https://github.com/vercel-labs/agent-skills),
-Remotion's skills and
-Playwright CLI. Fonts: Terminus (TTF), Space Mono and Handjet, SIL OFL 1.1.
+---
 
-<sub>This README is generated. Copy lives in [`readme/copy.md`](readme/copy.md); run `npm install && npm run render` in `readme/`.</sub>
+[commands](docs/ROUTING.md) · [evals](docs/EVALS.md) · [telemetry](docs/TELEMETRY.md) · [autosync](docs/AUTOSYNC.md) · [mpl-2.0](LICENSE)
+
+<sub>generated from [`readme/copy.md`](readme/copy.md) and [`readme/README.template.md`](readme/README.template.md).</sub>

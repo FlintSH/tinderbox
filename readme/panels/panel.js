@@ -27,6 +27,10 @@
     const v = get(TBX.data, el.dataset.fact);
     el.textContent = v == null ? "?" : v;
   }
+  for (const el of document.querySelectorAll("[data-capture]")) {
+    const html = (TBX.captures || {})[el.dataset.capture];
+    el.innerHTML = html || `<span class="todo">MISSING CAPTURE: ${esc(el.dataset.capture)}</span>`;
+  }
 
   // blue-bg.gif frames via WebCodecs, scaled like the site: center top / cover.
   window.frameCount = 1;
@@ -45,10 +49,11 @@
     ctx.imageSmoothingEnabled = false;
     window.setFrame = async (i) => {
       const { image } = await dec.decode({ frameIndex: i });
-      const s = Math.max(canvas.width / image.displayWidth, canvas.height / image.displayHeight);
-      const w = image.displayWidth * s, h = image.displayHeight * s;
+      const sh = Math.round(image.displayHeight * 0.9);
+      const s = Math.max(canvas.width / image.displayWidth, canvas.height / sh);
+      const w = image.displayWidth * s, h = sh * s;
       ctx.fillStyle = "#000"; ctx.fillRect(0, 0, canvas.width, canvas.height);
-      ctx.drawImage(image, (canvas.width - w) / 2, 0, w, h);
+      ctx.drawImage(image, 0, 0, image.displayWidth, sh, (canvas.width - w) / 2, 0, w, h);
       image.close();
     };
     await window.setFrame(0);
