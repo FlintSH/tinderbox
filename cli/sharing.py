@@ -1,23 +1,50 @@
 """One-time multipart transfers via the user's authenticated stdio bridge."""
 
-import fcntl
 import json
 import mimetypes
 import os
 import re
-import select
 import subprocess
 import tempfile
 from pathlib import Path
 from urllib.parse import urlsplit
 
-from common import STATE, digest, save
+from common import STATE, digest, file_lock, is_windows, save
 
 
 def bridge():
     return Path(
         os.environ.get("TB_FLARE_BRIDGE", Path.home() / ".config/flare-agent/flare-mcp")
     )
+
+
+def _readline_timeout(stream, timeout=95):
+    if not is_windows():
+        import select
+
+        if not select.select([stream], [], [], timeout)[0]:
+            raise ValueError("MCP timeout")
+        return stream.readline()
+    import queue
+    import threading
+
+    q = queue.Queue(maxsize=1)
+
+    def _read():
+        try:
+            q.put((True, stream.readline()))
+        except Exception as exc:
+            q.put((False, exc))
+
+    t = threading.Thread(target=_read, daemon=True)
+    t.start()
+    try:
+        ok, val = q.get(timeout=timeout)
+    except queue.Empty:
+        raise ValueError("MCP timeout") from None
+    if not ok:
+        raise val
+    return val
 
 
 class Client:
@@ -39,9 +66,7 @@ class Client:
         print(json.dumps(msg), file=self.p.stdin, flush=True)
         if notify:
             return
-        if not select.select([self.p.stdout], [], [], 95)[0]:
-            raise ValueError("MCP timeout")
-        answer = json.loads(self.p.stdout.readline())
+        answer = json.loads(_readline_timeout(self.p.stdout, 95))
         if answer.get("id") != self.seq or "error" in answer:
             raise ValueError("MCP failed. Check sign-in and Agent access.")
         return answer["result"]
@@ -176,28 +201,31 @@ def share(path, visibility=None, fresh=False):
         / "shares"
         / (key + "-" + label + "-" + (visibility or "default") + ".json")
     )
-    cache.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
-    with cache.with_suffix(".lock").open("a") as lock, Client() as client:
-        fcntl.flock(lock, fcntl.LOCK_EX)
-        if cache.exists() and not fresh:
-            row = json.loads(cache.read_text())
-            if row["name"] == path.name:
-                if not row.get("id"):
-                    raise ValueError(
-                        "Unconfirmed transfer. Check recent uploads before using --new."
-                    )
-                return verify(client, row["id"], size, visibility)
-        mime = mimetypes.guess_type(path.name)[0] or "application/octet-stream"
-        options = dict(filename=path.name, mime_type=mime)
-        if visibility:
-            options["visibility"] = visibility
-        ticket = client.call("create_upload_url", **options)
-        if size > ticket.get("max_file_bytes", float("inf")):
-            raise ValueError("File exceeds upload limit")
-        save(cache, dict(name=path.name))
-        fid = transfer(path, ticket, mime)
-        save(cache, dict(name=path.name, id=fid))
-        if digest(path) != key:
-            cache.unlink()
-            raise ValueError("File changed during upload")
-        return verify(client, fid, size, visibility)
+    if is_windows():
+        cache.parent.mkdir(parents=True, exist_ok=True)
+    else:
+        cache.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
+    with cache.with_suffix(".lock").open("a+") as lock, Client() as client:
+        with file_lock(lock.fileno()):
+            if cache.exists() and not fresh:
+                row = json.loads(cache.read_text())
+                if row["name"] == path.name:
+                    if not row.get("id"):
+                        raise ValueError(
+                            "Unconfirmed transfer. Check recent uploads before using --new."
+                        )
+                    return verify(client, row["id"], size, visibility)
+            mime = mimetypes.guess_type(path.name)[0] or "application/octet-stream"
+            options = dict(filename=path.name, mime_type=mime)
+            if visibility:
+                options["visibility"] = visibility
+            ticket = client.call("create_upload_url", **options)
+            if size > ticket.get("max_file_bytes", float("inf")):
+                raise ValueError("File exceeds upload limit")
+            save(cache, dict(name=path.name))
+            fid = transfer(path, ticket, mime)
+            save(cache, dict(name=path.name, id=fid))
+            if digest(path) != key:
+                cache.unlink()
+                raise ValueError("File changed during upload")
+            return verify(client, fid, size, visibility)

@@ -829,3 +829,178 @@ test("bundled skill reads require a successful command in this environment", () 
   ], names);
   assert.deepEqual([...result.skills], [["delivery", { reads: 1, calls: 0 }]]);
 });
+
+test("tb learn record respects explicit scope flags and accepts project-scoped default rows", () => {
+  const projectRow = {
+    key: "focus",
+    scope: "proj-hash-abc123",
+    rule: "Keep focus.",
+    active: false,
+  };
+  const globalRow = {
+    key: "focus",
+    scope: "global",
+    rule: "Global focus.",
+    active: true,
+  };
+
+  // No --project or --global flag when default_scope is "project": matches project hash cleanly.
+  const defaultProject = summarize(
+    [cmd(1, 'tb learn record focus "Keep focus." --task t1', [projectRow])],
+    names,
+  );
+  assert.deepEqual(
+    [...defaultProject.learned],
+    [["focus", { rule: "Keep focus.", active: false }]],
+  );
+  assert.equal(defaultProject.missing, 0);
+  assert.equal(defaultProject.unverified.size, 0);
+  assert.deepEqual(defaultProject.unread, { changes: 0, learned: 0 });
+
+  // No explicit flag when both global and project rows exist: prefers matching rule / project row.
+  const bothRows = summarize(
+    [
+      cmd(2, 'tb learn record focus "Keep focus." --task t2', [
+        globalRow,
+        projectRow,
+      ]),
+    ],
+    names,
+  );
+  assert.deepEqual(
+    [...bothRows.learned],
+    [["focus", { rule: "Keep focus.", active: false }]],
+  );
+  assert.equal(bothRows.missing, 0);
+
+  // Explicit --global matches global scope and ignores project-scoped row.
+  const explicitGlobal = summarize(
+    [
+      cmd(3, 'tb learn record focus "Global focus." --global --task t3', [
+        projectRow,
+        globalRow,
+      ]),
+    ],
+    names,
+  );
+  assert.deepEqual(
+    [...explicitGlobal.learned],
+    [["focus", { rule: "Global focus.", active: true }]],
+  );
+  assert.equal(explicitGlobal.missing, 0);
+
+  // Explicit --global with only a project row returned is marked missing/unverified.
+  const globalMismatch = summarize(
+    [
+      cmd(4, 'tb learn record focus "Global focus." --global --task t4', [
+        projectRow,
+      ]),
+    ],
+    names,
+  );
+  assert.equal(globalMismatch.learned.size, 0);
+  assert.equal(globalMismatch.missing, 1);
+  assert.deepEqual([...globalMismatch.unverified], ["focus"]);
+
+  // Explicit --project with only a global row returned is marked missing/unverified.
+  const projectMismatch = summarize(
+    [
+      cmd(5, 'tb learn record focus "Keep focus." --project --task t5', [
+        globalRow,
+      ]),
+    ],
+    names,
+  );
+  assert.equal(projectMismatch.learned.size, 0);
+  assert.equal(projectMismatch.missing, 1);
+  assert.deepEqual([...projectMismatch.unverified], ["focus"]);
+
+  // Identical global and project rules without explicit flag picks the newest recorded observation id.
+  const identicalGlobalNewer = summarize(
+    [
+      cmd(6, 'tb learn record focus "Same rule." --task t6', [
+        { key: "focus", scope: "proj-abc", rule: "Same rule.", ids: "1", active: false },
+        { key: "focus", scope: "global", rule: "Same rule.", ids: "2,5", active: true },
+      ]),
+    ],
+    names,
+  );
+  assert.deepEqual(
+    [...identicalGlobalNewer.learned],
+    [["focus", { rule: "Same rule.", active: true }]],
+  );
+
+  // When identical-rule rows lack ids, falls back cleanly to the global row.
+  const identicalNoIds = summarize(
+    [
+      cmd(7, 'tb learn record focus "Same rule." --task t7', [
+        { key: "focus", scope: "proj-abc", rule: "Same rule.", active: false },
+        { key: "focus", scope: "global", rule: "Same rule.", active: true },
+      ]),
+    ],
+    names,
+  );
+  assert.deepEqual(
+    [...identicalNoIds.learned],
+    [["focus", { rule: "Same rule.", active: true }]],
+  );
+});
+
+test("normalizes tb executable variants and strips global format flags", () => {
+  const decision = {
+    source: "preference:mobile",
+    action: "changed",
+    target: "ui",
+    from: "a",
+    to: "b",
+    note: null,
+    rule: "Check mobile.",
+    status: "stored",
+  };
+  const listVariants = [
+    "tb learn list",
+    "tb --json learn list",
+    "tb learn --json list",
+    "tb --pretty learn list",
+    "tb.cmd learn list",
+    "tb.exe --json learn list",
+    "~/.local/bin/tb --json learn list",
+    "C:\\tinderbox\\bin\\tb.cmd --json learn list",
+    "\"C:\\tinderbox\\bin\\tb.cmd\" learn --json list",
+  ];
+  const expectedList = summarize([cmd(1, "tb learn list", [rule])], names);
+  for (const [i, input] of listVariants.entries()) {
+    const actual = summarize([cmd(1, input, [rule])], names);
+    assert.deepEqual(actual, expectedList, `variant ${i}: ${input}`);
+  }
+
+  // Format flags and executable variants on decision, applied, record, activity, and skill.
+  const result = summarize(
+    [
+      cmd(
+        1,
+        "tb --json decision preference:mobile --changed ui --from a --to b",
+        [decision],
+      ),
+      cmd(2, "tb.cmd --json learn --pretty applied mobile", [rule]),
+      cmd(
+        3,
+        '~/.local/bin/tb --json learn --json record focus "Keep focus" --task t',
+        [{ key: "focus", scope: "proj-1", rule: "Keep focus", active: true }],
+      ),
+      cmd(4, "tb.exe --json skill delivery", []),
+      cmd(5, "tb --json learn activity", [
+        { ...rule, key: "focus", event: "undo" },
+      ]),
+    ],
+    names,
+  );
+  assert.equal(result.decisions.length, 1);
+  assert.deepEqual([...result.applied], ["mobile"]);
+  assert.deepEqual(
+    [...result.learned],
+    [["focus", { rule: "Keep focus", active: true, change: "undo" }]],
+  );
+  assert.deepEqual([...result.skills], [["delivery", { reads: 1, calls: 0 }]]);
+  assert.equal(result.missing, 0);
+});

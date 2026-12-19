@@ -45,13 +45,24 @@ for (const s of SHOTS) {
   await page.goto("file://" + file);
   await page.waitForLoadState("networkidle");
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+  const preOverflows = await page.evaluate(() =>
+    [...document.querySelectorAll("pre")]
+      .filter((el) => !el.closest("details:not([open])"))
+      .map((el, i) => ({ i, over: Math.max(0, el.scrollWidth - el.clientWidth) }))
+      .filter((x) => x.over > 0)
+  );
   // Each theme must load its own diagram (GitHub's <picture> sources).
-  const srcs = await page.evaluate(() => [...document.querySelectorAll("picture img")].map((i) => i.currentSrc.split("/").pop()));
+  const srcs = await page.evaluate(() =>
+    [...document.querySelectorAll("picture img")]
+      .filter((img) => !img.closest("details:not([open])"))
+      .map((i) => i.currentSrc.split("/").pop())
+  );
   const wrong = srcs.filter((src) => !src.includes(`-${s.theme}.`));
   if (wrong.length) throw new Error(`${s.name}: <picture> loaded ${wrong.join(", ")}`);
   await page.screenshot({ path: join(OUT, `${s.name}.png`), fullPage: true });
   await page.screenshot({ path: join(OUT, `${s.name}-top.png`) });
-  console.log(`${s.name}.png${overflow > 0 ? `  OVERFLOW ${overflow}px` : ""}`);
+  const preNote = preOverflows.length ? `  PRE_OVERFLOW ${preOverflows.map((x) => `#${x.i}:${x.over}px`).join(",")}` : "";
+  console.log(`${s.name}.png${overflow > 0 ? `  OVERFLOW ${overflow}px` : ""}${preNote}`);
   await page.close();
   rmSync(file);
 }

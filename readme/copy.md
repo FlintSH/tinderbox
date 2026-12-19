@@ -6,64 +6,42 @@ fine in text that only appears in README.md. A value of TODO shows up on
 the panel as a visible placeholder; NONE leaves that piece out. Blank lines split paragraphs.
 
 ## tagline
-My engineering toolkit for agents. Teach it once, test it everywhere.
+a shared context layer for your agents. teach it once, use it everywhere.
 
 ## pitch
-i work from my phone as well as my desktop. a video sitting on a dev vm is no good to me if i can't open it. a green build tells me very little about how a gallery looks on a small screen.
+tinderbox is a shared layer that sits on top of all of the agents on your machine, a full toolkit that gives agents a loop to remember and save your preferences.
 
-tinderbox is how i teach agents to finish the job. i keep the workflows i actually use, turn recurring mistakes into checks and run them against the same tasks across four clients.
+the more you use agents with tinderbox installed, the more they learn how you like things done and hit your standards on the first try.
+
+## install-intro
+hand this prompt to your agent, or run one command yourself.
+
+## install-notes
+`tb setup` detects your agents, walks through preferences, storage and workflow defaults (hit enter to keep any default, or pass `--defaults`), and backs up anything it replaces to `~/.local/share/tinderbox/backup/<timestamp>/`.
+
+## preferences-intro
+a **preference** is something you want your agents to remember, like keeping commit messages short or checking ui changes in a real browser.
 
 ## defaults-intro
-tinderbox ships with a couple of different opinionated defaults. mainly aimed around giving agents the tools to validate, test, and review their changes before handing off to you.
-
-<!-- One card per default: "Title: one line", or just a title. -->
-
-## default-deliver
-deliver the whole ask
-
-## default-evidence
-all frontend changes must be validated with demos prepared
-
-## default-worktrees
-agents must use isolated worktrees and not step on each other
-
-## default-identity
-always preserve product identity
-
-## default-followthrough
-follow any PR to completion, monitor CI and address reviews
-
-## default-asked
-only perform git actions when requested
-
-## default-versions
-always back everything in the repo being worked on and official docs
+all 10 workflow defaults ship on. keep what fits, turn off what doesn't.
 
 ## flow-intro
-every task goes through the same four layers. the rules load first, the router figures out what kind of work it is, and the right skills take it from there.
+here's what happens from prompt to verified result when tinderbox is wired in.
 
 ## flow-always
-the global rules every session starts with, across claude code, codex, antigravity and opencode.
+your global rules and active preferences (`tb learn list`), loaded at session start across whichever agents you use.
 
 ## flow-router
 delivery owns the task end to end and hands ui, pr and media work to the skill built for it.
 
 ## flow-method
-native workflows for fixes, features, measurements and reviews, backed by the tb command.
+native workflows for fixes, features, measurements and reviews, backed by `tb`.
 
 ## flow-kits
-narrow skills that load when an agent touches their area.
+narrow skills that load only when an agent touches their area.
 
 ## inside-intro
 NONE
 
 ## autosync-intro
-this repo should automatically update when my agent setup changes.
-
-## install-intro
-this is built around my opinions, so please feel free to change anything that is different from how i work. contributions welcome!
-
-## install-notes
-skills install to `~/.agents/skills` (codex) and symlinks them to `~/.claude/skills` (claude code). Anything the installer replaces will move to `~/.local/share/tinderbox/backup/<timestamp>/`. routing details are in [docs/ROUTING.md](docs/ROUTING.md).
-
-to give an idea on how to build on top of tinderbox, i also publish my personal adjustments as an example, which you can see as a reference under [router/personal/flint.md](router/personal/flint.md).
+this repo updates itself automatically when my live setup changes.

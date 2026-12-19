@@ -9,23 +9,27 @@ import store
 
 def register(parser):
     cmds = parser.add_subparsers(dest="action", required=True)
-    p = cmds.add_parser("status", help="Backend, schema version and queued writes")
+    p = cmds.add_parser("status", help="backend, schema version, and queued writes")
     p.add_argument(
         "--clear-rejected",
         action="store_true",
-        help="Forget queued changes that could not be applied, after reading them",
+        help="forget queued changes that could not be applied, after reading them",
     )
     p = cmds.add_parser(
-        "set", help="Save a Postgres connection string read from stdin, never argv"
+        "set", help="save a postgres connection string read from stdin, never argv"
     )
     p.add_argument("backend", choices=["postgres"])
-    p = cmds.add_parser("use", help="Switch backends; stored data is kept")
+    p = cmds.add_parser("use", help="switch backends; stored data is kept")
     p.add_argument("backend", choices=["sqlite", "postgres"])
-    p = cmds.add_parser("migrate", help="Copy every table to the other backend")
+    p = cmds.add_parser("migrate", help="copy every table to the other backend")
     p.add_argument("--to", required=True, choices=["sqlite", "postgres"])
-    p.add_argument("--dry-run", action="store_true")
+    p.add_argument(
+        "--dry-run",
+        action="store_true",
+        help="preview the migration without writing",
+    )
     p = cmds.add_parser(
-        "grant-reader", help="Let an existing Postgres role read the stable views"
+        "grant-reader", help="let an existing postgres role read the stable views"
     )
     p.add_argument("role")
 
@@ -201,9 +205,10 @@ def migrate(args):
                 f"lessons-{time.strftime('%Y%m%d-%H%M%S')}.db"
             )
             store.write_private(store.BACKEND_FILE, "postgres\n")
-            store.SQLITE.rename(backup)
-            source.conn.execute("COMMIT")
+            if source.conn.in_transaction:
+                source.conn.execute("COMMIT")
             source.close()
+            store.SQLITE.rename(backup)
             plan["sqlite_backup"] = str(backup).replace(str(store.Path.home()), "~")
             store.save_snapshot(target)
             late = late_rows(backup, counts)

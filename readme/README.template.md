@@ -4,15 +4,121 @@
 
 {{pitch}}
 
-## // opinionated defaults
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/readme/compare-dark.svg">
+  <source media="(prefers-color-scheme: light)" srcset="assets/readme/compare-light.svg">
+  <img alt="{{compare-alt}}" src="assets/readme/compare-light.svg">
+</picture>
 
-{{defaults-intro}}
+## // install
 
-{{defaults-table}}
+{{install-intro}}
+
+**paste into your agent:**
+
+```text
+install tinderbox for me:
+https://github.com/FlintSH/tinderbox
+
+1. install the cli without setup yet
+   (--no-setup on unix, or
+   TINDERBOX_NO_SETUP=1 on windows).
+2. run `tb setup --defaults --dry-run`
+   and `tb setup --help`.
+3. show my detected agents and defaults,
+   then ask what to keep or change.
+4. apply my choices with `tb setup`
+   flags, then verify with `tb doctor`.
+```
+
+**linux / macos:**
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/FlintSH/tinderbox/main/install.sh | sh
+```
+
+**windows (powershell):**
+
+```powershell
+irm https://raw.githubusercontent.com/FlintSH/tinderbox/main/install.ps1 | iex
+```
+
+<img src="assets/readme/setup.png" width="560" alt="real tb setup dry-run output">
+
+<details>
+<summary><b>setup flags, uv/pipx, single skill &amp; legacy installer</b></summary>
+
+{{install-notes}}
+
+if `tb` is not on `PATH` yet in the same shell after installing, invoke `~/.local/bin/tb` (linux/macos) or `& "$env:LOCALAPPDATA\tinderbox\bin\tb.cmd"` (windows). pass choices non-interactively with `tb setup --defaults` plus `--harnesses`, `--preferences`, `--scope`, `--storage`, `--skip-defaults`, `--mode`, `--no-skills`, `--no-plugin`, `--no-upstream`, `--t3`/`--no-t3`.
+
+uv:
+
+```sh
+uv tool install git+https://github.com/FlintSH/tinderbox.git && tb setup
+```
+
+pipx:
+
+```sh
+pipx install git+https://github.com/FlintSH/tinderbox.git && tb setup
+```
+
+one skill:
+
+```sh
+git clone https://github.com/FlintSH/tinderbox.git && cd tinderbox
+mkdir -p ~/.agents/skills ~/.claude/skills
+cp -R skills/visual-polish-loop ~/.agents/skills/
+ln -s ~/.agents/skills/visual-polish-loop ~/.claude/skills/visual-polish-loop
+```
+
+legacy `scripts/install.sh` flags (kept for scripts and ci):
+
+```sh
+scripts/install.sh --all --dry-run
+scripts/install.sh --all
+scripts/install.sh --router
+scripts/install.sh --antigravity --opencode
+scripts/install.sh --setup
+```
+
+routing details live in [docs/ROUTING.md](docs/ROUTING.md), and my personal layer sits under [router/personal/flint.md](router/personal/flint.md) as a reference.
+
+</details>
+
+## // preferences
+
+{{preferences-intro}}
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/readme/preferences-dark.svg">
+  <source media="(prefers-color-scheme: light)" srcset="assets/readme/preferences-light.svg">
+  <img alt="{{preferences-alt}}" src="assets/readme/preferences-light.svg">
+</picture>
+
+<details>
+<summary><b>how activation, scope, storage &amp; undo work</b></summary>
+
+- **activation:** promotes after 2 separate tasks (`two-tasks`), or switch to `one-task` / `explicit-only` in `tb setup`. pass `--explicit` to activate a rule right away.
+- **scope:** global by default across all repos, or per-project (`--project` / default scope in `tb setup`).
+- **storage:** local sqlite by default (`~/.local/state/tinderbox/lessons.db`), or sync across machines with your own postgres (`tb db set postgres`).
+- **inspect &amp; roll back:** `tb learn history`, `tb learn undo <id>`, `tb learn restore <id>`.
+
+</details>
 
 ## // how a task flows
 
 {{flow-intro}}
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/readme/taskflow-dark.svg">
+  <source media="(prefers-color-scheme: light)" srcset="assets/readme/taskflow-light.svg">
+  <img alt="{{taskflow-alt}}" src="assets/readme/taskflow-light.svg">
+</picture>
+
+<details>
+<summary><b>skill layers diagram &amp; breakdown</b></summary>
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="assets/readme/flow-dark.svg">
@@ -24,6 +130,61 @@
 - **router:** {{flow-router}}
 - **method:** {{flow-method}}
 - **domain kits:** {{flow-kits}}
+
+</details>
+
+## // one toolkit, every agent
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/readme/toolkit-dark.svg">
+  <source media="(prefers-color-scheme: light)" srcset="assets/readme/toolkit-light.svg">
+  <img alt="{{toolkit-alt}}" src="assets/readme/toolkit-light.svg">
+</picture>
+
+## // the cli
+
+interactive in your terminal, clean `--json` for scripts and agents.
+
+<table>
+  <tr>
+    <td valign="top"><img src="assets/readme/doctor.png" width="330" alt="real tb doctor output"></td>
+    <td valign="top"><img src="assets/readme/learn.png" width="330" alt="real tb learn list output"></td>
+  </tr>
+</table>
+
+<details>
+<summary><b>common tb commands &amp; docs</b></summary>
+
+| command | what it does |
+| --- | --- |
+| `tb setup` | configure agents, preferences, storage and workflow defaults (`--defaults` skips prompts) |
+| `tb doctor` | check installed agents, rules, skills and storage |
+| `tb learn list` | show active preferences for the current directory |
+| `tb learn record` | record a correction or explicit preference (`--task`, `--explicit`, `--project`, `--global`) |
+| `tb config show` | view current settings |
+| `tb verify` | run project checks (`--plan` previews them) |
+| `tb share <file>` | upload a deliverable and return a verified link |
+
+[commands and workflows](docs/ROUTING.md) · [evaluation method](docs/EVALS.md) · [telemetry](docs/TELEMETRY.md)
+
+</details>
+
+## // workflow defaults
+
+{{defaults-intro}}
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/readme/defaults-dark.svg">
+  <source media="(prefers-color-scheme: light)" srcset="assets/readme/defaults-light.svg">
+  <img alt="{{defaults-alt}}" src="assets/readme/defaults-light.svg">
+</picture>
+
+<details>
+<summary><b>all 10 defaults &amp; enforcers</b></summary>
+
+{{defaults-table}}
+
+</details>
 
 ## // what's inside
 
@@ -38,68 +199,27 @@
 
 </details>
 
-## // tb
+<details>
+<summary><b>autosync, license &amp; credits</b></summary>
 
-Run `tb verify --plan` to see what a project checks. Run `tb verify` in a trusted
-checkout. Use `tb share <file>` for a verified link and `tb learn history` to
-inspect corrections. Two independent tasks activate a preference. Undo a record
-with `tb learn undo <id>`. Learned preferences stay on your machine unless
-you point tinderbox at your own Postgres. `tb decision` records what a preference
-or skill changed.
-
-[Commands and workflows](docs/ROUTING.md) · [Evaluation method](docs/EVALS.md) · [Telemetry](docs/TELEMETRY.md)
-
-## // autosync
-
-{{autosync-intro}}
+**autosync:** {{autosync-intro}}
 
 1. **watch:** skill folders in `~/.agents`, `~/.claude` and `~/.codex`, the global rules and the tinderbox plugin
 2. **wait:** skip the run until nothing has changed for 2 minutes
 3. **sync:** copy any folder with a `SKILL.md`, minus `sync.ignore` and third-party skills you haven't changed
 4. **gate:** `bin/tb verify` runs offline behavior tests and repository checks before a push
-5. **ship:** commit and push to `main` every 10 minutes, re-rendering this README when skills change
+5. **ship:** commit and push to `main` every 10 minutes, re-rendering this readme when skills change
 
-Setup and controls: [docs/AUTOSYNC.md](docs/AUTOSYNC.md).
+setup and controls: [docs/AUTOSYNC.md](docs/AUTOSYNC.md).
 
-## // install
+**license:** [mpl-2.0](LICENSE). my avatar, wordmark, backgrounds and site snapshots in `skills/fl1nt-design` are not covered and stay all rights reserved; the fonts keep their own licenses. details in [NOTICE](NOTICE).
 
-{{install-intro}}
+**credits:** pinned, not vendored: [tstack](https://github.com/t3dotgg/tstack) by theo browne (mit), [vercel agent skills](https://github.com/vercel-labs/agent-skills), remotion's skills and playwright cli. fonts: terminus (ttf), space mono and handjet, sil ofl 1.1.
 
-One skill:
+</details>
 
-```sh
-git clone https://github.com/FlintSH/tinderbox.git && cd tinderbox
-cp -R skills/visual-polish-loop ~/.agents/skills/
-ln -s ~/.agents/skills/visual-polish-loop ~/.claude/skills/visual-polish-loop
-```
+---
 
-Everything:
+[commands](docs/ROUTING.md) · [evals](docs/EVALS.md) · [telemetry](docs/TELEMETRY.md) · [autosync](docs/AUTOSYNC.md) · [mpl-2.0](LICENSE)
 
-```sh
-# see what it would do
-scripts/install.sh --all --dry-run
-# skills, pinned upstream, tinderbox plugin, tb (Claude Code + Codex)
-scripts/install.sh --all
-# optional: tinderbox defaults as a block in ~/.claude/CLAUDE.md and
-# ~/.codex/AGENTS.md (your own rules there are kept)
-scripts/install.sh --router
-# optional: the same setup for Antigravity (agy) in ~/.gemini/config
-scripts/install.sh --antigravity --opencode
-```
-
-{{install-notes}}
-
-## // license
-
-[MPL-2.0](LICENSE). My avatar, wordmark, backgrounds and site snapshots in
-`skills/fl1nt-design` are not covered and stay all rights reserved; the fonts
-keep their own licenses. Details in [NOTICE](NOTICE).
-
-## // credits
-
-Pinned, not vendored: [tstack](https://github.com/t3dotgg/tstack) by Theo Browne
-(MIT), [Vercel agent skills](https://github.com/vercel-labs/agent-skills),
-Remotion's skills and
-Playwright CLI. Fonts: Terminus (TTF), Space Mono and Handjet, SIL OFL 1.1.
-
-<sub>This README is generated. Copy lives in [`readme/copy.md`](readme/copy.md); run `npm install && npm run render` in `readme/`.</sub>
+<sub>generated from [`readme/copy.md`](readme/copy.md) and [`readme/README.template.md`](readme/README.template.md).</sub>

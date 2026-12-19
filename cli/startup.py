@@ -2,7 +2,7 @@
 from pathlib import Path
 import re
 
-ROOT = Path(__file__).resolve().parents[1]
+from common import ROOT
 BEGIN = "<!-- tinderbox-mode:"
 END = "<!-- /tinderbox-mode -->"
 
@@ -33,7 +33,11 @@ def render(name):
 def extract(text):
     if BEGIN not in text and END not in text:
         return "", text
-    match = re.search(re.escape(BEGIN) + r"([a-z0-9-]+) -->\n.*?" + re.escape(END) + r"\n?", text, re.S)
+    match = re.search(
+        re.escape(BEGIN) + r"([a-z0-9-]+) -->\r?\n.*?" + re.escape(END) + r"(?:\r?\n)?",
+        text,
+        re.S,
+    )
     if not match or text.count(BEGIN) != 1 or text.count(END) != 1:
         raise ValueError("Damaged tinderbox mode block")
     return match[1], text[:match.start()] + text[match.end():]

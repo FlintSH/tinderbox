@@ -1,12 +1,16 @@
 import json
+import os
 import shutil
 import statistics
-import startup
 import subprocess
 import sys
 import time
 from pathlib import Path
 
+import config
+import router_gen
+import startup
+import store
 from common import CONFIG, ROOT, STATE, digest, git, identity, project, save
 
 
@@ -223,68 +227,169 @@ def review(args):
     )
 
 
+def _check_storage():
+    url = store.target()
+    backend = "postgres" if url else "sqlite"
+    target = (
+        store.redact(url)
+        if url
+        else str(store.SQLITE).replace(str(Path.home()), "~")
+    )
+    reachable = False
+    error = None
+    try:
+        if url:
+            db = store.open_postgres(url, force=True)
+            try:
+                db.one("SELECT 1 AS ok")
+                reachable = True
+            finally:
+                db.close()
+        elif store.SQLITE.is_file():
+            db = store.open_sqlite()
+            try:
+                db.one("SELECT 1 AS ok")
+                reachable = True
+            finally:
+                db.close()
+        else:
+            ancestor = store.SQLITE.parent
+            while not ancestor.exists() and ancestor.parent != ancestor:
+                ancestor = ancestor.parent
+            reachable = ancestor.is_dir() and os.access(ancestor, os.W_OK | os.X_OK)
+    except Exception as exc:
+        reachable = False
+        error = str(exc)
+    info = dict(backend=backend, target=target, reachable=reachable)
+    if error:
+        info["error"] = error
+    return info
+
+
 def doctor(args):
     from sharing import Client, bridge
 
     home = Path.home()
+    cfg = config.load()
+    is_configured = bool(cfg.get("configured"))
+    active_harnesses = (
+        set(cfg.get("harnesses") or [])
+        if is_configured
+        else {spec["id"] for spec in config.HARNESSES}
+    )
+    expected_router = router_gen.render_core(cfg)
+    expected_mode = cfg.get("mode") if is_configured else None
+    workflows_digest = digest(ROOT / "plugins/tinderbox/skills/delivery/workflows.md")
+    packs = cfg.get("packs") or {}
+    want_skills = bool(packs.get("core_skills", True)) if is_configured else True
+    want_workflow = bool(packs.get("workflow_plugin", True)) if is_configured else True
+
     agents = {}
-    for name, exe, base, rules in [
-        ("claude", "claude", ".claude", "CLAUDE.md"),
-        ("codex", "codex", ".codex", "AGENTS.md"),
-        ("opencode", "opencode", ".config/opencode", "AGENTS.md"),
-        ("antigravity", "agy", ".gemini/config", "AGENTS.md"),
-    ]:
-        d = home / base
-        skills = home / ".agents/skills" if name == "codex" else d / "skills"
-        missing = [
-            s
-            for s in ["learn", "share-file", "flint-mode"]
-            if not (skills / s / "SKILL.md").is_file()
-        ]
+    for spec in config.HARNESSES:
+        name = spec["id"]
+        exe = spec["exe"]
+        d = home / spec["config_dir"]
+        skills = home / spec["skills_dir"]
         override = d / "AGENTS.override.md"
-        effective = override if name == "codex" and override.is_file() and override.stat().st_size else d / rules
-        text = effective.read_text() if effective.is_file() else ""
-        installed = (ROOT / "router/core.md").read_text() in text
+        effective = (
+            override
+            if name == "codex" and override.is_file() and override.stat().st_size
+            else d / spec["rules_file"]
+        )
+        text = effective.read_text(encoding="utf-8") if effective.is_file() else ""
+        installed = expected_router in text
         try:
             mode, _ = startup.extract(text)
             current = startup.render(mode) in text
         except ValueError:
             mode, current = None, False
-        if name in ("claude", "codex"):
-            candidates = list(
+        if is_configured and expected_mode:
+            mode_ok = current and mode == expected_mode
+        else:
+            mode_ok = current
+
+        if want_skills:
+            required_mode = cfg.get("mode") if is_configured else mode
+            required_skills = ["learn", "share-file"] + (
+                [required_mode] if required_mode else []
+            )
+        else:
+            required_skills = []
+        missing = [
+            s for s in required_skills if not (skills / s / "SKILL.md").is_file()
+        ]
+
+        candidates = [skills / "delivery/workflows.md"]
+        if spec.get("plugin"):
+            candidates.extend(
                 (d / "plugins/cache/tinderbox/tinderbox").glob(
                     "*/skills/delivery/workflows.md"
                 )
             )
-        else:
-            candidates = [skills / "delivery/workflows.md"]
-        native = any(
-            p.exists()
-            and digest(p)
-            == digest(ROOT / "plugins/tinderbox/skills/delivery/workflows.md")
-            for p in candidates
-        )
+        native = any(p.exists() and digest(p) == workflows_digest for p in candidates)
         agents[name] = dict(
+            configured=(name in active_harnesses) if is_configured else True,
             cli=bool(shutil.which(exe)),
             router=installed,
             mode=mode,
-            mode_current=current,
+            mode_current=mode_ok,
             missing=missing,
             native=native,
+            want_workflow=want_workflow,
         )
+
     connected = None
     if args.online:
         with Client() as c:
             connected = {"create_upload_url", "get_file"} <= {
                 r["name"] for r in c.send("tools/list", {})["tools"]
             }
+
+    storage = _check_storage()
+    storage_ok = storage.get("reachable") is not False
+
+    if is_configured:
+        checked = [agents[h] for h in active_harnesses if h in agents]
+        if not checked:
+            ok = connected is not False and storage_ok
+        else:
+            ok = (
+                len({r["mode"] for r in checked}) == 1
+                and (
+                    not expected_mode
+                    or all(r["mode"] == expected_mode for r in checked)
+                )
+                and all(
+                    r["mode_current"]
+                    and r["router"]
+                    and (r["native"] or not want_workflow)
+                    and not r["missing"]
+                    for r in checked
+                )
+                and connected is not False
+                and storage_ok
+            )
+    else:
+        ok = (
+            len({r["mode"] for r in agents.values()}) == 1
+            and all(
+                r["mode_current"]
+                and r["cli"]
+                and r["router"]
+                and r["native"]
+                and not r["missing"]
+                for r in agents.values()
+            )
+            and connected is not False
+            and storage_ok
+        )
+
     return dict(
+        configured=is_configured,
+        want_workflow=want_workflow,
         agents=agents,
+        storage=storage,
         bridge=bridge().is_file(),
         sharing=connected,
-        ok=len({r["mode"] for r in agents.values()}) == 1 and all(
-            r["mode_current"] and r["cli"] and r["router"] and r["native"] and not r["missing"]
-            for r in agents.values()
-        )
-        and connected is not False,
+        ok=ok,
     )

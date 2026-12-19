@@ -6,19 +6,19 @@ to a private spool file and is replayed, in order, by the next command that
 reaches the database.
 """
 
-import fcntl
 import hashlib
 import json
 import os
 import sqlite3
 import sys
+import tempfile
 import time
 from contextlib import contextmanager
 from datetime import datetime, timezone
 from pathlib import Path
 from urllib.parse import urlsplit, urlunsplit
 
-from common import CONFIG, STATE
+from common import CONFIG, SHARE, STATE, file_lock, is_windows
 
 SQLITE = STATE / "lessons.db"
 LEGACY_EVENTS = STATE / "thread-activity" / "events.db"
@@ -29,7 +29,7 @@ SPOOL_LOCK = STATE / "spool.lock"
 REJECTED = STATE / "spool-rejected.jsonl"
 SNAPSHOT = STATE / "lessons-snapshot.json"
 DOWN = STATE / "database-down"
-VENV = Path.home() / ".local/share/tinderbox/venv"
+VENV = SHARE / "venv"
 VENV_HINT = "~/.local/share/tinderbox/venv"
 SCHEMA = 2
 BACKOFF = 60
@@ -98,16 +98,29 @@ def now():
 
 
 def private_dir(path):
-    path.mkdir(mode=0o700, parents=True, exist_ok=True)
+    path = Path(path)
+    if is_windows():
+        path.mkdir(parents=True, exist_ok=True)
+    else:
+        path.mkdir(mode=0o700, parents=True, exist_ok=True)
 
 
 def write_private(path, text):
+    path = Path(path)
     private_dir(path.parent)
-    tmp = path.with_name(path.name + ".tmp")
-    fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
-    with os.fdopen(fd, "w") as out:
-        out.write(text)
-    os.replace(tmp, path)
+    fd, tmp = tempfile.mkstemp(dir=path.parent, prefix=path.name + ".", suffix=".tmp")
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8") as out:
+            if not is_windows():
+                os.fchmod(out.fileno(), 0o600)
+            out.write(text)
+        os.replace(tmp, path)
+    except BaseException:
+        try:
+            os.unlink(tmp)
+        except OSError:
+            pass
+        raise
 
 
 # Configuration
@@ -137,6 +150,67 @@ def backend():
     return "postgres" if target() else "sqlite"
 
 
+_LIBPQ_SECRET_KEYS = frozenset({"password", "sslpassword"})
+
+
+def _redact_libpq(conninfo):
+    """Strip password and sslpassword entries following libpq conninfo quoting rules."""
+    kept = []
+    i = 0
+    n = len(conninfo)
+    while i < n:
+        while i < n and conninfo[i].isspace():
+            i += 1
+        if i >= n:
+            break
+        start = i
+        eq = conninfo.find("=", i)
+        if eq == -1:
+            kept.append(conninfo[i:].strip())
+            break
+        key = conninfo[i:eq].strip()
+        if any(ch.isspace() for ch in key):
+            end = i
+            while end < n and not conninfo[end].isspace():
+                end += 1
+            kept.append(conninfo[i:end])
+            i = end
+            continue
+        i = eq + 1
+        while i < n and conninfo[i].isspace():
+            i += 1
+        is_secret = key.lower() in _LIBPQ_SECRET_KEYS
+        closed = True
+        if i < n and (conninfo[i] == "'" or (is_secret and conninfo[i] == '"')):
+            quote = conninfo[i]
+            closed = False
+            i += 1
+            while i < n:
+                if conninfo[i] == "\\" and i + 1 < n:
+                    i += 2
+                elif conninfo[i] == quote:
+                    i += 1
+                    closed = True
+                    break
+                else:
+                    i += 1
+            if quote == '"':
+                while i < n and not conninfo[i].isspace():
+                    if conninfo[i] == "\\" and i + 1 < n:
+                        i += 2
+                    else:
+                        i += 1
+        else:
+            while i < n and not conninfo[i].isspace():
+                if conninfo[i] == "\\" and i + 1 < n:
+                    i += 2
+                else:
+                    i += 1
+        if not is_secret and closed:
+            kept.append(conninfo[start:i].strip())
+    return " ".join(kept)
+
+
 def redact(url):
     """Show where a connection string points without its password or options."""
     if not url:
@@ -149,9 +223,7 @@ def redact(url):
         if parts.username:
             host = f"{parts.username}@{host}"
         return urlunsplit((parts.scheme, host, parts.path, "", ""))
-    return " ".join(
-        word for word in url.split() if not word.lower().startswith("password")
-    )
+    return _redact_libpq(url)
 
 
 def valid_url(url):
@@ -165,7 +237,11 @@ def psycopg():
     try:
         import psycopg as pg
     except ImportError:
-        for site in sorted(VENV.glob("lib/python3*/site-packages")):
+        candidates = list(sorted(VENV.glob("lib/python3*/site-packages")))
+        win_site = VENV / "Lib/site-packages"
+        if win_site.is_dir():
+            candidates.append(win_site)
+        for site in candidates:
             if str(site) not in sys.path:
                 sys.path.append(str(site))
         try:
@@ -484,8 +560,8 @@ def spool_lock():
     private_dir(STATE)
     fd = os.open(SPOOL_LOCK, os.O_RDWR | os.O_CREAT, 0o600)
     try:
-        fcntl.flock(fd, fcntl.LOCK_EX)
-        yield
+        with file_lock(fd):
+            yield
     finally:
         os.close(fd)
 

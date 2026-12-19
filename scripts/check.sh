@@ -16,6 +16,7 @@ for j in $(git ls-files --cached --others --exclude-standard '*.json'); do
   python3 -m json.tool "$j" >/dev/null 2>&1 || err "$j: invalid JSON"
 done
 
+sh -n install.sh || err "install.sh: syntax"
 for s in scripts/*.sh; do bash -n "$s" || err "$s: syntax"; done
 
 # Plugin versions must agree across both harness manifests and the marketplace.
@@ -49,7 +50,7 @@ while read -r n; do [ -n "$n" ] && [ -d "skills/$n" ] && modified+=(":!skills/$n
 import json
 for s in json.load(open("upstream/sources.json"))["skills"]:
     for k in s["skills"]: print(k if isinstance(k, str) else k["name"])')
-if git ls-files --cached --others --exclude-standard -z -- plugins skills scripts router/core.md bin cli evals lessons profiles \
+if git ls-files --cached --others --exclude-standard -z -- install.sh install.ps1 pyproject.toml plugins skills scripts router/core.md bin cli evals lessons profiles \
   docs upstream/patches upstream/overlays \
   ':!skills/fl1nt-design' ':!skills/flint-mode' ':!skills/visual-polish-loop/references/worked-example.md' \
   ':!skills/visual-polish-loop/references/directions.md' ${modified[@]+"${modified[@]}"} \
