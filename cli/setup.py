@@ -101,6 +101,11 @@ def register(parser: argparse.ArgumentParser) -> None:
         default=None,
         help="disable optional t3 thread activity tracking",
     )
+    parser.add_argument(
+        "--updates",
+        choices=list(config.UPDATE_MODES.keys()),
+        help="how to handle new releases (notify, auto, or off)",
+    )
 
 
 def register_config(parser: argparse.ArgumentParser) -> None:
@@ -227,6 +232,7 @@ def _default_args() -> argparse.Namespace:
         no_plugin=False,
         no_upstream=False,
         t3=None,
+        updates=None,
         json=False,
         pretty=False,
     )
@@ -315,6 +321,8 @@ def wizard(
             cfg["t3_activity"] = bool(opts.t3)
         elif not existing.get("configured"):
             cfg["t3_activity"] = marker.is_file()
+        if getattr(opts, "updates", None):
+            cfg["updates"]["mode"] = opts.updates
         return apply_setup(
             cfg,
             dry_run=dry_run,
@@ -630,7 +638,24 @@ def wizard(
             out_stream=out,
         )
 
-    # 6. Summary box & confirm
+    # 6. Updates
+    if getattr(opts, "updates", None):
+        cfg["updates"]["mode"] = opts.updates
+    else:
+        say()
+        update_opts = [
+            (key, spec["label"], spec["detail"])
+            for key, spec in config.UPDATE_MODES.items()
+        ]
+        cfg["updates"]["mode"] = theme.ask_choice(
+            "how do you want updates handled?",
+            update_opts,
+            default=cfg.get("updates", {}).get("mode", "notify"),
+            in_stream=in_stream,
+            out_stream=out,
+        )
+
+    # 7. Summary box & confirm
     say()
     summary: list[str] = [
         theme.kv(
@@ -685,6 +710,14 @@ def wizard(
                 stream=out,
             )
         )
+    summary.append(
+        theme.kv(
+            "updates",
+            cfg.get("updates", {}).get("mode", "notify"),
+            tone="text_dim",
+            stream=out,
+        )
+    )
     summary.append(
         theme.kv(
             "t3 activity",

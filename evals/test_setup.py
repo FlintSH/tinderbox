@@ -256,6 +256,7 @@ class SetupTests(unittest.TestCase):
                 "",   # packs: keep all
                 "",   # mode: none
                 "",   # t3: default off
+                "",   # updates: default notify
                 "n",  # decline final confirmation
             ]
         ) + "\n"
@@ -287,6 +288,7 @@ class SetupTests(unittest.TestCase):
                 "",   # finish packs
                 "1",  # mode: none
                 "n",  # t3: off
+                "2",  # updates: auto
                 "y",  # confirm install
             ]
         ) + "\n"
@@ -311,6 +313,7 @@ class SetupTests(unittest.TestCase):
         self.assertFalse(saved["defaults"]["swarm"])
         self.assertTrue(saved["defaults"]["deliver"])
         self.assertFalse(saved["packs"]["upstream_skills"])
+        self.assertEqual(saved["updates"]["mode"], "auto")
         claude_text = (self.home / ".claude/CLAUDE.md").read_text(encoding="utf-8")
         self.assertNotIn("Use `swarm`", claude_text)
         self.assertIn("Deliver the whole ask", claude_text)
@@ -545,6 +548,7 @@ class SetupTests(unittest.TestCase):
                 "y",     # save postgres url now?
                 "postgres://tester:supersecret@pg.example/tb",
                 "",      # t3: off
+                "",      # updates: default notify
                 "n",     # cancel at confirmation
             ]
         ) + "\n"
@@ -846,9 +850,9 @@ class SetupTests(unittest.TestCase):
         url_file.write_text("postgres://u:p@db.example/tb\n", encoding="utf-8")
 
         # Interactive rerun hitting Enter on every prompt must keep Postgres active!
-        # Prompts: harnesses ("none" + Enter), activation, scope, storage, t3, final confirm ("y")
+        # Prompts: harnesses ("none" + Enter), activation, scope, storage, t3, updates, final confirm ("y")
         out = io.StringIO()
-        inp = io.StringIO("none\n\n\n\n\n\ny\n")
+        inp = io.StringIO("none\n\n\n\n\n\n\ny\n")
         res = setup.wizard(args=setup._default_args(), in_stream=inp, out_stream=out, home=self.home)
         self.assertTrue(res["ok"], res)
         self.assertFalse(res.get("cancelled"), out.getvalue())
@@ -971,6 +975,14 @@ class SetupTests(unittest.TestCase):
         self.assertTrue(res3["ok"])
         serialized = json.dumps(res3)
         self.assertNotIn("REDACTION_TEST", serialized)
+
+    def test_setup_updates_flag_saved_to_config(self):
+        self.cli("setup", "--defaults", "--no-upstream", "--harnesses", "none", "--updates", "off")
+        cfg = self.cli("config", "show")
+        self.assertEqual(cfg["updates"]["mode"], "off")
+        self.cli("setup", "--defaults", "--no-upstream", "--harnesses", "none", "--updates", "auto")
+        cfg2 = self.cli("config", "show")
+        self.assertEqual(cfg2["updates"]["mode"], "auto")
 
 
 if __name__ == "__main__":

@@ -499,7 +499,12 @@ class InstallersTest(unittest.TestCase):
             self.assertEqual(data["build-system"]["build-backend"], "setuptools.build_meta")
             proj = data["project"]
             self.assertEqual(proj["name"], "tinderbox-cli")
-            self.assertEqual(proj["version"], "0.2.0")
+            self.assertIn("version", proj.get("dynamic", []))
+            self.assertEqual(
+                data["tool"]["setuptools"]["dynamic"]["version"]["file"],
+                ["VERSION"],
+            )
+            self.assertEqual((ROOT / "VERSION").read_text(encoding="utf-8").strip(), "0.2.0")
             self.assertEqual(proj["requires-python"], ">=3.10")
             self.assertEqual(proj["dependencies"], [])
             self.assertIn("postgres", proj["optional-dependencies"])
@@ -530,7 +535,7 @@ class InstallersTest(unittest.TestCase):
                 ".agents",
             ):
                 shutil.copytree(ROOT / name, src / name)
-            for fname in ("pyproject.toml", "README.md", "LICENSE"):
+            for fname in ("pyproject.toml", "README.md", "LICENSE", "VERSION"):
                 shutil.copy2(ROOT / fname, src / fname)
 
             venv = td_path / "venv"

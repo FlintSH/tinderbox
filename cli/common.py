@@ -8,9 +8,6 @@ from contextlib import contextmanager
 from pathlib import Path
 
 
-VERSION = "0.2.0"
-
-
 def is_windows():
     return os.name == "nt" or sys.platform == "win32"
 
@@ -35,6 +32,20 @@ def _resolve_root():
 
 
 ROOT = _resolve_root()
+
+
+def read_version(root=None) -> str:
+    base = Path(root) if root is not None else ROOT
+    try:
+        text = (base / "VERSION").read_text(encoding="utf-8").strip()
+        if text:
+            return text
+    except OSError:
+        pass
+    return "0.2.0"
+
+
+VERSION = read_version()
 STATE = Path.home() / ".local/state/tinderbox"
 CONFIG = Path.home() / ".config/tinderbox"
 SHARE = Path.home() / ".local/share/tinderbox"

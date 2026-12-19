@@ -50,7 +50,7 @@ irm https://raw.githubusercontent.com/FlintSH/tinderbox/main/install.ps1 | iex
 
 {{install-notes}}
 
-if `tb` is not on `PATH` yet in the same shell after installing, invoke `~/.local/bin/tb` (linux/macos) or `& "$env:LOCALAPPDATA\tinderbox\bin\tb.cmd"` (windows). pass choices non-interactively with `tb setup --defaults` plus `--harnesses`, `--preferences`, `--scope`, `--storage`, `--skip-defaults`, `--mode`, `--no-skills`, `--no-plugin`, `--no-upstream`, `--t3`/`--no-t3`.
+if `tb` is not on `PATH` yet in the same shell after installing, invoke `~/.local/bin/tb` (linux/macos) or `& "$env:LOCALAPPDATA\tinderbox\bin\tb.cmd"` (windows). pass choices non-interactively with `tb setup --defaults` plus `--harnesses`, `--preferences`, `--scope`, `--storage`, `--skip-defaults`, `--mode`, `--no-skills`, `--no-plugin`, `--no-upstream`, `--t3`/`--no-t3`, `--updates`.
 
 uv:
 
@@ -157,7 +157,8 @@ interactive in your terminal, clean `--json` for scripts and agents.
 
 | command | what it does |
 | --- | --- |
-| `tb setup` | configure agents, preferences, storage and workflow defaults (`--defaults` skips prompts) |
+| `tb setup` | configure agents, preferences, storage, updates and workflow defaults (`--defaults` skips prompts) |
+| `tb update` | check for or install a new tinderbox release (`--check`, `--dry-run`, `--force`) |
 | `tb doctor` | check installed agents, rules, skills and storage |
 | `tb learn list` | show active preferences for the current directory |
 | `tb learn record` | record a correction or explicit preference (`--task`, `--explicit`, `--project`, `--global`) |
