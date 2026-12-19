@@ -38,6 +38,8 @@ Current task instructions and repository guidance override these defaults.
   notes and release automation before preparing a release.
 - Size parallel work to the machine, and save a concise handoff before a
   context reset or long wait.
+- Use `swarm` when the user asks to swarm a task or to parallelize as much as
+  possible. Ordinary requests for parallel work keep normal delegation.
 - Use `share-file` whenever you offer the user a file. Give them a verified
   share link unless the item is extremely small or trivial.
 - Give concise updates and a final report with URLs, artifacts, actual test
