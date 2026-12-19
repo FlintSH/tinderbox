@@ -641,6 +641,20 @@ class HelpFormatterTests(unittest.TestCase):
             self.assertIn("usage:", uncolored)
             self.assertIn("// options", uncolored)
 
+        # Python 3.14+ argparse may emit its own ANSI codes before FlintHelpFormatter runs
+        py314_raw = "\033[1;34musage:\033[0m tb [-h]\n\n\033[1;34moptions:\033[0m\n  \033[36m-h, --help\033[0m  show help\n"
+        fmt = theme.FlintHelpFormatter("tb")
+        with (
+            mock.patch.dict(os.environ, clean_env(COLORTERM="truecolor"), clear=True),
+            mock.patch.object(sys, "stdout", tty),
+            mock.patch.object(argparse.RawDescriptionHelpFormatter, "format_help", return_value=py314_raw),
+        ):
+            rethemed = fmt.format_help()
+            plain314 = theme.strip_ansi(rethemed)
+            self.assertIn("// usage", plain314)
+            self.assertIn("// options", plain314)
+            self.assertIn("38;2;134;124;255", rethemed)
+
 
 class StoreRedactTests(unittest.TestCase):
     def test_redact_uri_and_libpq_passwords(self):

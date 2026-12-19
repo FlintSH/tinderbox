@@ -1696,7 +1696,8 @@ class FlintHelpFormatter(argparse.RawDescriptionHelpFormatter):
         super().start_section(heading)
 
     def format_help(self) -> str:
-        raw = super().format_help()
+        # Strip any built-in argparse ANSI codes (Python 3.14+) before applying fl1nt theme.
+        raw = strip_ansi(super().format_help())
         colored = color_mode(sys.stdout) != "none"
         out: list[str] = []
         for line in raw.splitlines():
