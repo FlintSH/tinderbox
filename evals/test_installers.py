@@ -52,6 +52,9 @@ def _clean_env(home: Path, extra=None) -> dict:
         "TINDERBOX_BIN_DIR",
         "TINDERBOX_NO_SETUP",
         "TINDERBOX_DATABASE_URL",
+        "TINDERBOX_NO_MODIFY_PATH",
+        "XDG_CONFIG_HOME",
+        "ZDOTDIR",
         "T3CODE_THREAD_ID",
         "OPENCODE_SESSION_ID",
     ):
@@ -200,6 +203,7 @@ class InstallersTest(unittest.TestCase):
                 "--bin-dir",
                 str(custom_bin),
                 "--no-setup",
+                "--no-modify-path",
             ],
             capture_output=True,
             text=True,
@@ -208,7 +212,7 @@ class InstallersTest(unittest.TestCase):
         self.assertEqual(res.returncode, 0, res.stdout + res.stderr)
         self.assertTrue((custom_dir / ".git").is_dir())
         self.assertTrue((custom_bin / "tb").is_symlink())
-        self.assertIn("~/.zshrc", res.stdout)
+        self.assertIn("~/.zshenv", res.stdout)
 
         backups = list(home.glob("my-tb.bak.*"))
         self.assertEqual(len(backups), 1, f"expected backup dir, got {backups}")

@@ -52,7 +52,7 @@ irm https://raw.githubusercontent.com/FlintSH/tinderbox/main/install.ps1 | iex
 
 `tb setup` detects your agents, walks through preferences, storage and workflow defaults (hit enter to keep any default, or pass `--defaults`), and backs up anything it replaces to `~/.local/share/tinderbox/backup/<timestamp>/`.
 
-if `tb` is not on `PATH` yet in the same shell after installing, invoke `~/.local/bin/tb` (linux/macos) or `& "$env:LOCALAPPDATA\tinderbox\bin\tb.cmd"` (windows). pass choices non-interactively with `tb setup --defaults` plus `--harnesses`, `--preferences`, `--scope`, `--storage`, `--skip-defaults`, `--mode`, `--no-skills`, `--no-plugin`, `--no-upstream`, `--t3`/`--no-t3`, `--updates`.
+the unix installer adds `~/.local/bin` to `PATH` for sh, bash, zsh and fish (pass `--no-modify-path` to skip it), so open a new terminal afterwards. if `tb` is not on `PATH` yet in the same shell after installing, invoke `~/.local/bin/tb` (linux/macos) or `& "$env:LOCALAPPDATA\tinderbox\bin\tb.cmd"` (windows). pass choices non-interactively with `tb setup --defaults` plus `--harnesses`, `--preferences`, `--scope`, `--storage`, `--skip-defaults`, `--mode`, `--no-skills`, `--no-plugin`, `--no-upstream`, `--t3`/`--no-t3`, `--updates`.
 
 uv:
 

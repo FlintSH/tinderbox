@@ -18,6 +18,7 @@ from typing import Any
 import common
 import config
 import router_gen
+import shellpath
 import startup
 import store
 import theme
@@ -1129,7 +1130,19 @@ def _ensure_tb_shim(
         path_entries = os.environ.get("PATH", "").split(os.pathsep)
         on_path = str(bin_dir) in path_entries
         hint_dir = str(bin_dir) if env_bin else "~/.local/bin"
-        detail = str(shim) if on_path else f"{shim} (add {hint_dir} to PATH)"
+        # Wire every installed shell, even when this one already has the
+        # directory: fish skips ~/.profile, where distros usually add it.
+        results = shellpath.ensure(bin_dir, home=base_home, dry_run=dry_run)
+        for r in results:
+            if r["state"].startswith("failed"):
+                warnings.append(f"could not add {hint_dir} to PATH in {r['file']} ({r['state']})")
+        shells = shellpath.summary(results)
+        if on_path:
+            detail = str(shim)
+        elif shells:
+            detail = f"{shim} (on PATH for {shells} in new terminals)"
+        else:
+            detail = f"{shim} (add {hint_dir} to PATH)"
         return {"state": "ok", "label": "tb cli", "detail": detail}, warnings
     if shutil.which("tb"):
         return {"state": "ok", "label": "tb cli", "detail": "on PATH"}, warnings

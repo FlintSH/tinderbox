@@ -59,6 +59,9 @@ class SetupTests(unittest.TestCase):
             "TINDERBOX_DATABASE_URL",
             "TINDERBOX_BIN_DIR",
             "TERM",
+            "TINDERBOX_NO_MODIFY_PATH",
+            "XDG_CONFIG_HOME",
+            "ZDOTDIR",
         ):
             self.env.pop(key, None)
 

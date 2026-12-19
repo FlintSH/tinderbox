@@ -2,7 +2,7 @@
 # tinderbox installer for linux and macos
 # usage:
 #   curl -fsSL https://raw.githubusercontent.com/FlintSH/tinderbox/main/install.sh | sh
-#   sh install.sh [--no-setup] [--defaults] [--dir PATH] [--bin-dir PATH]
+#   sh install.sh [--no-setup] [--defaults] [--no-modify-path] [--dir PATH] [--bin-dir PATH]
 set -eu
 
 REPO="${TINDERBOX_REPO:-https://github.com/FlintSH/tinderbox.git}"
@@ -10,6 +10,11 @@ REF="${TINDERBOX_REF:-main}"
 INSTALL_DIR="${TINDERBOX_INSTALL_DIR:-$HOME/.local/share/tinderbox/repo}"
 BIN_DIR="${TINDERBOX_BIN_DIR:-$HOME/.local/bin}"
 NO_SETUP="${TINDERBOX_NO_SETUP:-0}"
+MODIFY_PATH=1
+case "${TINDERBOX_NO_MODIFY_PATH:-}" in
+  ""|0) ;;
+  *) MODIFY_PATH=0 ;;
+esac
 DEFAULTS=0
 
 usage() {
@@ -21,6 +26,7 @@ installs tinderbox and links the tb command.
 options:
   --no-setup       install without launching tb setup
   --defaults       run tb setup --defaults non-interactively
+  --no-modify-path leave shell config files alone
   --dir PATH       clone directory (default: ~/.local/share/tinderbox/repo)
   --bin-dir PATH   symlink directory for tb (default: ~/.local/bin)
   -h, --help       show this help
@@ -31,6 +37,7 @@ environment overrides:
   TINDERBOX_INSTALL_DIR   clone directory
   TINDERBOX_BIN_DIR       bin directory
   TINDERBOX_NO_SETUP      set to 1 to skip tb setup
+  TINDERBOX_NO_MODIFY_PATH  set to 1 to leave shell config files alone
 EOF
 }
 
@@ -41,6 +48,9 @@ while [ $# -gt 0 ]; do
       ;;
     --defaults)
       DEFAULTS=1
+      ;;
+    --no-modify-path)
+      MODIFY_PATH=0
       ;;
     --dir)
       shift
@@ -322,8 +332,29 @@ case ":${PATH:-}:" in
   *":$BIN_DIR:"*) ON_PATH=1 ;;
 esac
 
-if [ "$ON_PATH" = 0 ]; then
-  say_section "path"
+# Wire every installed shell (sh, bash, zsh, fish), even when this one already
+# has the directory: distros usually add ~/.local/bin in ~/.profile, which fish
+# never reads, so a bash PATH says nothing about fish.
+say_section "path"
+WIRED=""
+if [ "$MODIFY_PATH" = 1 ]; then
+  WIRED="$(python3 "$INSTALL_DIR/cli/shellpath.py" "$BIN_DIR" 2>/dev/null || true)"
+fi
+if [ -n "$WIRED" ]; then
+  TAB="$(printf '\t')"
+  printf '%s\n' "$WIRED" | while IFS="$TAB" read -r state shell file; do
+    case "$state" in
+      added|updated) say_ok "$shell: added $BIN_DIR to PATH in $file" ;;
+      kept) say_ok "$shell: $file already sets PATH" ;;
+      *) say_warn "$shell: could not update $file ($state)" ;;
+    esac
+  done
+  if [ "$ON_PATH" = 0 ]; then
+    say_hint "open a new terminal to pick it up, or run $LINK_TB directly"
+  fi
+elif [ "$ON_PATH" = 1 ]; then
+  say_ok "$BIN_DIR is on PATH"
+else
   say_warn "$BIN_DIR is not on your PATH yet"
   DEFAULT_BIN_ABS="$(python3 -c 'import os; print(os.path.abspath(os.path.expanduser("~/.local/bin")))')"
   if [ "$BIN_DIR" = "$DEFAULT_BIN_ABS" ]; then
@@ -333,10 +364,13 @@ if [ "$ON_PATH" = 0 ]; then
   fi
   case "${SHELL:-}" in
     */zsh)
-      say_hint "add it with: echo 'export PATH=\"$DISPLAY_BIN:\$PATH\"' >> ~/.zshrc && source ~/.zshrc"
+      say_hint "add it with: echo 'export PATH=\"$DISPLAY_BIN:\$PATH\"' >> ~/.zshenv"
       ;;
     */fish)
       say_hint "add it with: fish_add_path $BIN_DIR"
+      ;;
+    */nu)
+      say_hint "add it with: \$env.PATH = (\$env.PATH | prepend '$BIN_DIR')  in your nushell env.nu"
       ;;
     */bash)
       if [ "$OS_NAME" = "macos" ] && [ -f "$HOME/.bash_profile" ] && [ ! -f "$HOME/.bashrc" ]; then
@@ -349,6 +383,9 @@ if [ "$ON_PATH" = 0 ]; then
       say_hint "add this to your shell rc: export PATH=\"$DISPLAY_BIN:\$PATH\""
       ;;
   esac
+fi
+if [ -n "$WIRED" ] && command -v nu >/dev/null 2>&1; then
+  say_hint "nushell: add \$env.PATH = (\$env.PATH | prepend '$BIN_DIR') to env.nu"
 fi
 
 if [ "$ON_PATH" = 1 ]; then
@@ -366,6 +403,9 @@ if [ "$NO_SETUP" = 1 ]; then
 fi
 
 export TINDERBOX_BIN_DIR="$BIN_DIR"
+if [ "$MODIFY_PATH" = 0 ]; then
+  export TINDERBOX_NO_MODIFY_PATH=1
+fi
 
 if [ "$DEFAULTS" = 1 ]; then
   exec "$LINK_TB" setup --defaults
