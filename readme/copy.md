@@ -9,52 +9,27 @@ the panel as a visible placeholder; NONE leaves that piece out. Blank lines spli
 a shared context layer for your agents. teach it once, use it everywhere.
 
 ## pitch
-every time you start a new session or switch coding agents, you end up repeating the same corrections. tinderbox fixes that by giving all of your agents one shared context layer.
+i got tired of giving every coding agent the same corrections over and over. so i built tinderbox, an agent toolkit and shared context layer that works across your tools.
 
-the more you use agents with tinderbox installed, the more they learn from your corrections and the better they get at meeting your standards across every tool you use.
-
-install it once, pick your harnesses and defaults in `tb setup`, and work normally. works with claude code, codex, opencode and antigravity (one, some, or all) on linux, macos and windows.
+the more you use agents with tinderbox installed, the more they learn how you like things done and hit your standards on the first try.
 
 ## install-intro
-let your agent install it, or run one command yourself.
+hand this prompt to your agent, or run one command yourself.
 
 ## install-notes
-`tb setup` detects your installed harnesses, walks through preferences, storage and workflow defaults (hit enter to keep any default, or pass `--defaults` to skip prompts), and backs up anything it replaces to `~/.local/share/tinderbox/backup/<timestamp>/`.
+`tb setup` detects your agents, walks through preferences, storage and workflow defaults (hit enter to keep any default, or pass `--defaults`), and backs up anything it replaces to `~/.local/share/tinderbox/backup/<timestamp>/`.
 
 ## preferences-intro
-a **preference** is a short rule your agents remember for you. instead of re-explaining your standards every session, tinderbox turns your corrections into shared context that loads automatically across every harness you use.
+a **preference** is something you want your agents to remember, like keeping commit messages short or checking ui changes in a real browser.
 
 ## defaults-intro
-tinderbox comes with a set of workflow defaults aimed at getting agents to verify their own work before handing it back. every default is pre-filled in `tb setup` so you can keep what fits and turn off what doesn't.
-
-<!-- One card per default: "Title: one line", or just a title. -->
-
-## default-deliver
-deliver the whole ask
-
-## default-evidence
-all frontend changes must be validated with demos prepared
-
-## default-worktrees
-agents must use isolated worktrees and not step on each other
-
-## default-identity
-always preserve product identity
-
-## default-followthrough
-follow any PR to completion, monitor CI and address reviews
-
-## default-asked
-only perform git actions when requested
-
-## default-versions
-always back everything in the repo being worked on and official docs
+all 10 workflow defaults ship on. keep what fits, turn off what doesn't.
 
 ## flow-intro
-every task moves through four layers. your global rules and learned preferences load first, the router picks the workflow, and narrow skills handle the rest.
+here's what happens from prompt to verified result when tinderbox is wired in.
 
 ## flow-always
-your rules and active preferences, loaded at the start of every session across whichever harnesses you use.
+your global rules and active preferences (`tb learn list`), loaded at session start across whichever agents you use.
 
 ## flow-router
 delivery owns the task end to end and hands ui, pr and media work to the skill built for it.

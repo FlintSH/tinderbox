@@ -4,61 +4,76 @@
 
 {{pitch}}
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/readme/compare-dark.svg">
+  <source media="(prefers-color-scheme: light)" srcset="assets/readme/compare-light.svg">
+  <img alt="{{compare-alt}}" src="assets/readme/compare-light.svg">
+</picture>
+
 ## // install
 
 {{install-intro}}
 
-**paste this into your agent:**
+**paste into your agent:**
 
 ```text
-install tinderbox (https://github.com/FlintSH/tinderbox) for me:
+install tinderbox for me:
+https://github.com/FlintSH/tinderbox
 
-1. install the cli for my os without launching interactive setup yet:
-   - linux / macos: curl -fsSL https://raw.githubusercontent.com/FlintSH/tinderbox/main/install.sh | sh -s -- --no-setup
-   - windows (powershell): $env:TINDERBOX_NO_SETUP="1"; irm https://raw.githubusercontent.com/FlintSH/tinderbox/main/install.ps1 | iex
-   - or with python tooling: uv tool install git+https://github.com/FlintSH/tinderbox.git (or pipx install git+https://github.com/FlintSH/tinderbox.git)
-   if `tb` is not on PATH yet in this shell after install, invoke `~/.local/bin/tb` (or `%LOCALAPPDATA%\tinderbox\bin\tb.cmd` on windows).
-2. detect which agent harnesses i have installed (claude code, codex, opencode, antigravity).
-3. before changing my config, ask me what i want configured and show tinderbox's defaults so i can keep or tweak them:
-   - harnesses: detected harnesses by default (options: any subset of `claude`, `codex`, `opencode`, `antigravity`, `auto`, or `none` for cli + preferences only)
-   - preference activation: `two-tasks` (options: `two-tasks`, `one-task`, `explicit-only`)
-   - default preference scope: `global` (options: `global`, `project`)
-   - preference storage: `sqlite` (options: `sqlite`, `postgres`)
-   - workflow defaults (all on by default; turn off any with `--skip-defaults`): `deliver`, `visual_qa`, `worktrees`, `identity`, `pr_follow_through`, `git_asked`, `official_docs`, `ui_content`, `share_files`, `swarm`
-   - skill packs (all on by default): core skills (`--no-skills`), workflow plugin (`--no-plugin`), pinned upstream skills (`--no-upstream`)
-   - optional bundled engineering mode: none by default (`--mode <name>` or `--mode ""`)
-   - optional t3 thread activity tracking (`--t3` or `--no-t3`)
-4. run `tb setup --defaults` with my choices (`--harnesses`, `--preferences`, `--scope`, `--storage`, `--skip-defaults`, `--no-skills`, `--no-plugin`, `--no-upstream`, `--mode`, `--t3`/`--no-t3`).
-5. run `tb doctor` to verify everything wired up cleanly and summarize what changed.
+1. install the cli without setup yet
+   (--no-setup on unix, or
+   TINDERBOX_NO_SETUP=1 on windows).
+2. run `tb setup --defaults --dry-run`
+   and `tb setup --help`.
+3. show my detected agents and defaults,
+   then ask what to keep or change.
+4. apply my choices with `tb setup`
+   flags, then verify with `tb doctor`.
 ```
 
-**or install it yourself:**
+**linux / macos:**
 
 ```sh
-# linux / macos
 curl -fsSL https://raw.githubusercontent.com/FlintSH/tinderbox/main/install.sh | sh
-
-# windows (powershell)
-irm https://raw.githubusercontent.com/FlintSH/tinderbox/main/install.ps1 | iex
-
-# uv or pipx
-uv tool install git+https://github.com/FlintSH/tinderbox.git && tb setup
 ```
+
+**windows (powershell):**
+
+```powershell
+irm https://raw.githubusercontent.com/FlintSH/tinderbox/main/install.ps1 | iex
+```
+
+![real tb setup dry-run output](assets/readme/setup.png)
+
+<details>
+<summary><b>setup flags, uv/pipx, single skill &amp; legacy installer</b></summary>
 
 {{install-notes}}
 
-<details>
-<summary><b>single skill, legacy installer flags, and personal layer example</b></summary>
+if `tb` is not on `PATH` yet in the same shell after installing, invoke `~/.local/bin/tb` (linux/macos) or `& "$env:LOCALAPPDATA\tinderbox\bin\tb.cmd"` (windows). pass choices non-interactively with `tb setup --defaults` plus `--harnesses`, `--preferences`, `--scope`, `--storage`, `--skip-defaults`, `--mode`, `--no-skills`, `--no-plugin`, `--no-upstream`, `--t3`/`--no-t3`.
+
+uv:
+
+```sh
+uv tool install git+https://github.com/FlintSH/tinderbox.git && tb setup
+```
+
+pipx:
+
+```sh
+pipx install git+https://github.com/FlintSH/tinderbox.git && tb setup
+```
 
 one skill:
 
 ```sh
 git clone https://github.com/FlintSH/tinderbox.git && cd tinderbox
+mkdir -p ~/.agents/skills ~/.claude/skills
 cp -R skills/visual-polish-loop ~/.agents/skills/
 ln -s ~/.agents/skills/visual-polish-loop ~/.claude/skills/visual-polish-loop
 ```
 
-manual `scripts/install.sh` flags (kept for scripts and CI):
+legacy `scripts/install.sh` flags (kept for scripts and ci):
 
 ```sh
 scripts/install.sh --all --dry-run
@@ -68,7 +83,7 @@ scripts/install.sh --antigravity --opencode
 scripts/install.sh --setup
 ```
 
-routing details live in [docs/ROUTING.md](docs/ROUTING.md), and my own personal layer sits under [router/personal/flint.md](router/personal/flint.md) as a reference.
+routing details live in [docs/ROUTING.md](docs/ROUTING.md), and my personal layer sits under [router/personal/flint.md](router/personal/flint.md) as a reference.
 
 </details>
 
@@ -76,21 +91,34 @@ routing details live in [docs/ROUTING.md](docs/ROUTING.md), and my own personal 
 
 {{preferences-intro}}
 
-how it works in practice:
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/readme/preferences-dark.svg">
+  <source media="(prefers-color-scheme: light)" srcset="assets/readme/preferences-light.svg">
+  <img alt="{{preferences-alt}}" src="assets/readme/preferences-light.svg">
+</picture>
 
-1. **you correct an agent** ("keep commit messages to one lowercase line") and it records the preference with `tb learn record`.
-2. **it promotes automatically** once the same correction comes up in two separate tasks, or right away when you tell an agent to always do it (`--explicit`).
-3. **every harness picks it up** on the next session via `tb learn list`, so what you teach claude code carries straight into codex, opencode and antigravity.
+<details>
+<summary><b>how activation, scope, storage &amp; undo work</b></summary>
 
-over time, those preferences build up quietly in the background. agents spend less time guessing and more time shipping to your standards on the first try, without you maintaining a giant prompt file by hand.
+- **activation:** promotes after 2 separate tasks (`two-tasks`), or switch to `one-task` / `explicit-only` in `tb setup`. pass `--explicit` to activate a rule right away.
+- **scope:** global by default across all repos, or per-project (`--project` / default scope in `tb setup`).
+- **storage:** local sqlite by default (`~/.local/state/tinderbox/lessons.db`), or sync across machines with your own postgres (`tb db set postgres`).
+- **inspect &amp; roll back:** `tb learn history`, `tb learn undo <id>`, `tb learn restore <id>`.
 
-- **yours to tune:** switch between 2-task, 1-task, or explicit-only activation and global or per-project scope in `tb setup`.
-- **local by default:** stored on your machine in sqlite, or sync across machines with your own postgres (`tb db set postgres`).
-- **easy to inspect or undo:** check `tb learn history`, undo any observation with `tb learn undo <id>`, or restore it with `tb learn restore <id>`.
+</details>
 
 ## // how a task flows
 
 {{flow-intro}}
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/readme/taskflow-dark.svg">
+  <source media="(prefers-color-scheme: light)" srcset="assets/readme/taskflow-light.svg">
+  <img alt="{{taskflow-alt}}" src="assets/readme/taskflow-light.svg">
+</picture>
+
+<details>
+<summary><b>skill layers diagram &amp; breakdown</b></summary>
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="assets/readme/flow-dark.svg">
@@ -103,27 +131,57 @@ over time, those preferences build up quietly in the background. agents spend le
 - **method:** {{flow-method}}
 - **domain kits:** {{flow-kits}}
 
-## // opinionated defaults
+</details>
 
-{{defaults-intro}}
+## // one toolkit, every agent
 
-{{defaults-table}}
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/readme/toolkit-dark.svg">
+  <source media="(prefers-color-scheme: light)" srcset="assets/readme/toolkit-light.svg">
+  <img alt="{{toolkit-alt}}" src="assets/readme/toolkit-light.svg">
+</picture>
 
-## // tb
+## // the cli
 
-`tb` gives you interactive output in your terminal and clean json (`--json`) for scripts and agents.
+interactive in your terminal, clean `--json` for scripts and agents.
+
+![real tb doctor output](assets/readme/doctor.png)
+
+![real tb learn list output](assets/readme/learn.png)
+
+<details>
+<summary><b>common tb commands &amp; docs</b></summary>
 
 | command | what it does |
 | --- | --- |
-| `tb setup` | configure harnesses, preferences, storage and workflow defaults (`--defaults` skips prompts) |
-| `tb doctor` | check installed harnesses, rules, skills and storage |
+| `tb setup` | configure agents, preferences, storage and workflow defaults (`--defaults` skips prompts) |
+| `tb doctor` | check installed agents, rules, skills and storage |
 | `tb learn list` | show active preferences for the current directory |
-| `tb learn record` | record a correction or explicit preference (`--explicit`, `--project`, `--global`) |
+| `tb learn record` | record a correction or explicit preference (`--task`, `--explicit`, `--project`, `--global`) |
 | `tb config show` | view current settings |
 | `tb verify` | run project checks (`--plan` previews them) |
 | `tb share <file>` | upload a deliverable and return a verified link |
 
-[Commands and workflows](docs/ROUTING.md) · [Evaluation method](docs/EVALS.md) · [Telemetry](docs/TELEMETRY.md)
+[commands and workflows](docs/ROUTING.md) · [evaluation method](docs/EVALS.md) · [telemetry](docs/TELEMETRY.md)
+
+</details>
+
+## // workflow defaults
+
+{{defaults-intro}}
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/readme/defaults-dark.svg">
+  <source media="(prefers-color-scheme: light)" srcset="assets/readme/defaults-light.svg">
+  <img alt="{{defaults-alt}}" src="assets/readme/defaults-light.svg">
+</picture>
+
+<details>
+<summary><b>all 10 defaults &amp; enforcers</b></summary>
+
+{{defaults-table}}
+
+</details>
 
 ## // what's inside
 
@@ -138,29 +196,27 @@ over time, those preferences build up quietly in the background. agents spend le
 
 </details>
 
-## // autosync
+<details>
+<summary><b>autosync, license &amp; credits</b></summary>
 
-{{autosync-intro}}
+**autosync:** {{autosync-intro}}
 
 1. **watch:** skill folders in `~/.agents`, `~/.claude` and `~/.codex`, the global rules and the tinderbox plugin
 2. **wait:** skip the run until nothing has changed for 2 minutes
 3. **sync:** copy any folder with a `SKILL.md`, minus `sync.ignore` and third-party skills you haven't changed
 4. **gate:** `bin/tb verify` runs offline behavior tests and repository checks before a push
-5. **ship:** commit and push to `main` every 10 minutes, re-rendering this README when skills change
+5. **ship:** commit and push to `main` every 10 minutes, re-rendering this readme when skills change
 
-Setup and controls: [docs/AUTOSYNC.md](docs/AUTOSYNC.md).
+setup and controls: [docs/AUTOSYNC.md](docs/AUTOSYNC.md).
 
-## // license
+**license:** [mpl-2.0](LICENSE). my avatar, wordmark, backgrounds and site snapshots in `skills/fl1nt-design` are not covered and stay all rights reserved; the fonts keep their own licenses. details in [NOTICE](NOTICE).
 
-[MPL-2.0](LICENSE). My avatar, wordmark, backgrounds and site snapshots in
-`skills/fl1nt-design` are not covered and stay all rights reserved; the fonts
-keep their own licenses. Details in [NOTICE](NOTICE).
+**credits:** pinned, not vendored: [tstack](https://github.com/t3dotgg/tstack) by theo browne (mit), [vercel agent skills](https://github.com/vercel-labs/agent-skills), remotion's skills and playwright cli. fonts: terminus (ttf), space mono and handjet, sil ofl 1.1.
 
-## // credits
+</details>
 
-Pinned, not vendored: [tstack](https://github.com/t3dotgg/tstack) by Theo Browne
-(MIT), [Vercel agent skills](https://github.com/vercel-labs/agent-skills),
-Remotion's skills and
-Playwright CLI. Fonts: Terminus (TTF), Space Mono and Handjet, SIL OFL 1.1.
+---
 
-<sub>This README is generated. Copy lives in [`readme/copy.md`](readme/copy.md); run `npm install && npm run render` in `readme/`.</sub>
+[commands](docs/ROUTING.md) · [evals](docs/EVALS.md) · [telemetry](docs/TELEMETRY.md) · [autosync](docs/AUTOSYNC.md) · [mpl-2.0](LICENSE)
+
+<sub>generated from [`readme/copy.md`](readme/copy.md) and [`readme/README.template.md`](readme/README.template.md).</sub>
