@@ -8,9 +8,7 @@
 
 {{install-intro}}
 
-### let your agent install it
-
-paste this into claude code, codex, opencode or antigravity:
+**paste this into your agent:**
 
 ```text
 install tinderbox (https://github.com/FlintSH/tinderbox) for me:
@@ -34,34 +32,23 @@ install tinderbox (https://github.com/FlintSH/tinderbox) for me:
 5. run `tb doctor` to verify everything wired up cleanly and summarize what changed.
 ```
 
-### or install it yourself
-
-linux / macos:
+**or install it yourself:**
 
 ```sh
+# linux / macos
 curl -fsSL https://raw.githubusercontent.com/FlintSH/tinderbox/main/install.sh | sh
-```
 
-windows (powershell):
-
-```powershell
+# windows (powershell)
 irm https://raw.githubusercontent.com/FlintSH/tinderbox/main/install.ps1 | iex
-```
 
-or with python tooling (`uv` or `pipx`):
-
-```sh
+# uv or pipx
 uv tool install git+https://github.com/FlintSH/tinderbox.git && tb setup
-# or with pipx
-pipx install git+https://github.com/FlintSH/tinderbox.git && tb setup
 ```
-
-`tb setup` walks you through harnesses, preference rules, storage, and workflow defaults with sensible defaults pre-filled so you can just hit enter or tweak anything. run `tb setup --defaults` to skip the prompts and accept the stock setup.
 
 {{install-notes}}
 
 <details>
-<summary><b>single skill or manual repo install</b></summary>
+<summary><b>single skill, legacy installer flags, and personal layer example</b></summary>
 
 one skill:
 
@@ -71,21 +58,17 @@ cp -R skills/visual-polish-loop ~/.agents/skills/
 ln -s ~/.agents/skills/visual-polish-loop ~/.claude/skills/visual-polish-loop
 ```
 
-manual `scripts/install.sh` flags (still supported for scripts and CI):
+manual `scripts/install.sh` flags (kept for scripts and CI):
 
 ```sh
-# see what it would do
 scripts/install.sh --all --dry-run
-# skills, pinned upstream, tinderbox plugin, tb (Claude Code + Codex)
 scripts/install.sh --all
-# optional: tinderbox defaults as a block in ~/.claude/CLAUDE.md and
-# ~/.codex/AGENTS.md (your own rules there are kept)
 scripts/install.sh --router
-# optional: the same setup for Antigravity (agy) and OpenCode
 scripts/install.sh --antigravity --opencode
-# or launch the interactive setup wizard from a checkout
 scripts/install.sh --setup
 ```
+
+routing details live in [docs/ROUTING.md](docs/ROUTING.md), and my own personal layer sits under [router/personal/flint.md](router/personal/flint.md) as a reference.
 
 </details>
 
@@ -93,35 +76,17 @@ scripts/install.sh --setup
 
 {{preferences-intro}}
 
-- **one context layer, every harness:** record a preference in claude code and codex, opencode and antigravity pick it up on the next session via `tb learn list`.
-- **local by default:** preferences stay on your machine in sqlite (`~/.local/state/tinderbox/lessons.db`), or point tinderbox at your own postgres with `tb db set postgres`.
-- **your activation rules:** by default, a correction activates after **2 independent tasks** (rules marked `--explicit` apply right away). switch to **1 task** (`one-task`) or **explicit-only** (`explicit-only`) anytime by re-running `tb setup` (inspect with `tb config show` or reset with `tb config reset`).
-- **global or per-project:** defaults to `global` scope, or switch the default to `project` and override per record with `--global` / `--project`.
-- **reversible:** inspect with `tb learn history`, remove an observation with `tb learn undo <id>`, or bring it back with `tb learn restore <id>`.
+how it works in practice:
 
-## // tb
+1. **you correct an agent** ("keep commit messages to one lowercase line") and it records the preference with `tb learn record`.
+2. **it promotes automatically** once the same correction comes up in two separate tasks, or right away when you tell an agent to always do it (`--explicit`).
+3. **every harness picks it up** on the next session via `tb learn list`, so what you teach claude code carries straight into codex, opencode and antigravity.
 
-`tb` prints interactive fl1nt-themed output in your terminal and switches cleanly to `--json` for scripts and agents.
+over time, those preferences build up quietly in the background. agents spend less time guessing and more time shipping to your standards on the first try, without you maintaining a giant prompt file by hand.
 
-| command | what it does |
-| --- | --- |
-| `tb setup` | configure harnesses, preference rules, storage and workflow defaults (`--defaults` skips prompts) |
-| `tb doctor` | check installed harnesses, rules, skills and storage (`--online` checks sharing tools) |
-| `tb learn list` | show active global and project preferences for the current directory |
-| `tb learn record` | record a correction or explicit lasting preference (`--explicit`, `--project`, `--global`) |
-| `tb config show` | view current tinderbox settings (harnesses, preference mode, enabled defaults) |
-| `tb verify` | run named project checks (`--plan` previews what would run) |
-| `tb share <file>` | upload a deliverable and return a verified link |
-
-you can also track what a preference or skill changed in a task with `tb decision`, or inspect and roll back preference observations with `tb learn history` and `tb learn undo <id>`.
-
-[Commands and workflows](docs/ROUTING.md) · [Evaluation method](docs/EVALS.md) · [Telemetry](docs/TELEMETRY.md)
-
-## // opinionated defaults
-
-{{defaults-intro}}
-
-{{defaults-table}}
+- **yours to tune:** switch between 2-task, 1-task, or explicit-only activation and global or per-project scope in `tb setup`.
+- **local by default:** stored on your machine in sqlite, or sync across machines with your own postgres (`tb db set postgres`).
+- **easy to inspect or undo:** check `tb learn history`, undo any observation with `tb learn undo <id>`, or restore it with `tb learn restore <id>`.
 
 ## // how a task flows
 
@@ -137,6 +102,28 @@ you can also track what a preference or skill changed in a task with `tb decisio
 - **router:** {{flow-router}}
 - **method:** {{flow-method}}
 - **domain kits:** {{flow-kits}}
+
+## // opinionated defaults
+
+{{defaults-intro}}
+
+{{defaults-table}}
+
+## // tb
+
+`tb` gives you interactive output in your terminal and clean json (`--json`) for scripts and agents.
+
+| command | what it does |
+| --- | --- |
+| `tb setup` | configure harnesses, preferences, storage and workflow defaults (`--defaults` skips prompts) |
+| `tb doctor` | check installed harnesses, rules, skills and storage |
+| `tb learn list` | show active preferences for the current directory |
+| `tb learn record` | record a correction or explicit preference (`--explicit`, `--project`, `--global`) |
+| `tb config show` | view current settings |
+| `tb verify` | run project checks (`--plan` previews them) |
+| `tb share <file>` | upload a deliverable and return a verified link |
+
+[Commands and workflows](docs/ROUTING.md) · [Evaluation method](docs/EVALS.md) · [Telemetry](docs/TELEMETRY.md)
 
 ## // what's inside
 

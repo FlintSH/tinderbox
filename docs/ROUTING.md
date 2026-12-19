@@ -69,7 +69,7 @@ and re-run `tb setup` whenever you want to change them.
    selected preference policy. Anything replaced during setup is backed up
    under `~/.local/share/tinderbox/backup/<timestamp>/` across all OSes.
 
-In interactive terminals, `tb` renders fl1nt-themed output. Pass `--json` (or
+In interactive terminals, `tb` renders formatted terminal output. Pass `--json` (or
 set `TB_FORMAT=json`) for machine-readable output in scripts and agents;
 non-TTY pipes and machine-parsed agent sessions default to JSON automatically.
 

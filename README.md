@@ -2,19 +2,17 @@
 
 [![tinderbox: a shared context layer for your agents. teach it once, use it everywhere.](assets/readme/header.gif)](https://fl1nt.dev)
 
-i jump between claude code, codex, opencode and antigravity all day, from my phone as well as my desktop. re-explaining the same preferences to every harness gets old fast, and a green build tells me very little if i still have to check how a UI actually looks on a small screen.
+every time you start a new session or switch coding agents, you end up repeating the same corrections. tinderbox fixes that by giving all of your agents one shared context layer.
 
-i built tinderbox as an agent toolkit and shared context layer across all of my agents. at the center are **preferences** (a shared primitive that turns your corrections into rules every harness reads), paired with reusable skills, opinionated defaults you can make your own, and the `tb` cli.
+the more you use agents with tinderbox installed, the more they learn from your corrections and the better they get at meeting your standards across every tool you use.
 
-it works with or without t3, across whatever harnesses you use (claude code, codex, opencode, antigravity: one, some, or all), on linux, macos and windows.
+install it once, pick your harnesses and defaults in `tb setup`, and work normally. works with claude code, codex, opencode and antigravity (one, some, or all) on linux, macos and windows.
 
 ## // install
 
-this is built around how i work, so make it yours. `tb setup` shows every default up front so you can keep it, change it, or drop it. contributions welcome!
+let your agent install it, or run one command yourself.
 
-### let your agent install it
-
-paste this into claude code, codex, opencode or antigravity:
+**paste this into your agent:**
 
 ```text
 install tinderbox (https://github.com/FlintSH/tinderbox) for me:
@@ -38,36 +36,23 @@ install tinderbox (https://github.com/FlintSH/tinderbox) for me:
 5. run `tb doctor` to verify everything wired up cleanly and summarize what changed.
 ```
 
-### or install it yourself
-
-linux / macos:
+**or install it yourself:**
 
 ```sh
+# linux / macos
 curl -fsSL https://raw.githubusercontent.com/FlintSH/tinderbox/main/install.sh | sh
-```
 
-windows (powershell):
-
-```powershell
+# windows (powershell)
 irm https://raw.githubusercontent.com/FlintSH/tinderbox/main/install.ps1 | iex
-```
 
-or with python tooling (`uv` or `pipx`):
-
-```sh
+# uv or pipx
 uv tool install git+https://github.com/FlintSH/tinderbox.git && tb setup
-# or with pipx
-pipx install git+https://github.com/FlintSH/tinderbox.git && tb setup
 ```
 
-`tb setup` walks you through harnesses, preference rules, storage, and workflow defaults with sensible defaults pre-filled so you can just hit enter or tweak anything. run `tb setup --defaults` to skip the prompts and accept the stock setup.
-
-`tb setup` detects which harnesses you have installed (claude code, codex, opencode, antigravity), configures only the ones you pick, and moves anything it replaces to `~/.local/share/tinderbox/backup/<timestamp>/`. routing and config details are in [docs/ROUTING.md](docs/ROUTING.md).
-
-to give an idea on how to build on top of tinderbox, i also publish my personal adjustments as a reference under [router/personal/flint.md](router/personal/flint.md).
+`tb setup` detects your installed harnesses, walks through preferences, storage and workflow defaults (hit enter to keep any default, or pass `--defaults` to skip prompts), and backs up anything it replaces to `~/.local/share/tinderbox/backup/<timestamp>/`.
 
 <details>
-<summary><b>single skill or manual repo install</b></summary>
+<summary><b>single skill, legacy installer flags, and personal layer example</b></summary>
 
 one skill:
 
@@ -77,55 +62,54 @@ cp -R skills/visual-polish-loop ~/.agents/skills/
 ln -s ~/.agents/skills/visual-polish-loop ~/.claude/skills/visual-polish-loop
 ```
 
-manual `scripts/install.sh` flags (still supported for scripts and CI):
+manual `scripts/install.sh` flags (kept for scripts and CI):
 
 ```sh
-# see what it would do
 scripts/install.sh --all --dry-run
-# skills, pinned upstream, tinderbox plugin, tb (Claude Code + Codex)
 scripts/install.sh --all
-# optional: tinderbox defaults as a block in ~/.claude/CLAUDE.md and
-# ~/.codex/AGENTS.md (your own rules there are kept)
 scripts/install.sh --router
-# optional: the same setup for Antigravity (agy) and OpenCode
 scripts/install.sh --antigravity --opencode
-# or launch the interactive setup wizard from a checkout
 scripts/install.sh --setup
 ```
+
+routing details live in [docs/ROUTING.md](docs/ROUTING.md), and my own personal layer sits under [router/personal/flint.md](router/personal/flint.md) as a reference.
 
 </details>
 
 ## // preferences
 
-preferences are the core primitive in tinderbox. correct an agent and repeated rules become shared context across every harness you use, or mark explicit preferences to apply right away. everything stays local in sqlite by default (or in your own postgres).
+a **preference** is a short rule your agents remember for you. instead of re-explaining your standards every session, tinderbox turns your corrections into shared context that loads automatically across every harness you use.
 
-- **one context layer, every harness:** record a preference in claude code and codex, opencode and antigravity pick it up on the next session via `tb learn list`.
-- **local by default:** preferences stay on your machine in sqlite (`~/.local/state/tinderbox/lessons.db`), or point tinderbox at your own postgres with `tb db set postgres`.
-- **your activation rules:** by default, a correction activates after **2 independent tasks** (rules marked `--explicit` apply right away). switch to **1 task** (`one-task`) or **explicit-only** (`explicit-only`) anytime by re-running `tb setup` (inspect with `tb config show` or reset with `tb config reset`).
-- **global or per-project:** defaults to `global` scope, or switch the default to `project` and override per record with `--global` / `--project`.
-- **reversible:** inspect with `tb learn history`, remove an observation with `tb learn undo <id>`, or bring it back with `tb learn restore <id>`.
+how it works in practice:
 
-## // tb
+1. **you correct an agent** ("keep commit messages to one lowercase line") and it records the preference with `tb learn record`.
+2. **it promotes automatically** once the same correction comes up in two separate tasks, or right away when you tell an agent to always do it (`--explicit`).
+3. **every harness picks it up** on the next session via `tb learn list`, so what you teach claude code carries straight into codex, opencode and antigravity.
 
-`tb` prints interactive fl1nt-themed output in your terminal and switches cleanly to `--json` for scripts and agents.
+over time, those preferences build up quietly in the background. agents spend less time guessing and more time shipping to your standards on the first try, without you maintaining a giant prompt file by hand.
 
-| command | what it does |
-| --- | --- |
-| `tb setup` | configure harnesses, preference rules, storage and workflow defaults (`--defaults` skips prompts) |
-| `tb doctor` | check installed harnesses, rules, skills and storage (`--online` checks sharing tools) |
-| `tb learn list` | show active global and project preferences for the current directory |
-| `tb learn record` | record a correction or explicit lasting preference (`--explicit`, `--project`, `--global`) |
-| `tb config show` | view current tinderbox settings (harnesses, preference mode, enabled defaults) |
-| `tb verify` | run named project checks (`--plan` previews what would run) |
-| `tb share <file>` | upload a deliverable and return a verified link |
+- **yours to tune:** switch between 2-task, 1-task, or explicit-only activation and global or per-project scope in `tb setup`.
+- **local by default:** stored on your machine in sqlite, or sync across machines with your own postgres (`tb db set postgres`).
+- **easy to inspect or undo:** check `tb learn history`, undo any observation with `tb learn undo <id>`, or restore it with `tb learn restore <id>`.
 
-you can also track what a preference or skill changed in a task with `tb decision`, or inspect and roll back preference observations with `tb learn history` and `tb learn undo <id>`.
+## // how a task flows
 
-[Commands and workflows](docs/ROUTING.md) · [Evaluation method](docs/EVALS.md) · [Telemetry](docs/TELEMETRY.md)
+every task moves through four layers. your global rules and learned preferences load first, the router picks the workflow, and narrow skills handle the rest.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/readme/flow-dark.svg">
+  <source media="(prefers-color-scheme: light)" srcset="assets/readme/flow-light.svg">
+  <img alt="How a task flows through tinderbox, in four layers. 1, always loaded: CLAUDE.md, AGENTS.md. 2, router: delivery, which hands off to pr-follow-through, render-qa, visual-qa. 3, method: tb, tstack, commit-style, fl1nt-design, flint-mode, learn, share-file, swarm, ui-content, visual-polish-loop. 4, domain kits: vercel-react-best-practices, vercel-composition-patterns, web-design-guidelines." src="assets/readme/flow-light.svg">
+</picture>
+
+- **always loaded:** your rules and active preferences, loaded at the start of every session across whichever harnesses you use.
+- **router:** delivery owns the task end to end and hands ui, pr and media work to the skill built for it.
+- **method:** native workflows for fixes, features, measurements and reviews, backed by `tb`.
+- **domain kits:** narrow skills that load only when an agent touches their area.
 
 ## // opinionated defaults
 
-tinderbox ships with a set of opinionated defaults aimed at getting agents to validate, test, and review their changes before handing off to you. every default is pre-filled in `tb setup` so you can keep what fits and turn off what doesn't.
+tinderbox comes with a set of workflow defaults aimed at getting agents to verify their own work before handing it back. every default is pre-filled in `tb setup` so you can keep what fits and turn off what doesn't.
 
 | default | enforced by |
 | --- | --- |
@@ -137,20 +121,21 @@ tinderbox ships with a set of opinionated defaults aimed at getting agents to va
 | **only perform git actions when requested** | [delivery](plugins/tinderbox/skills/delivery/SKILL.md) |
 | **always back everything in the repo being worked on and official docs** | [Context7](https://github.com/upstash/context7) |
 
-## // how a task flows
+## // tb
 
-every task goes through the same four layers. the rules and active preferences load first, the router figures out what kind of work it is, and the right skills take it from there.
+`tb` gives you interactive output in your terminal and clean json (`--json`) for scripts and agents.
 
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="assets/readme/flow-dark.svg">
-  <source media="(prefers-color-scheme: light)" srcset="assets/readme/flow-light.svg">
-  <img alt="How a task flows through tinderbox, in four layers. 1, always loaded: CLAUDE.md, AGENTS.md. 2, router: delivery, which hands off to pr-follow-through, render-qa, visual-qa. 3, method: tb, tstack, commit-style, fl1nt-design, flint-mode, learn, share-file, swarm, ui-content, visual-polish-loop. 4, domain kits: vercel-react-best-practices, vercel-composition-patterns, web-design-guidelines." src="assets/readme/flow-light.svg">
-</picture>
+| command | what it does |
+| --- | --- |
+| `tb setup` | configure harnesses, preferences, storage and workflow defaults (`--defaults` skips prompts) |
+| `tb doctor` | check installed harnesses, rules, skills and storage |
+| `tb learn list` | show active preferences for the current directory |
+| `tb learn record` | record a correction or explicit preference (`--explicit`, `--project`, `--global`) |
+| `tb config show` | view current settings |
+| `tb verify` | run project checks (`--plan` previews them) |
+| `tb share <file>` | upload a deliverable and return a verified link |
 
-- **always loaded:** the global rules and active preferences every session starts with, across whichever of claude code, codex, opencode and antigravity you use.
-- **router:** delivery owns the task end to end and hands ui, pr and media work to the skill built for it.
-- **method:** native workflows for fixes, features, measurements and reviews, backed by the tb command.
-- **domain kits:** narrow skills that load when an agent touches their area.
+[Commands and workflows](docs/ROUTING.md) · [Evaluation method](docs/EVALS.md) · [Telemetry](docs/TELEMETRY.md)
 
 ## // what's inside
 
@@ -217,7 +202,7 @@ Remotion skills and Playwright CLI skill are not installed by the script; it pri
 
 ## // autosync
 
-this repo automatically updates when my agent setup changes.
+this repo updates itself automatically when my live setup changes.
 
 1. **watch:** skill folders in `~/.agents`, `~/.claude` and `~/.codex`, the global rules and the tinderbox plugin
 2. **wait:** skip the run until nothing has changed for 2 minutes
