@@ -1,0 +1,89 @@
+name: release
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      bump:
+        description: SemVer bump override
+        required: false
+        default: auto
+        type: choice
+        options:
+          - auto
+          - patch
+          - minor
+          - major
+
+permissions:
+  contents: write
+  pull-requests: read
+
+concurrency:
+  group: release-main
+  cancel-in-progress: false
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: command -v ffmpeg || (sudo apt-get update && sudo apt-get install -y ffmpeg)
+      - run: bin/tb verify
+
+  release:
+    needs: verify
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Cut SemVer release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          DISPATCH_BUMP: ${{ inputs.bump || 'auto' }}
+          TINDERBOX_RELEASE_WEBHOOK: ${{ secrets.TINDERBOX_RELEASE_WEBHOOK }}
+        run: |
+          set -euo pipefail
+
+          msg="$(git log -1 --format=%B "$GITHUB_SHA")"
+          if grep -iq '\[skip release\]' <<< "$msg"; then
+            echo "Skipping release due to [skip release] in commit message."
+            exit 0
+          fi
+
+          if [ -n "$DISPATCH_BUMP" ] && [ "$DISPATCH_BUMP" != "auto" ]; then
+            export TINDERBOX_BUMP="$DISPATCH_BUMP"
+          else
+            labels="$(gh api "repos/$GITHUB_REPOSITORY/commits/$GITHUB_SHA/pulls" --jq '.[].labels[].name' 2>/dev/null || true)"
+            if grep -iqx 'major' <<< "$labels"; then
+              export TINDERBOX_BUMP="major"
+            elif grep -iqx 'minor' <<< "$labels"; then
+              export TINDERBOX_BUMP="minor"
+            fi
+          fi
+
+          set +e
+          version="$(scripts/release.sh next-version "$GITHUB_SHA")"
+          rc=$?
+          set -e
+          if [ "$rc" -eq 3 ]; then
+            echo "Already released; nothing to do."
+            exit 0
+          fi
+          if [ "$rc" -ne 0 ] || [ -z "$version" ]; then
+            echo "Failed to compute next version (exit $rc)" >&2
+            exit "${rc:-1}"
+          fi
+
+          if [ -n "${TINDERBOX_RELEASE_WEBHOOK:-}" ]; then
+            payload="$(python3 -c 'import json, os, sys; print(json.dumps({"repo": os.environ["GITHUB_REPOSITORY"], "sha": os.environ["GITHUB_SHA"], "version": sys.argv[1]}))' "$version")"
+            if curl -fsS -m 20 -X POST -H 'content-type: application/json' -d "$payload" "$TINDERBOX_RELEASE_WEBHOOK" >/dev/null; then
+              echo "Triggered release webhook for $version at ${GITHUB_SHA:0:12}"
+              exit 0
+            fi
+            echo "Warning: release webhook failed; falling back to direct GitHub Release." >&2
+          fi
+
+          scripts/release.sh publish "$GITHUB_SHA" --auto-notes

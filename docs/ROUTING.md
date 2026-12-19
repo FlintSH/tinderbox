@@ -68,6 +68,14 @@ and re-run `tb setup` whenever you want to change them.
    customized, it renders a managed block with only the enabled rules and your
    selected preference policy. Anything replaced during setup is backed up
    under `~/.local/share/tinderbox/backup/<timestamp>/` across all OSes.
+4. **Updates (`tb update`):** choose `notify` (default: checks GitHub Releases
+   in the background at most once every 24 hours and prints a one-line hint in
+   human terminals), `auto` (installs new SemVer releases automatically on clean
+   installer checkouts and re-syncs configured skills and router rules), or
+   `off` (manual `tb update` only). Set via `tb setup --updates notify|auto|off`.
+   Background checks and auto-updates never run in JSON, piped, CI, or agent
+   sessions, and never touch dirty or feature-branch dev checkouts. Run
+   `tb update --check` to check immediately or `tb update` to upgrade now.
 
 In interactive terminals, `tb` renders fl1nt-themed output. Pass `--json` (or
 set `TB_FORMAT=json`) for machine-readable output in scripts and agents;

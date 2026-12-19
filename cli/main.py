@@ -14,6 +14,7 @@ import sharing
 import startup
 import telemetry
 import theme
+import updates
 import work
 from common import CONFIG, ROOT, identity, save
 
@@ -118,6 +119,8 @@ def build_parser():
     setup.register(p)
     p = sub("config", setup.config_cmd, "inspect or reset your tinderbox settings")
     setup.register_config(p)
+    p = sub("update", updates.run, "check for or install a new tinderbox release")
+    updates.register(p)
     p = sub("skill", skill, "read a bundled skill")
     p.add_argument("name")
     p = sub("learn", learning.run, "record, list, or undo private preferences")
@@ -208,7 +211,15 @@ def main():
 
     if not a.cmd:
         if theme.use_pretty(None, force_json=force_json, force_pretty=force_pretty):
-            print(theme.render_overview(version=common.VERSION, configured=config.load().get("configured", False)))
+            print(
+                theme.render_overview(
+                    version=updates.current_version(),
+                    configured=config.load().get("configured", False),
+                )
+            )
+            notice = updates.post_command_hook(None, True)
+            if notice:
+                print("\n" + notice)
             return
         if force_json:
             print(json.dumps({"ok": False, "error": "choose a command, or run `tb --help`"}))
@@ -229,6 +240,8 @@ def main():
 
     try:
         result = a.run(a)
+        if a.cmd == "update" and getattr(a, "background_check", False):
+            return
         if isinstance(result, telemetry.Raw):
             sys.stdout.write(result)
             return
@@ -241,6 +254,9 @@ def main():
         if pretty:
             if not rendered:
                 print(theme.render_result(a.cmd, getattr(a, "action", None), clean))
+            notice = updates.post_command_hook(a.cmd, True)
+            if notice:
+                print("\n" + notice)
         else:
             print(json.dumps(clean, indent=2, default=str))
         if isinstance(clean, dict) and clean.get("ok") is False:

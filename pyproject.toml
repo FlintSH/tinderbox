@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "tinderbox-cli"
-version = "0.2.0"
+dynamic = ["version"]
 description = "a shared context layer for your agents"
 readme = "README.md"
 license = { file = "LICENSE" }
@@ -34,6 +34,9 @@ packages = [
 ]
 include-package-data = false
 
+[tool.setuptools.dynamic]
+version = {file = ["VERSION"]}
+
 [tool.setuptools.package-dir]
 tinderbox_cli = "cli"
 "tinderbox_cli._data" = "."
@@ -46,6 +49,7 @@ tinderbox_cli = "cli"
 
 [tool.setuptools.package-data]
 "tinderbox_cli._data" = [
+    "VERSION",
     ".claude-plugin/marketplace.json",
     ".agents/plugins/marketplace.json",
 ]

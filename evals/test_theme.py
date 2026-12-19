@@ -738,6 +738,44 @@ class StoreRedactTests(unittest.TestCase):
         self.assertIn("mode missing", rendered)
         self.assertNotIn("incomplete", rendered)
 
+    def test_render_update_variants(self):
+        out = FakeStream(tty=False)
+        with mock.patch.dict(os.environ, clean_env(NO_COLOR="1"), clear=True):
+            chk = theme.render_result(
+                "update",
+                None,
+                {
+                    "ok": True,
+                    "action": "check",
+                    "current": "0.2.0",
+                    "latest": "0.2.1",
+                    "update_available": True,
+                    "url": "https://github.com/FlintSH/tinderbox/releases/tag/v0.2.1",
+                },
+                stream=out,
+            )
+            self.assertIn("update available", chk)
+            self.assertIn("v0.2.0", chk)
+            self.assertIn("v0.2.1", chk)
+
+            upd = theme.render_result(
+                "update",
+                None,
+                {"ok": True, "action": "updated", "current": "0.2.0", "latest": "0.2.1", "synced_setup": True},
+                stream=out,
+            )
+            self.assertIn("updated tinderbox", upd)
+            self.assertIn("synced skills and router", upd)
+
+            skip = theme.render_result(
+                "update",
+                None,
+                {"ok": True, "action": "skipped", "current": "0.2.0", "latest": "0.2.1", "reason": "dirty working tree"},
+                stream=out,
+            )
+            self.assertIn("skipped update", skip)
+            self.assertIn("dirty working tree", skip)
+
 
 if __name__ == "__main__":
     unittest.main()

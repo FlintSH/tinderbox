@@ -65,19 +65,47 @@ pulling. README, docs and scripts are repo-only and never overwritten.
 
 ## Releases
 
-Every autosync push can cut a GitHub release, versioned by date (`v2026.11.12`,
-then `v2026.11.12.2`). `scripts/release.sh` does the mechanics: it finds what
-reached `main` since the last release, refuses SHAs that are not on `main` or
-already released, and checks the notes for anything that looks like a secret.
-Set one of these in `~/.config/tinderbox/env`:
+Every verified push to `main` cuts an automatic SemVer GitHub release
+(`v0.2.0`, `v0.2.1`, `v0.3.0`) through `.github/workflows/release.yml`. The
+workflow runs `bin/tb verify` first so broken commits are never released, and
+uses a `release-main` concurrency group so rapid merges do not race. You can
+also trigger it manually with `workflow_dispatch` and pick an explicit bump
+(`auto`, `patch`, `minor`, or `major`). Include `[skip release]` in a commit
+message to skip cutting a release for that push.
+
+`scripts/release.sh` handles version calculation and safety checks
+(`status`, `next-version`, `publish`). It refuses SHAs that are not on
+`origin/main` or are already released, ignores older date-based `v2026.*` tags,
+and scans custom notes files for anything that looks like a secret.
+
+How the next SemVer tag is chosen:
+
+- **First SemVer release**: uses the root `VERSION` file (for example `0.2.0`
+  -> `v0.2.0`) when no prior SemVer tag exists on `origin/main`.
+- **Explicit `VERSION` bump**: if `VERSION` at the target commit is strictly
+  higher than the latest SemVer tag (for example bumping `VERSION` to `1.0.0`
+  in a PR), that version is released directly (`v1.0.0`).
+- **Minor bump**: chosen automatically when any commit subject since the last
+  SemVer tag contains `[minor]` (case-insensitive), when a new skill file
+  (`skills/*/SKILL.md` or `plugins/*/skills/*/SKILL.md`) is added, when the
+  merged PR has a `minor` label, or when `TINDERBOX_BUMP=minor` is set.
+- **Major bump**: chosen when the merged PR has a `major` label, when
+  `TINDERBOX_BUMP=major` is set, or via an explicit `VERSION` file bump.
+- **Patch bump**: default for all other changes reaching `main`.
+
+By default `.github/workflows/release.yml` publishes directly with
+`scripts/release.sh publish <SHA> --auto-notes` (GitHub generated release
+notes). If you set the repository secret `TINDERBOX_RELEASE_WEBHOOK`, the
+workflow posts `{"repo", "sha", "version"}` to that webhook instead and falls
+back to `--auto-notes` if the POST fails.
+
+Local autosync (`~/.config/tinderbox/env`) also continues to work with SemVer:
 
 - `TINDERBOX_RELEASE=t3` plus `TINDERBOX_RELEASE_WEBHOOK=<url>`: autosync posts
-  to a T3 scheduled task with a webhook trigger. In that run a small model reads `scripts/release.sh status`,
-  writes 2 to 6 bullets and runs `scripts/release.sh publish`. If the post
-  fails, autosync releases with plain notes instead. Keep the webhook URL out
-  of the repo; it works like a password.
-- `TINDERBOX_RELEASE=plain`: release straight away, notes are commit subjects.
-- unset: no releases.
-
-Releases only cover autosync pushes; anything pushed by hand in between is
-included in the next one.
+  to a scheduled task with a webhook trigger. That run reads
+  `scripts/release.sh status`, writes 2 to 6 bullets and runs
+  `scripts/release.sh publish`. If the post fails, autosync falls back to
+  `--plain` notes. Keep the webhook URL out of the repo; it works like a
+  password.
+- `TINDERBOX_RELEASE=plain`: release straight away using commit subjects.
+- unset: leave releasing to `.github/workflows/release.yml`.

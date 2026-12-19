@@ -69,6 +69,23 @@ PREFERENCE_MODES = {
     },
 }
 
+UPDATE_MODES = {
+    "notify": {
+        "label": "notify when a new release is out",
+        "detail": (
+            "checks quietly in the background once a day and tells you to run tb update"
+        ),
+    },
+    "auto": {
+        "label": "auto-update",
+        "detail": "installs new releases automatically on clean installs",
+    },
+    "off": {
+        "label": "off",
+        "detail": "no background checks; run tb update yourself anytime",
+    },
+}
+
 DEFAULTS_CATALOG = (
     {
         "id": "deliver",
@@ -209,6 +226,9 @@ def default_config():
             "workflow_plugin": True,
             "upstream_skills": True,
         },
+        "updates": {
+            "mode": "notify",
+        },
         "mode": "",
         "t3_activity": False,
         "theme": "fl1nt",
@@ -265,6 +285,10 @@ def _merge(raw):
         for key in PACK_KEYS:
             if isinstance(packs.get(key), bool):
                 cfg["packs"][key] = packs[key]
+    updates = raw.get("updates")
+    if isinstance(updates, dict):
+        if updates.get("mode") in UPDATE_MODES:
+            cfg["updates"]["mode"] = updates["mode"]
     if isinstance(raw.get("mode"), str):
         cfg["mode"] = raw["mode"].strip()
     if isinstance(raw.get("t3_activity"), bool):
@@ -333,6 +357,14 @@ def _validate(cfg):
             if not isinstance(value, bool):
                 raise ValueError(f"Pack '{key}' must be a boolean")
             merged["packs"][key] = value
+    if "updates" in cfg:
+        updates = cfg["updates"]
+        if not isinstance(updates, dict):
+            raise ValueError("updates must be a mapping")
+        if "mode" in updates:
+            if updates["mode"] not in UPDATE_MODES:
+                raise ValueError(f"Invalid update mode: {updates['mode']}")
+            merged["updates"]["mode"] = updates["mode"]
     if "mode" in cfg:
         mode = cfg["mode"]
         if not isinstance(mode, str):
@@ -377,6 +409,12 @@ def default_scope(cfg=None):
     data = load() if cfg is None else cfg
     scope = data.get("preferences", {}).get("default_scope", "global")
     return scope if scope in ("global", "project") else "global"
+
+
+def update_mode(cfg=None):
+    data = load() if cfg is None else cfg
+    mode = data.get("updates", {}).get("mode", "notify")
+    return mode if mode in UPDATE_MODES else "notify"
 
 
 def configured_harnesses(cfg=None):

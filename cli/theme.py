@@ -955,6 +955,7 @@ def render_overview(version: str = "0.2.0", configured: bool = False, stream: An
             "setup",
             [
                 ("tb setup", "walk through harnesses, preferences, and defaults"),
+                ("tb update", "check for or install a new tinderbox release"),
                 ("tb doctor", "check installed agents, skills, and router health"),
                 ("tb config show", "inspect your current tinderbox settings"),
             ],
@@ -1460,6 +1461,9 @@ def _render_config(action: str | None, data: Any, stream: Any) -> str:
             lines.append(kv("theme", data["theme"], tone="primary_bright", stream=stream))
         if "t3_activity" in data:
             lines.append(kv("t3 activity", "on" if data["t3_activity"] else "off", tone="text_dim", stream=stream))
+        updates_cfg = data.get("updates")
+        if isinstance(updates_cfg, dict) and updates_cfg.get("mode"):
+            lines.append(kv("updates", updates_cfg["mode"], tone="accent", stream=stream))
 
         prefs = data.get("preferences")
         if isinstance(prefs, dict):
@@ -1645,6 +1649,52 @@ def _render_generic(title: str | None, data: Any, stream: Any) -> str:
     return "\n".join(lines)
 
 
+def _render_update(data: Any, stream: Any) -> str:
+    if not isinstance(data, dict):
+        return _render_generic("update", data, stream)
+    g = glyphs(stream)
+    action = data.get("action")
+    cur = data.get("current") or ""
+    latest = data.get("latest") or ""
+    cur_tag = f"v{cur}" if cur and not str(cur).startswith("v") else str(cur)
+    lat_tag = f"v{latest}" if latest and not str(latest).startswith("v") else str(latest)
+    lines = [section("update", stream=stream)]
+    if action == "check":
+        if data.get("error"):
+            lines.append(status_line("warn", "could not reach github releases", str(data["error"]), stream=stream))
+        elif data.get("update_available"):
+            lines.append(status_line("info", f"update available: {cur_tag} {g['arrow']} {lat_tag}", "run `tb update` to install", stream=stream))
+        else:
+            lines.append(status_line("ok", f"up to date ({cur_tag or 'unknown'})", "", stream=stream))
+        install = data.get("install")
+        if isinstance(install, dict) and install.get("kind"):
+            detail = install.get("reason") or install.get("root") or ""
+            lines.append(kv("install", f"{install['kind']} ({detail})" if detail else install["kind"], tone="text_dim", stream=stream))
+    elif action == "updated":
+        detail = "synced skills and router" if data.get("synced_setup") else ""
+        lines.append(status_line("ok", f"updated tinderbox {cur_tag} {g['arrow']} {lat_tag}", detail, stream=stream))
+    elif action in ("dry-run", "dry_run"):
+        detail = str(data.get("detail") or "")
+        cmds = data.get("commands")
+        if not detail and isinstance(cmds, list) and cmds:
+            detail = f"{len(cmds)} step(s)"
+        lines.append(status_line("info", f"would update {cur_tag} {g['arrow']} {lat_tag}", detail, stream=stream))
+        if isinstance(cmds, list):
+            for c in cmds:
+                lines.append(hint(str(c), stream=stream))
+    elif action == "skipped":
+        lines.append(status_line("warn", f"skipped update ({cur_tag} {g['arrow']} {lat_tag})", str(data.get("reason") or ""), stream=stream))
+    elif action == "noop":
+        lines.append(status_line("ok", str(data.get("message") or f"already up to date ({cur_tag})"), "", stream=stream))
+    else:
+        return _render_generic("update", data, stream)
+    if data.get("hint"):
+        lines.append(hint(str(data["hint"]), stream=stream))
+    if data.get("url"):
+        lines.append(kv("release", data["url"], tone="muted", stream=stream))
+    return "\n".join(lines)
+
+
 def render_result(cmd: str | None, action: str | None, data: Any, stream: Any = None) -> str:
     """Format a tinderbox command payload in clean lowercase fl1nt style."""
     target = _stream_or_stdout(stream)
@@ -1670,6 +1720,8 @@ def render_result(cmd: str | None, action: str | None, data: Any, stream: Any = 
         return _render_config(action, data, target)
     if cmd == "setup":
         return _render_setup(data, target)
+    if cmd == "update":
+        return _render_update(data, target)
     if cmd == "decision":
         return _render_decision(data, target)
     if cmd == "telemetry":

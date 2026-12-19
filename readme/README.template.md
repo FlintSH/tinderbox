@@ -30,7 +30,8 @@ install tinderbox (https://github.com/FlintSH/tinderbox) for me:
    - skill packs (all on by default): core skills (`--no-skills`), workflow plugin (`--no-plugin`), pinned upstream skills (`--no-upstream`)
    - optional bundled engineering mode: none by default (`--mode <name>` or `--mode ""`)
    - optional t3 thread activity tracking (`--t3` or `--no-t3`)
-4. run `tb setup --defaults` with my choices (`--harnesses`, `--preferences`, `--scope`, `--storage`, `--skip-defaults`, `--no-skills`, `--no-plugin`, `--no-upstream`, `--mode`, `--t3`/`--no-t3`).
+   - updates: `notify` by default (options: `notify`, `auto`, `off` via `--updates`)
+4. run `tb setup --defaults` with my choices (`--harnesses`, `--preferences`, `--scope`, `--storage`, `--skip-defaults`, `--no-skills`, `--no-plugin`, `--no-upstream`, `--mode`, `--t3`/`--no-t3`, `--updates`).
 5. run `tb doctor` to verify everything wired up cleanly and summarize what changed.
 ```
 
@@ -105,7 +106,8 @@ scripts/install.sh --setup
 
 | command | what it does |
 | --- | --- |
-| `tb setup` | configure harnesses, preference rules, storage and workflow defaults (`--defaults` skips prompts) |
+| `tb setup` | configure harnesses, preference rules, storage, updates and workflow defaults (`--defaults` skips prompts) |
+| `tb update` | check for or install a new tinderbox release (`--check`, `--dry-run`, `--force`) |
 | `tb doctor` | check installed harnesses, rules, skills and storage (`--online` checks sharing tools) |
 | `tb learn list` | show active global and project preferences for the current directory |
 | `tb learn record` | record a correction or explicit lasting preference (`--explicit`, `--project`, `--global`) |
