@@ -2,7 +2,7 @@
 
 <a href="https://fl1nt.dev"><img src="assets/readme/header.gif" width="760" alt="tinderbox: a shared context layer for your agents. teach it once, use it everywhere."></a>
 
-i got tired of giving every coding agent the same corrections over and over. so i built tinderbox, an agent toolkit and shared context layer that works across your tools.
+tinderbox is a shared layer that sits on top of all of the agents on your machine, a full toolkit that gives agents a loop to remember and save your preferences.
 
 the more you use agents with tinderbox installed, the more they learn how you like things done and hit your standards on the first try.
 

@@ -9,7 +9,7 @@ the panel as a visible placeholder; NONE leaves that piece out. Blank lines spli
 a shared context layer for your agents. teach it once, use it everywhere.
 
 ## pitch
-i got tired of giving every coding agent the same corrections over and over. so i built tinderbox, an agent toolkit and shared context layer that works across your tools.
+tinderbox is a shared layer that sits on top of all of the agents on your machine, a full toolkit that gives agents a loop to remember and save your preferences.
 
 the more you use agents with tinderbox installed, the more they learn how you like things done and hit your standards on the first try.
 
