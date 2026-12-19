@@ -9,17 +9,23 @@ the panel as a visible placeholder; NONE leaves that piece out. Blank lines spli
 a shared context layer for your agents. teach it once, use it everywhere.
 
 ## pitch
-i jump between claude code, codex, opencode and antigravity all day, from my phone as well as my desktop. re-explaining the same preferences to every harness gets old fast, and a green build tells me very little if i still have to check how a UI actually looks on a small screen.
+every time you start a new session or switch coding agents, you end up repeating the same corrections. tinderbox fixes that by giving all of your agents one shared context layer.
 
-i built tinderbox as an agent toolkit and shared context layer across all of my agents. at the center are **preferences** (a shared primitive that turns your corrections into rules every harness reads), paired with reusable skills, opinionated defaults you can make your own, and the `tb` cli.
+the more you use agents with tinderbox installed, the more they learn from your corrections and the better they get at meeting your standards across every tool you use.
 
-it works with or without t3, across whatever harnesses you use (claude code, codex, opencode, antigravity: one, some, or all), on linux, macos and windows.
+install it once, pick your harnesses and defaults in `tb setup`, and work normally. works with claude code, codex, opencode and antigravity (one, some, or all) on linux, macos and windows.
+
+## install-intro
+let your agent install it, or run one command yourself.
+
+## install-notes
+`tb setup` detects your installed harnesses, walks through preferences, storage and workflow defaults (hit enter to keep any default, or pass `--defaults` to skip prompts), and backs up anything it replaces to `~/.local/share/tinderbox/backup/<timestamp>/`.
 
 ## preferences-intro
-preferences are the core primitive in tinderbox. correct an agent and repeated rules become shared context across every harness you use, or mark explicit preferences to apply right away. everything stays local in sqlite by default (or in your own postgres).
+a **preference** is a short rule your agents remember for you. instead of re-explaining your standards every session, tinderbox turns your corrections into shared context that loads automatically across every harness you use.
 
 ## defaults-intro
-tinderbox ships with a set of opinionated defaults aimed at getting agents to validate, test, and review their changes before handing off to you. every default is pre-filled in `tb setup` so you can keep what fits and turn off what doesn't.
+tinderbox comes with a set of workflow defaults aimed at getting agents to verify their own work before handing it back. every default is pre-filled in `tb setup` so you can keep what fits and turn off what doesn't.
 
 <!-- One card per default: "Title: one line", or just a title. -->
 
@@ -45,30 +51,22 @@ only perform git actions when requested
 always back everything in the repo being worked on and official docs
 
 ## flow-intro
-every task goes through the same four layers. the rules and active preferences load first, the router figures out what kind of work it is, and the right skills take it from there.
+every task moves through four layers. your global rules and learned preferences load first, the router picks the workflow, and narrow skills handle the rest.
 
 ## flow-always
-the global rules and active preferences every session starts with, across whichever of claude code, codex, opencode and antigravity you use.
+your rules and active preferences, loaded at the start of every session across whichever harnesses you use.
 
 ## flow-router
 delivery owns the task end to end and hands ui, pr and media work to the skill built for it.
 
 ## flow-method
-native workflows for fixes, features, measurements and reviews, backed by the tb command.
+native workflows for fixes, features, measurements and reviews, backed by `tb`.
 
 ## flow-kits
-narrow skills that load when an agent touches their area.
+narrow skills that load only when an agent touches their area.
 
 ## inside-intro
 NONE
 
 ## autosync-intro
-this repo automatically updates when my agent setup changes.
-
-## install-intro
-this is built around how i work, so make it yours. `tb setup` shows every default up front so you can keep it, change it, or drop it. contributions welcome!
-
-## install-notes
-`tb setup` detects which harnesses you have installed (claude code, codex, opencode, antigravity), configures only the ones you pick, and moves anything it replaces to `~/.local/share/tinderbox/backup/<timestamp>/`. routing and config details are in [docs/ROUTING.md](docs/ROUTING.md).
-
-to give an idea on how to build on top of tinderbox, i also publish my personal adjustments as a reference under [router/personal/flint.md](router/personal/flint.md).
+this repo updates itself automatically when my live setup changes.

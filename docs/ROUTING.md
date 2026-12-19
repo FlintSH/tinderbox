@@ -77,7 +77,7 @@ and re-run `tb setup` whenever you want to change them.
    sessions, and never touch dirty or feature-branch dev checkouts. Run
    `tb update --check` to check immediately or `tb update` to upgrade now.
 
-In interactive terminals, `tb` renders fl1nt-themed output. Pass `--json` (or
+In interactive terminals, `tb` renders formatted terminal output. Pass `--json` (or
 set `TB_FORMAT=json`) for machine-readable output in scripts and agents;
 non-TTY pipes and machine-parsed agent sessions default to JSON automatically.
 
