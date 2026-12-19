@@ -819,3 +819,13 @@ test("whatever a thread does, a whole record has all of it", () => {
   }
   assert.ok(reads > 100, "reads " + reads);
 });
+
+test("bundled skill reads require a successful command in this environment", () => {
+  const item = cmd(1, "/bin/bash -lc 'tb skill delivery'", []);
+  const result = summarize([
+    item, item, cmd(2, "echo tb skill learn", []),
+    { ...cmd(3, "tb skill learn", []), exitCode: 1 },
+    cmd(4, "HOME=/tmp/test tb skill learn", []),
+  ], names);
+  assert.deepEqual([...result.skills], [["delivery", { reads: 1, calls: 0 }]]);
+});

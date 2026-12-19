@@ -246,6 +246,8 @@ export function fold(sum, items, names) {
         ].includes(tool)
       )
         args.forEach(read);
+      if (tool === "tb" && args[0] === "skill" && args.length === 2)
+        skill(args[1], "reads");
       if (tool === "tb" && args[0] === "decision")
         actions.push(["decision", args[1]]);
       if (

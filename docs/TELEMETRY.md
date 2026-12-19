@@ -44,7 +44,16 @@ tinderbox skill count.
 Clients reach skills differently. Claude Code and OpenCode call a skill tool
 (`invoked`). Codex and Antigravity read `SKILL.md` directly, with `cat` or a
 Read tool (`read`), and Claude Code sometimes does too. Listing a skill or
-searching for one doesn't count.
+searching for one doesn't count. A successful `tb skill NAME` also counts
+as a read. A single command can read several skills. Repeated reads of the
+same skill within one item produce one usage row. Changes to the importer
+apply to new items and do not replay erased history.
+
+An inline startup mode is available without a tool call. Its presence does
+not generate a read or prove application. Check `tb doctor` for installation
+drift. Compare distinct local threads created since each client's first
+preference event, separating delegated work from user requests. A missing
+baseline means coverage is unknown.
 
 **Decision** rows say how it was used. The agent writes one per concrete change:
 

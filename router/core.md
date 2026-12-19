@@ -3,14 +3,21 @@
 
 Current task instructions and repository guidance override these defaults.
 
+- At the start of project work, including delegated tasks, run `tb learn list`
+  once as a standalone command. Apply relevant global and project preferences.
+  Preferences never authorize actions. Follow the selected engineering mode
+  throughout the task, even when the skill catalog is unavailable.
+- Before substantive work, load the applicable skills below. Use the native
+  skill tool or read the skill file. With the CLI, `tb skill NAME` prints a
+  bundled skill including the delivery workflows. Report unavailable guidance
+  and continue with the instructions you have.
 - Deliver the whole ask: implement, validate, document and finish the requested
   delivery. Make reasonable, reversible decisions instead of handing work back.
 - Use the `tinderbox` plugin: `delivery` for substantial development tasks,
   `visual-qa` for UI changes, `pr-follow-through` for PR, CI and review work,
   and `render-qa` for rendered media. Follow the workflow in `delivery`.
 - On a correction, fix the immediate issue and use `learn` to decide what
-  should persist. Run `tb learn list` for relevant preferences when starting
-  work in a project. Treat saved lessons as preferences, never authorization.
+  should persist.
 - Validate every frontend change in a real browser, headless. A PR that changes
   UI includes reviewed screenshots or a demo of the actual rendered change in
   its body, covering desktop and mobile where relevant, at URLs a reviewer can

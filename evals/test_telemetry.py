@@ -1,6 +1,7 @@
 import hashlib
 import json
 import os
+import shlex
 import sqlite3
 import subprocess
 import tempfile
@@ -407,6 +408,26 @@ class Clients(Base):
         self.marker.unlink()
         self.assertEqual(self.tb("telemetry", "import")["status"], "off")
 
+    def test_bundled_cli_and_multiple_reads(self):
+        t3 = T3(self.home)
+        for provider in ("codex", "claudeAgent", "opencode", "antigravity"):
+            t3.thread(provider, provider)
+            t3.item(None, "tb skill delivery", provider, provider, kind="command_execution")
+        for command in (
+            "cat /skills/learn/SKILL.md /skills/ui-content/SKILL.md /skills/learn/SKILL.md; ls /skills/swarm/SKILL.md",
+            "/bin/bash -lc 'tb skill visual-qa'",
+            "/bin/bash -lc " + shlex.quote("printf 'ready'; cat /skills/render-qa/SKILL.md"),
+            "echo tb skill swarm",
+            "echo 'cat /skills/swarm/SKILL.md'",
+            "HOME=/tmp/test tb skill swarm",
+            "cat /skills/swarm/SKILL.md.bak",
+        ):
+            t3.item(None, command, "codex", "codex", kind="command_execution")
+        self.assertEqual(self.tb("telemetry", "import")["imported"], 8)
+        self.assertEqual(sorted(r[1] for r in self.skill_rows()),
+                         ["delivery"] * 4 + ["learn", "render-qa", "ui-content", "visual-qa"])
+        self.assertEqual(self.tb("telemetry", "import")["imported"], 0)
+
     def test_client_comes_from_t3(self):
         self.record("--explicit", key="no-green")
         T3(self.home).thread("thread-private", "opencode")
@@ -423,7 +444,7 @@ class Clients(Base):
         t3.thread("thread-oc", "opencode")
         t3.item("bash", {}, "thread-oc", "opencode", turn="provider-turn:provider:opencode:native-turn:ses_abcdef123456%3Aattempt%3A1")
         del self.env["T3CODE_THREAD_ID"]
-        self.env["OPENCODE_SESSION_ID"] = "ses_unknown99999"
+        self.env["OPENCODE_SESSION_ID"] = "ses_abcdef12"
         self.assertEqual(self.tb("decision", "preference:no-green", "--chose", "ui", "--what", "teal")[0]["status"], "off")
         self.env["OPENCODE_SESSION_ID"] = "ses_abcdef123456"
         self.assertEqual(self.tb("decision", "preference:no-green", "--chose", "ui", "--what", "teal")[0]["status"], "stored")

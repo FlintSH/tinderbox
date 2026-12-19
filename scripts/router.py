@@ -15,6 +15,9 @@ and left untouched, so a damaged block never eats the user's own rules.
 """
 import argparse, os, shutil, sys
 
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.realpath(__file__)), "../cli"))
+import startup
+
 BEGIN, END = "<!-- tinderbox:begin", "<!-- tinderbox:end -->"
 
 
@@ -53,12 +56,15 @@ def install(core, targets, backup=None, dry_run=False):
     plans = []
     for target in targets:  # check every target before changing any
         text = read(target) if os.path.exists(target) else ""
+        original = text
+        previous, text = startup.extract(text)
+        mode = startup.render(os.environ.get("TINDERBOX_MODE", previous))
         span = find_block(text, target)
         if span:
             new = text[:span[0]] + block + text[span[1]:]
         else:
             new = block + ("\n" + text if text.strip() else "")
-        plans.append((target, text, new))
+        plans.append((target, original, mode + new))
     for target, text, new in plans:
         verb = "unchanged" if new == text else "update" if text else "create"
         print(f"{verb} {target}")
@@ -76,7 +82,7 @@ def split(sources, core, personal=None):
     src = next((s for s in sources if os.path.exists(s)), None)
     if not src:
         return
-    text = read(src)
+    _, text = startup.extract(read(src))
     span = find_block(text, src)
     if not span:
         print(f"warning: no tinderbox block in {src}; {core} left as is")

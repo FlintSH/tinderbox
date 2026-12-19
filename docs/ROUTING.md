@@ -9,6 +9,31 @@ from a persistent checkout with Python 3.10+ and put `~/.local/bin` on PATH.
 Existing installations should remove their old external playbook plugin in
 each client and archive its rule sheets before running the installer.
 
+## Shared startup
+
+To put a selected engineering mode in the global instructions themselves, run
+this from the persistent checkout after installing the CLI and skills.
+
+```sh
+TINDERBOX_MODE=flint-mode scripts/install.sh --router --opencode --antigravity
+tb doctor
+```
+
+This copies the bundled mode body into a separate managed block on all four
+clients. The next install refreshes each selected mode. Set `TINDERBOX_MODE=`
+to remove the managed mode blocks. Personal instructions remain in place.
+Sync excludes these blocks from both the core and personal exports.
+
+If Codex uses a nonempty `AGENTS.override.md`, refresh it from the base file
+using its owner’s normal process. The installer leaves overrides alone.
+Doctor checks the effective router and mode contents and flags disagreements.
+Start a fresh session to pick up changes. A passing check verifies files,
+not whether a model followed them.
+
+Run `tb learn list` in the project for current rules. Run `tb skill delivery`
+for the bundled instructions and workflows when native discovery is missing.
+This command accepts bundled skill names only. It never takes a file path.
+
 ## From request to evidence
 
 1. Read active preferences with `tb learn list`. Use the [native workflows](../plugins/tinderbox/skills/delivery/workflows.md)

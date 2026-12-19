@@ -10,6 +10,7 @@ import hashlib
 import json
 import os
 import re
+import shlex
 import socket
 import sqlite3
 import uuid
@@ -95,8 +96,8 @@ def t3_thread_for_session(session):
         try:
             row = db.execute(
                 """SELECT thread_id FROM orchestration_v2_projection_turn_items
-                   WHERE provider_turn_id >= ? AND provider_turn_id < ? LIMIT 1""",
-                (prefix, prefix + "\uffff"),
+                   WHERE provider_turn_id = ? OR (provider_turn_id >= ? AND provider_turn_id < ?) LIMIT 1""",
+                (prefix, prefix + "%3A", prefix + "%3B"),
             ).fetchone()
         finally:
             db.close()
@@ -374,11 +375,49 @@ def decisions(args):
 
 SKILL_TOOLS = ("skill", "use_skill")
 READ_TOOLS = ("read", "read_file", "view", "view_file")
-SKILL_FILE = re.compile(r"skills/([a-z0-9][a-z0-9-]{0,63})/SKILL\.md\b")
-READ_COMMAND = re.compile(
-    r"(?:^|[\s;&|(`'\"])(?:cat|sed|head|tail|less|more|bat|nl|awk)\b[^;&|\n]*?"
-    r"skills/([a-z0-9][a-z0-9-]{0,63})/SKILL\.md\b"
-)
+SKILL_FILE = re.compile(r"(?:^|/)skills/([a-z0-9][a-z0-9-]{0,63})/SKILL\.md$")
+READ_COMMANDS = {"cat", "sed", "head", "tail", "less", "more", "bat", "nl", "awk"}
+
+
+def command_skills(text):
+    """Read simple shell commands without executing or scanning quoted examples."""
+    if "skill" not in text or "<<" in text or len(text) > 65536:
+        return
+    source = text
+    if re.match(r"^\s*(?:\S*/)?(?:bash|sh|zsh|fish)\s+-l?c\s+", text):
+        try:
+            wrapper = shlex.split(text)
+        except ValueError:
+            return
+        if len(wrapper) != 3:
+            return
+        source = wrapper[2]
+    lexer = shlex.shlex(source, posix=True, punctuation_chars=";&|\n")
+    lexer.whitespace = " \t\r"
+    lexer.whitespace_split = True
+    try:
+        words = list(lexer)
+    except ValueError:
+        return
+    segment = []
+    for word in words + [";"]:
+        if not re.fullmatch(r"[;&|\n]+", word):
+            segment.append(word)
+            continue
+        if not segment:
+            continue
+        command, *args = segment
+        segment = []
+        tool = command.rsplit("/", 1)[-1]
+        if tool == "tb" and len(args) == 2 and args[0] == "skill":
+            yield args[1]
+        elif tool in READ_COMMANDS:
+            for path in args:
+                match = SKILL_FILE.search(path)
+                if match:
+                    yield match[1]
+
+
 STALE_SECONDS = 24 * 3600
 ITEMS = """
     SELECT i.rowid AS rid, i.turn_item_id, i.thread_id, i.type, i.status,
@@ -413,7 +452,11 @@ def age(value):
 def item_skills(kind, data, known):
     """(event, skill) pairs one T3 item shows, for tinderbox skills only."""
     found = []
+    if data.get("outputIndicatesFailure"):
+        return []
     if kind == "dynamic_tool":
+        if isinstance(data.get("output"), dict) and data["output"].get("success") is False:
+            return []
         tool = str(data.get("toolName") or "").lower()
         args = data.get("input") if isinstance(data.get("input"), dict) else {}
         if tool in SKILL_TOOLS:
@@ -426,7 +469,9 @@ def item_skills(kind, data, known):
                     found.append(("read", match.group(1)))
                     break
     elif kind == "command_execution" and isinstance(data.get("input"), str):
-        found += [("read", name) for name in READ_COMMAND.findall(data["input"])]
+        if data.get("exitCode") not in (None, 0):
+            return []
+        found.extend(("read", name) for name in command_skills(data["input"]))
     seen, out = set(), []
     for pair in found:
         if pair[1] in known and pair not in seen:

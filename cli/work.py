@@ -1,6 +1,7 @@
 import json
 import shutil
 import statistics
+import startup
 import subprocess
 import sys
 import time
@@ -240,9 +241,15 @@ def doctor(args):
             for s in ["learn", "share-file", "flint-mode"]
             if not (skills / s / "SKILL.md").is_file()
         ]
-        installed = (d / rules).is_file() and (ROOT / "router/core.md").read_text() in (
-            d / rules
-        ).read_text()
+        override = d / "AGENTS.override.md"
+        effective = override if name == "codex" and override.is_file() and override.stat().st_size else d / rules
+        text = effective.read_text() if effective.is_file() else ""
+        installed = (ROOT / "router/core.md").read_text() in text
+        try:
+            mode, _ = startup.extract(text)
+            current = startup.render(mode) in text
+        except ValueError:
+            mode, current = None, False
         if name in ("claude", "codex"):
             candidates = list(
                 (d / "plugins/cache/tinderbox/tinderbox").glob(
@@ -260,6 +267,8 @@ def doctor(args):
         agents[name] = dict(
             cli=bool(shutil.which(exe)),
             router=installed,
+            mode=mode,
+            mode_current=current,
             missing=missing,
             native=native,
         )
@@ -273,8 +282,8 @@ def doctor(args):
         agents=agents,
         bridge=bridge().is_file(),
         sharing=connected,
-        ok=all(
-            r["cli"] and r["router"] and r["native"] and not r["missing"]
+        ok=len({r["mode"] for r in agents.values()}) == 1 and all(
+            r["mode_current"] and r["cli"] and r["router"] and r["native"] and not r["missing"]
             for r in agents.values()
         )
         and connected is not False,

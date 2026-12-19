@@ -9,9 +9,18 @@ import compare
 import database
 import learning
 import sharing
+import startup
 import telemetry
 import work
 from common import CONFIG, ROOT, identity, save
+
+
+def skill(args):
+    path = startup.bundled(args.name)
+    body = path.read_text()
+    if args.name == "delivery":
+        body += "\n" + path.with_name("workflows.md").read_text()
+    return telemetry.Raw(body)
 
 
 def run_eval(args):
@@ -65,6 +74,8 @@ def main():
         p.set_defaults(run=fun)
         return p
 
+    p = sub("skill", skill, "Read a bundled skill")
+    p.add_argument("name")
     p = sub("learn", learning.run, "Record, list or undo private preferences")
     learning.register(p)
     p = sub(

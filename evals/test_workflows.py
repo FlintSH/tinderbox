@@ -229,6 +229,37 @@ class Workflow(unittest.TestCase):
             stdout=subprocess.DEVNULL,
         )
 
+    def test_shared_mode_and_private_split(self):
+        targets = [self.home / name for name in (
+            ".claude/CLAUDE.md", ".codex/AGENTS.md", ".config/opencode/AGENTS.md",
+            ".gemini/config/AGENTS.md")]
+        installer = [ROOT / "scripts/install.sh", "--router", "--opencode", "--antigravity"]
+        for mode in ("flint-mode", None):
+            env = self.env.copy()
+            env.pop("TINDERBOX_MODE", None)
+            if mode:
+                env["TINDERBOX_MODE"] = mode
+            subprocess.run(installer, env=env, check=True, stdout=subprocess.DEVNULL)
+        self.assertEqual(len({p.read_text() for p in targets}), 1)
+        self.assertEqual(targets[0].read_text().count("<!-- tinderbox-mode:"), 1)
+        self.assertIn("Start with the requested outcome", targets[0].read_text())
+        targets[0].write_text(targets[0].read_text() + "personal rules\n")
+        subprocess.run([sys.executable, ROOT / "scripts/router.py", "split", targets[0],
+                        "--core", self.home / "core", "--personal", self.home / "personal"], check=True)
+        self.assertEqual((self.home / "core").read_text(), (ROOT / "router/core.md").read_text())
+        self.assertEqual((self.home / "personal").read_text(), "personal rules\n")
+        targets[1].with_name("AGENTS.override.md").write_text("stale override")
+        agents = self.cli("doctor", ok=False)["agents"]
+        self.assertFalse(agents["codex"]["router"])
+        self.assertEqual(agents["opencode"]["mode"], "flint-mode")
+        subprocess.run(installer, env=dict(env, TINDERBOX_MODE=""), check=True, stdout=subprocess.DEVNULL)
+        self.assertTrue(all("tinderbox-mode:" not in p.read_text() for p in targets))
+
+    def test_read_bundled_skill(self):
+        body = subprocess.check_output([ROOT / "bin/tb", "skill", "delivery"], env=self.env, text=True)
+        self.assertIn("# How we work", body)
+        self.cli("skill", "../learn", ok=False)
+
     def test_eval_is_paired(self):
         cases = json.loads((ROOT / "evals/decisions.json").read_text())
         a, k = compare.prompt("old", cases, 2)
