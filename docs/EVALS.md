@@ -15,7 +15,7 @@ Restrict clients with repeated `--agent` flags. A separate signed-in
 Antigravity home can be selected with `TB_AGY_HOME` or a local symlink at
 `~/.config/tinderbox/antigravity-home`. Keep credentials outside this repo.
 
-Each client receives the same twelve fictional scenarios with shuffled choices
+Each client receives the same fourteen fictional scenarios with shuffled choices
 and case order, paired by round. Alternate the order of the two policies.
 Use only baseline text you are willing to send to every selected provider.
 The candidate combines the personal mode, learning workflow and native methods.

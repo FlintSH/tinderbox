@@ -1,13 +1,14 @@
 ---
 name: share-file
-description: Use whenever you are about to give the user a file, even if they never asked for an upload. Share a verified link for deliverables such as videos, images, documents, reports, exports, archives and builds. Extremely small or trivial items can stay inline.
+description: Use when handing the user a finished file they need to receive, such as a video, document, export, archive or build. Share a verified link. Follow any active sharing preference about what stays local. Extremely small or trivial items can stay inline.
 ---
 
 # Share a file
 
 Use the configured `flare` MCP server by default. Apply this when you decide to
 offer a file yourself, including in progress updates. Respect an explicit
-destination, local-only request or sharing restriction.
+destination, local-only request or sharing restriction, including an active
+preference from `tb learn list` that limits what gets uploaded.
 
 - A few copyable lines or a trivial text result can go directly in chat. If
   keeping the file format matters, share a link even when the file is small.

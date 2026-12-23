@@ -96,9 +96,85 @@ class Workflow(unittest.TestCase):
         self.cli("evidence", "missing.png", ok=False)
 
     def test_check_mapping(self):
-        self.cli("bind", "portfolio")
-        self.assertIn("build", self.cli("verify", "--plan"))
+        self.cli("bind", "flare")
+        self.assertIn("lint", self.cli("verify", "--plan"))
         self.assertFalse((self.cwd / ".tinderbox").exists())
+
+    def node_repo(self, lock, scripts):
+        subprocess.run(["git", "init", "-q", self.cwd], check=True, env=self.env)
+        (self.cwd / lock).write_text("")
+        (self.cwd / "package.json").write_text(json.dumps({"scripts": scripts}))
+
+    def test_binding_outlives_its_profile(self):
+        self.node_repo("yarn.lock", {"build": "true"})
+        self.cli("bind", "flare")
+        bindings = self.home / ".config/tinderbox/projects.json"
+        bindings.write_text(bindings.read_text().replace("flare", "moved-away"))
+        self.assertEqual(
+            self.cli("verify", "--plan"), {"build": [["yarn", "run", "build"]]}
+        )
+
+    def checks(self, groups):
+        folder = self.cwd / ".tinderbox"
+        folder.mkdir(exist_ok=True)
+        (folder / "project.json").write_text(json.dumps(groups))
+        # A disposable home has no agents installed, so the overall status fails.
+        return self.cli("doctor", ok=False)["project"]
+
+    def test_doctor_names_stale_checks(self):
+        self.node_repo("bun.lock", {"lint": "true"})
+        stale = self.checks(
+            {
+                "lint": [["pnpm", "run", "lint"]],
+                "gone": [["bun", "run", "typecheck"]],
+                "files": [["bun", "x", "vitest", "run", "tests/old.test.ts"]],
+            }
+        )["stale"]
+        self.assertEqual(len(stale), 3, stale)
+        self.assertIn("uses pnpm, but this repository uses bun", stale[0])
+        self.assertIn("no typecheck script", stale[1])
+        self.assertIn("tests/old.test.ts no longer exists", stale[2])
+
+    def test_doctor_accepts_current_checks(self):
+        self.node_repo("bun.lock", {"lint": "true"})
+        (self.cwd / "tests").mkdir()
+        (self.cwd / "tests/now.test.ts").write_text("")
+        report = self.checks(
+            {
+                "lint": [["bun", "run", "lint"]],
+                "files": [["bunx", "vitest", "run", "tests/now.test.ts"]],
+                "docs": [["npm", "run", "build", "--prefix", "docs/site"]],
+                "other": [["python3", "-m", "unittest"]],
+            }
+        )
+        self.assertEqual(report["stale"], [])
+        self.assertIsNone(report["verify_skill"])
+        skill = self.cwd / ".claude/skills/verify"
+        skill.mkdir(parents=True)
+        (skill / "SKILL.md").write_text("---\nname: verify\n---\n")
+        report = self.cli("doctor", ok=False)["project"]
+        self.assertEqual(report["verify_skill"], ".claude/skills/verify/SKILL.md")
+
+    def test_overlapping_rules_are_named(self):
+        rules = self.home / ".claude/CLAUDE.md"
+        rules.parent.mkdir()
+        rules.write_text(
+            "- Upload every screenshot and report to the gallery\n  by default.\n"
+            "- Prefer small commits.\n"
+        )
+        rule = "Upload to the gallery only finished films. Keep each screenshot and report local."
+        p = subprocess.run(
+            [ROOT / "bin/tb", "learn", "record", "uploads", rule, "--task", "a", "--explicit"],
+            capture_output=True, env=self.env, cwd=self.cwd, text=True, check=True,
+        )
+        self.assertIn("by default.", p.stderr)
+        self.assertNotIn("small commits", p.stderr)
+        self.assertEqual(json.loads(p.stdout)[0]["key"], "uploads")
+        found = self.cli("learn", "overlaps")
+        self.assertEqual([row["key"] for row in found], ["uploads"])
+        self.assertEqual(found[0]["similar"][0]["source"], "instructions")
+        rules.write_text("- Prefer small commits.\n")
+        self.assertEqual(self.cli("learn", "overlaps"), [])
 
     def test_handoff(self):
         self.cli("handoff", "--next", "Replay", "--verified", "Sizes")

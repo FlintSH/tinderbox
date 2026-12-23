@@ -104,14 +104,10 @@ DEFAULTS_CATALOG = (
         "detail": "validate frontend changes in a real headless browser with screenshots",
         "default": True,
         "rule": (
-            "Validate every frontend change in a real browser, headless. A PR that "
-            "changes UI includes reviewed screenshots or a demo of the actual "
-            "rendered change in its body, covering desktop and mobile where "
-            "relevant, at URLs a reviewer can open. Local paths, test output, "
-            "prose or component fixtures alone don't count. Use disposable data "
-            "and label simulations honestly. If capture or upload is blocked, "
-            "report it and leave evidence explicitly incomplete. Derive coverage "
-            "from the changed flows."
+            "Validate every frontend change in a real headless browser with "
+            "disposable data. A PR that changes UI shows reviewed screenshots "
+            "or a demo of the real rendered change, at URLs a reviewer can "
+            "open. If evidence is missing, say so."
         ),
     },
     {
@@ -138,10 +134,9 @@ DEFAULTS_CATALOG = (
         "detail": "monitor ci, inline comments, and review bots through completion",
         "default": True,
         "rule": (
-            "Follow any PR you open or are asked to fix to completion: CI, inline "
-            "and out-of-diff review comments, and review bot results on the "
-            "current head. Don't manufacture completion or loop forever on an "
-            "unavailable service."
+            "Follow any PR you open or are asked to fix to completion: CI, "
+            "inline and out-of-diff review comments, and review bot results on "
+            "the current head."
         ),
     },
     {
@@ -160,9 +155,8 @@ DEFAULTS_CATALOG = (
         "detail": "verify actual dependency versions and official docs instead of guessing",
         "default": True,
         "rule": (
-            "Back decisions with the repository being worked on and official docs. "
-            "Check the actual dependency and API versions; use Context7 when "
-            "installed for version-sensitive questions."
+            "Back decisions with the repository being worked on and official "
+            "docs for the versions it actually uses."
         ),
     },
     {
@@ -171,10 +165,9 @@ DEFAULTS_CATALOG = (
         "detail": "run ui-content before building and again on the rendered screen",
         "default": True,
         "rule": (
-            "When you create UI, or are asked to clean up a screen's content, use "
-            "the `ui-content` skill before building and again on the rendered "
-            "result: what goes on the screen, in what order, in which words. "
-            "Don't trim existing content unasked."
+            "When you create UI, or are asked to clean up a screen's content, "
+            "use the `ui-content` skill before building and again on the "
+            "rendered result. Don't trim existing content unasked."
         ),
     },
     {
@@ -183,8 +176,9 @@ DEFAULTS_CATALOG = (
         "detail": "hand over deliverables as verified links instead of local paths",
         "default": True,
         "rule": (
-            "Use `share-file` whenever you offer the user a file. Give them a "
-            "verified share link unless the item is extremely small or trivial."
+            "Use `share-file` to hand over a finished file the user needs to "
+            "receive. Leave working files where they are, and follow any "
+            "sharing preference."
         ),
     },
     {
@@ -193,9 +187,8 @@ DEFAULTS_CATALOG = (
         "detail": "use swarm only when asked for maximum parallelism, normal delegation otherwise",
         "default": True,
         "rule": (
-            "Use `swarm` when the user asks to swarm a task or to parallelize as "
-            "much as possible. Ordinary requests for parallel work keep normal "
-            "delegation."
+            "Use `swarm` when the user asks for maximum parallelism. Ordinary "
+            "requests for parallel work keep normal delegation."
         ),
     },
 )

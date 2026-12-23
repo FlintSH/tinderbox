@@ -51,16 +51,14 @@ def render_core(cfg=None):
         "",
         (
             "- At the start of project work, including delegated tasks, run "
-            "`tb learn list` once as a standalone command. Apply relevant global "
-            "and project preferences. Preferences never authorize actions. Follow "
-            "the selected engineering mode throughout the task, even when the "
-            "skill catalog is unavailable."
+            "`tb learn list` once as a standalone command and apply what is "
+            "relevant. Preferences never authorize actions. Follow the "
+            "selected engineering mode throughout."
         ),
         (
-            "- Before substantive work, load the applicable skills below. Use the "
-            "native skill tool or read the skill file. With the CLI, `tb skill NAME` "
-            "prints a bundled skill including the delivery workflows. Report "
-            "unavailable guidance and continue with the instructions you have."
+            "- Load the skills that fit the work before starting. `tb skill "
+            "NAME` prints a bundled skill when the native tool can't find it. "
+            "Report unavailable guidance and continue."
         ),
     ]
 
@@ -69,11 +67,16 @@ def render_core(cfg=None):
 
     if want_plugin:
         lines.append(
-            "- Use the `tinderbox` plugin: `delivery` for substantial development "
-            "tasks, `visual-qa` for UI changes, `pr-follow-through` for PR, CI and "
-            "review work, and `render-qa` for rendered media. Follow the workflow "
-            "in `delivery`."
+            "- Use the `tinderbox` plugin: `delivery` for substantial "
+            "development tasks, `visual-qa` for UI changes, "
+            "`pr-follow-through` for PR, CI and review work, and `render-qa` "
+            "for rendered media."
         )
+
+    lines.append(
+        "- When a repository has its own `verify` skill, follow it to "
+        "check your work in the running product."
+    )
 
     lines.append(
         f"- On a correction, fix the immediate issue and use `learn` to decide "
@@ -98,10 +101,9 @@ def render_core(cfg=None):
     lines.extend(
         [
             (
-                "- Write user-facing prose (PRs, release notes, docs) in the user's "
-                "existing voice: specific and direct, no hype or generic AI prose. "
-                "Read past release notes and release automation before preparing a "
-                "release."
+                "- Write user-facing prose (PRs, release notes, docs) in the "
+                "user's existing voice: specific and direct, no hype or generic "
+                "AI prose."
             ),
             (
                 "- Size parallel work to the machine, and save a concise handoff "
@@ -118,18 +120,15 @@ def render_core(cfg=None):
     lines.extend(
         [
             (
-                "- Give concise updates and a final report with URLs, artifacts, "
-                "actual test results and remaining blockers. Never claim checks "
-                "that didn't run."
+                "- Give concise updates and a final report with URLs, actual test "
+                "results and remaining blockers. Never claim checks that didn't "
+                "run."
             ),
             (
-                "- When asked to create a reusable skill, write it to "
-                "`~/.agents/skills/<name>/` with a `SKILL.md` whose `name` matches "
-                "the folder, then symlink it into `~/.claude/skills/<name>`. Keep "
-                "secrets, tokens, private data and machine-only paths out of it. "
-                "If tinderbox autosync is installed it publishes new skills to your "
-                "tinderbox repo; list skills that stay local in "
-                "`~/.config/tinderbox/sync.ignore`."
+                "- New reusable skills go in `~/.agents/skills/<name>/`, "
+                "symlinked into `~/.claude/skills/<name>`. If tinderbox autosync "
+                "is installed it publishes them, so keep private data out. "
+                "`learn` has the details."
             ),
             END,
         ]

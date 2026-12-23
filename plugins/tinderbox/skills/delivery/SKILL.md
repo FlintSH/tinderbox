@@ -33,6 +33,11 @@ personal specifics (machine limits, products, review bots, voice); follow them.
 - For platform targets (game servers, mobile OS versions, browser engines,
   runtimes), check compatibility against the build's actual target and the
   official API. Never test against production as a substitute for a dev instance.
+- Look for the repository's own `verify` skill in `.agents/skills/verify/` or
+  `.claude/skills/verify/`. Read the file directly if your skill list doesn't
+  show it. It says how to start, sign in to and exercise this product, so follow
+  it before inventing a setup. Fix a step that has gone stale as part of the
+  task, and report it.
 - Prefer the repository's test and build commands. Add meaningful regression
   coverage for behavior changes, then test affected integrations. For UI work,
   use `visual-qa` without being reminded.
@@ -49,7 +54,7 @@ personal specifics (machine limits, products, review bots, voice); follow them.
 Read the matching section of [workflows.md](workflows.md). Combine sections
 only when the task needs them. Use the project's own tooling. If `tb` is
 installed, inspect `tb verify --plan` and run the relevant checks in trusted
-worktrees. Record gaps alongside results.
+worktrees. Fix or report any stale check it names. Record gaps alongside results.
 
 | Request | Method |
 | --- | --- |
@@ -59,6 +64,7 @@ worktrees. Record gaps alongside results.
 | Audit, research or comparison | Investigate |
 | PR, review follow-up or release | Check the exact revision |
 | Correction or repeated manual step | Use `learn` |
+| New or outdated `verify` skill | Write down how to verify |
 
 ## Finish
 
@@ -69,6 +75,9 @@ worktrees. Record gaps alongside results.
 - Report actual outcomes: URLs, tested scenarios, evidence links, failures,
   and anything that genuinely needs the user's action. Do not say a preview,
   platform build, release, or review passed without checking it.
+- If the repository has no `verify` skill and you had to work out how to run and
+  check the product, offer to write one from what you just did. Don't add it
+  unasked.
 - Before a context reset or long wait, leave a concise handoff outside tracked
   source, e.g. the task's `.agent-artifacts/HANDOFF.md`. Include branch/worktree,
   objective, completed changes, commands/results, PR/head SHA, blockers, owned

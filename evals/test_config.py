@@ -198,6 +198,19 @@ class RouterGen(unittest.TestCase):
         self.assertEqual(router_gen.render_core(None), expected)
         self.assertEqual(router_gen.render_core(config.default_config()), expected)
 
+    def test_customized_block_keeps_the_stock_wording(self):
+        cfg = config.default_config()
+        cfg["defaults"]["swarm"] = False
+
+        def bullets(text):
+            return {" ".join(b.split()) for b in text.split("<!-- tinderbox:end")[0].split("\n- ")[1:]}
+
+        stock = bullets(router_gen.render_core(None))
+        self.assertEqual(
+            {b.split(":")[0][:40] for b in stock - bullets(router_gen.render_core(cfg))},
+            {"Use `swarm` when the user asks for maximum"[:40], "On a correction, fix the immediate issue"},
+        )
+
     def test_render_core_customized(self):
         cfg = config.default_config()
         cfg["preferences"]["activation"] = "explicit-only"

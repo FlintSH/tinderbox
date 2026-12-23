@@ -4,6 +4,7 @@ import hashlib
 import re
 import sys
 from contextlib import nullcontext
+from pathlib import Path
 
 import config
 import store
@@ -39,6 +40,10 @@ def register(parser):
     )
     cmds.add_parser("list", help="list active preferences for this repository")
     cmds.add_parser("history", help="show all recorded preference observations")
+    cmds.add_parser(
+        "overlaps",
+        help="list active preferences that cover the same ground as another rule",
+    )
     cmds.add_parser("activity", help="show private learning events for this thread")
     cmds.add_parser("applied", help="mark one active preference as used").add_argument(
         "key"
@@ -95,9 +100,98 @@ def params(args):
     return p
 
 
+# Words that carry no topic in a one-line rule.
+STOPWORDS = frozenset(
+    """a about after against all also an and any are as ask asked at avoid be before both but by
+    can check current default do does don each every first for from get give has have how if in
+    instead into is it its keep like make more must never new no not of on one only or other our
+    out over own project read require rule same set should so such task than that the their them
+    then they this those through to under unless until up use user using very want was way what
+    when where which while who with without work write you your""".split()
+)
+
+
+def topics(text):
+    """Content words of a rule, with plain suffixes folded together."""
+    words = set()
+    for word in re.findall(r"[a-z][a-z0-9]+", text.lower()):
+        if len(word) > 4:
+            word = re.sub(r"(ing|ed|es|s|e)$", "", word)
+        elif len(word) > 3:
+            word = word.removesuffix("s")
+        if len(word) > 2 and word not in STOPWORDS:
+            words.add(word)
+    return words
+
+
+def standing_rules():
+    """Bullets of the installed global instructions. Harnesses share one text."""
+    cfg = config.load()
+    chosen = config.configured_harnesses(cfg) or [s["id"] for s in config.HARNESSES]
+    for spec in config.HARNESSES:
+        path = Path.home() / spec["config_dir"] / spec["rules_file"]
+        if spec["id"] not in chosen or not path.is_file():
+            continue
+        # Preferences copied into a startup file are not a second opinion.
+        text = re.sub(
+            r"<!-- private-tb-preferences.*?<!-- /private-tb-preferences[^>]*-->",
+            "",
+            path.read_text(encoding="utf-8"),
+            flags=re.S,
+        )
+        return [
+            " ".join(m[1].split())
+            for m in re.finditer(r"^- (.+(?:\n[ \t]+\S.*)*)", text, re.M)
+        ]
+    return []
+
+
+def similar(rule, others):
+    """Rules sharing enough content words with this one to deserve a look.
+
+    This finds shared subjects. Whether two rules disagree is for the reader.
+    """
+    mine = topics(rule)
+    found = []
+    for source, text in others:
+        theirs = topics(text)
+        shared = mine & theirs
+        if text != rule and len(shared) >= 3 and len(shared) >= 0.25 * min(len(mine), len(theirs)):
+            found.append(dict(source=source, rule=text, shared=sorted(shared)))
+    return sorted(found, key=lambda row: -len(row["shared"]))
+
+
+def overlaps(rows):
+    """Each pair once: preference against preference, then against standing rules."""
+    result = []
+    standing = [("instructions", text) for text in standing_rules()]
+    for i, row in enumerate(rows):
+        others = [("preference " + r["key"], r["rule"]) for r in rows[i + 1 :]]
+        found = similar(row["rule"], others + standing)
+        if found:
+            result.append(dict(key=row["key"], rule=row["rule"], similar=found))
+    return result
+
+
+def warn_similar(rows, key):
+    """After a new correction, name the rules it might contradict."""
+    for row in rows:
+        if row["key"] != key:
+            continue
+        others = [("preference " + r["key"], r["rule"]) for r in rows if r["key"] != key]
+        others += [("instructions", text) for text in standing_rules()]
+        for hit in similar(row["rule"], others)[:3]:
+            print(
+                f"tinderbox: check this against an existing rule ({hit['source']}): {hit['rule']}",
+                file=sys.stderr,
+            )
+
+
 def run(args):
     if args.action == "activity":
         return telemetry.activity()
+    if args.action == "overlaps":
+        return overlaps(active_preferences())
     p = params(args)
     token = telemetry.thread()
     if args.action in ("list", "history"):
@@ -118,6 +212,8 @@ def run(args):
         result, events = apply(db, p, token)
     store.save_snapshot(db, getattr(db, "active_lessons", None))
     telemetry.log(events, token, db)
+    if p["action"] == "record":
+        warn_similar(result, p["key"])
     return result
 
 
@@ -256,8 +352,8 @@ def change_event(db, event, observation_id):
     return event, a["key"], observation_id, active
 
 
-def lookup(key):
-    """The active preference for KEY here, from the store or its snapshot."""
+def active_preferences():
+    """Active preferences here, from the store or its snapshot. Not logged as a read."""
     try:
         db = store.connect()
         rows = db.rows(
@@ -267,7 +363,12 @@ def lookup(key):
         rows = (store.load_snapshot() or {}).get("lessons")
         if rows is None:
             raise
-    return only(summarize(rows, identity(), "list"), key)[0]
+    return summarize(rows, identity(), "list")
+
+
+def lookup(key):
+    """The active preference for KEY here, from the store or its snapshot."""
+    return only(active_preferences(), key)[0]
 
 
 def offline(p, token, error):

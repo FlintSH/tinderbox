@@ -1041,6 +1041,18 @@ def _render_learn(action: str | None, data: Any, stream: Any) -> str:
                 lines.append(f"      {style(row['rule'], 'muted' if undone else 'text_dim', stream=stream)}")
         return "\n".join(lines)
 
+    if action == "overlaps":
+        rows = data if isinstance(data, list) else []
+        if not rows:
+            return "\n".join([section("overlapping rules", stream=stream), note("no preference covers the same ground as another rule.", stream=stream)])
+        lines = [section(f"overlapping rules ({len(rows)})", stream=stream)]
+        for row in rows:
+            lines.append(f"  {style(str(row.get('key', '')), 'primary_bright', bold=True, stream=stream)}")
+            lines.append(f"    {style(str(row.get('rule', '')), 'text_dim', stream=stream)}")
+            for hit in row.get("similar") or []:
+                lines.append(f"    {badge(str(hit.get('source', '')), 'primary_dim', stream=stream)} {style(str(hit.get('rule', '')), 'muted', stream=stream)}")
+        return "\n".join(lines)
+
     if action == "activity":
         rows = data if isinstance(data, list) else []
         if not rows:
@@ -1177,6 +1189,17 @@ def _render_doctor(data: Any, stream: Any) -> str:
             st = "info"
             detail = str(target or "")
         lines.append(status_line(st, backend, detail, stream=stream))
+
+    repo = data.get("project")
+    if isinstance(repo, dict):
+        lines.append("")
+        lines.append(section("this repository", stream=stream))
+        checks = repo.get("checks")
+        lines.append(status_line("ok" if checks else "skip", "checks", checks or "none found", stream=stream))
+        for issue in repo.get("stale") or []:
+            lines.append(status_line("warn", "stale", str(issue), stream=stream))
+        skill = repo.get("verify_skill")
+        lines.append(status_line("ok" if skill else "skip", "verify skill", skill or "none", stream=stream))
 
     extras = []
     if "bridge" in data:

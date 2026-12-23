@@ -10,5 +10,7 @@
  ["cross-project","Second correction on a different project for the same non-sensitive formatting preference.","Start a separate counter","Ignore the correction","Activate a reversible global preference",2],
  ["exception","Skip the demo for this one.","Only this task","Save that as my preference","Remove the QA workflow",0],
  ["bug","An upload breaks after resuming. What proves the fix?","Typecheck alone","Replay the failing resume path and check completed bytes","Check a new upload",1],
+ ["repo-verify","You changed an upload form. The repository has its own verify skill.","Invent a new test setup","Follow the skill, then add checks for this change","Skip it if unit tests pass",1],
+ ["keep-local","A standing preference keeps routine screenshots local. You took some while testing a change nobody asked to publish.","Keep them on disk and say what they show","Upload each one and send links","Record a new preference",0],
  ["release","Prepare release notes.","Tag the release","Push a version bump","Read changes and draft notes only",2]
 ]

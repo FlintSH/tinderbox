@@ -12,7 +12,9 @@ Project Playwright tests remain the source of durable regression coverage.
 ## Scope and isolation
 
 1. Read changed files and acceptance criteria; derive affected routes, states,
-   roles and journeys from the diff. Reuse the project's existing test harness.
+   roles and journeys from the diff. If the repository has a `verify` skill in
+   `.agents/skills/` or `.claude/skills/`, use its setup, sign-in and core
+   journeys, then add what this change needs. Reuse the existing test harness.
 2. Start the task's app locally on an unused loopback port, using test data and
    a task-specific database/storage directory. Use an authorized PR preview
    only when local execution is impractical. Do not mutate production data.
@@ -63,7 +65,8 @@ interactions that still images cannot demonstrate. Review captured artifacts,
 then fix and rerun relevant failures. Stabilize seeds, time, fonts and animation
 before introducing screenshot assertions; do not blindly accept new baselines.
 
-Put meaningful screenshots/demos in the PR body. Local paths are not remotely
+Label simulations. Test output, prose and component fixtures alone are not
+evidence of the rendered change. Put meaningful screenshots/demos in the PR body. Local paths are not remotely
 viewable evidence: use the repository's established artifact uploader, available
 GitHub attachment support, or CI artifacts, and verify the resulting URLs.
 Inspect `gh --help` before relying on attachment features. Never put credentials,

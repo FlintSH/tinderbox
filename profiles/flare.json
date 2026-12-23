@@ -1,5 +1,6 @@
 {
-  "upload": [["pnpm", "test", "__tests__/mcp/uploads.test.ts", "__tests__/mcp/fixed-upload.test.ts", "__tests__/mcp/upload-guard.test.ts"]],
-  "lint": [["pnpm", "run", "lint"]],
-  "tests": [["pnpm", "test"]]
+  "upload": [["bun", "x", "vitest", "run", "__tests__/mcp/uploads.test.ts", "__tests__/mcp/fixed-upload.test.ts", "__tests__/mcp/upload-guard.test.ts"]],
+  "types": [["bun", "--bun", "x", "tsc", "--noEmit"]],
+  "lint": [["bun", "run", "lint"]],
+  "tests": [["bun", "x", "vitest", "run"]]
 }

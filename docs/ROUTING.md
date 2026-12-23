@@ -136,6 +136,15 @@ Project checks live in `.tinderbox/project.json` or in [profiles](../profiles).
 Use `tb bind PROFILE` in a checkout to map its Git directory privately for all
 worktrees. No product file changes. An explicit project file wins. Otherwise
 the CLI detects Gradle, Maven or package scripts when no mapping exists.
+Prefer the project file: it changes in the same commit as the commands it runs.
+`tb verify` and `tb doctor` warn when a check uses a different package manager
+from the repository, a missing package script or a deleted test file. Warnings
+don't change the exit status.
+
+A repository can also carry a `verify` skill in `.agents/skills/verify/` or
+`.claude/skills/verify/` that explains how to run and exercise the product.
+`delivery` and `visual-qa` follow it when present, and `tb doctor` shows whether
+the current repository has one.
 Each group is an array of argv arrays run in order at the repo root, for example
 `{"tests":[["npm","test"]]}`. Inspect unfamiliar projects before running code.
 For plugins, check the target server version and exercise startup and commands
@@ -165,6 +174,9 @@ changed to `project` by re-running `tb setup`; inspect with `tb config show`
 or reset with `tb config reset`). Override per record with
 `--project` or `--global`. `tb learn history` shows IDs. `tb learn undo ID`
 removes one observation from the count. `tb learn restore ID` reinstates it.
+Recording a preference prints existing rules on the same subject, from other
+preferences and your global instructions. `tb learn overlaps` lists all of them.
+It matches shared words, so it finds candidates to read, not proven conflicts.
 The CLI counts what agents record. It does not mine private chats.
 The [registry](../lessons/registry.json) connects public examples to checks.
 Private records, handoffs, receipts, hashes and comparison results live in

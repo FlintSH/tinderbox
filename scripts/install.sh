@@ -191,7 +191,7 @@ if [ "$DO_AUTOSYNC" = 1 ]; then
       "[Service]" "Type=oneshot" "Environment=TINDERBOX_REMOTE=$REMOTE" "Environment=PATH=$PATH" \
       "ExecStart=$CLONE/scripts/autosync.sh" > "$UNITS/tinderbox-autosync.service"
     printf '%s\n' "[Unit]" "Description=Run tinderbox-autosync every 10 minutes" "" \
-      "[Timer]" "OnBootSec=5min" "OnUnitInactiveSec=10min" "Persistent=true" "" \
+      "[Timer]" "OnActiveSec=5min" "OnUnitInactiveSec=10min" "Persistent=true" "" \
       "[Install]" "WantedBy=timers.target" > "$UNITS/tinderbox-autosync.timer"
   fi
   run systemctl --user daemon-reload

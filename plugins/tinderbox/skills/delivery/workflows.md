@@ -49,3 +49,23 @@ a push. If a review lands after merge, trace each finding on the current base
 before proposing a follow-up. For releases, inspect the actual release trigger,
 last tag, migration path and user-visible changes. Match the repository's voice.
 A request to prepare notes does not authorize publishing.
+
+## Write down how to verify
+
+A `verify` skill takes an agent with no context from a fresh checkout to a
+checked result in the running product. Keep the file in
+`.agents/skills/verify/SKILL.md` and link `.claude/skills/verify` to it, so
+every client finds one copy. Base it on steps that worked, then follow it
+literally from a clean state and fix whatever you had to improvise. Cover:
+
+- starting and stopping the product with disposable data, on ports and storage
+  that don't collide with other worktrees
+- getting a signed-in test account, without real credentials
+- the few journeys that must always work, and how to pick more from the diff
+- what counts as a pass, and the evidence to report
+- traps that have cost time before, each with its fix
+
+Prove it can fail: break one covered behavior, confirm the steps catch it, then
+revert. Put repeatable commands in `.tinderbox/project.json` as named groups, so
+`tb verify` runs them and they change with the code. The skill points to that
+file instead of repeating it.

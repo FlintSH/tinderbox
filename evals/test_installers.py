@@ -592,7 +592,7 @@ class InstallersTest(unittest.TestCase):
             self.assertTrue((data_root / ".agents/plugins/marketplace.json").is_file())
             self.assertTrue((data_root / "router/core.md").is_file())
             self.assertTrue((data_root / "upstream/sources.json").is_file())
-            self.assertTrue((data_root / "profiles/portfolio.json").is_file())
+            self.assertTrue((data_root / "profiles/flare.json").is_file())
             self.assertTrue((data_root / "lessons/registry.json").is_file())
 
             tb_bin = venv / "bin/tb"

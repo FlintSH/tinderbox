@@ -1,5 +1,6 @@
 import json
 import os
+import re
 import shutil
 import statistics
 import subprocess
@@ -14,43 +15,120 @@ import store
 from common import CONFIG, ROOT, STATE, digest, git, identity, project, save
 
 
-def profile():
-    file = project() / ".tinderbox/project.json"
+LOCKFILES = {
+    "pnpm-lock.yaml": "pnpm",
+    "bun.lock": "bun",
+    "bun.lockb": "bun",
+    "yarn.lock": "yarn",
+    "package-lock.json": "npm",
+}
+RUNNERS = {"pnpx": "pnpm", "bunx": "bun", "npx": "npm"}
+
+
+def package_json(root):
+    """The root package.json, or an empty dict when absent or unreadable."""
+    try:
+        data = json.loads((root / "package.json").read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}
+    return data if isinstance(data, dict) else {}
+
+
+def package_managers(root):
+    """Package managers this repository declares, by field first, then lockfile."""
+    declared = str(package_json(root).get("packageManager") or "").split("@")[0]
+    if declared:
+        return [declared]
+    return list(dict.fromkeys(m for f, m in LOCKFILES.items() if (root / f).exists()))
+
+
+def resolve_profile():
+    """(checks, where they came from) for the current repository."""
+    root = project()
+    file = root / ".tinderbox/project.json"
     if file.exists():
-        return json.loads(file.read_text())
+        return json.loads(file.read_text(encoding="utf-8")), ".tinderbox/project.json"
     alias = CONFIG / "projects.json"
     chosen = json.loads(alias.read_text()).get(identity()) if alias.exists() else None
-    if chosen:
-        return json.loads((ROOT / "profiles" / (chosen + ".json")).read_text())
-    if (project() / "gradlew").is_file():
-        return {"gradle": [["./gradlew", "check"]]}
-    if (project() / "pom.xml").is_file():
-        return {
-            "maven": [["./mvnw" if (project() / "mvnw").exists() else "mvn", "verify"]]
-        }
-    package = project() / "package.json"
-    if package.exists():
-        data = json.loads(package.read_text())
-        manager = data.get("packageManager", "").split("@")[0]
-        if not manager:
-            manager = next(
-                (
-                    m
-                    for m, f in [
-                        ("pnpm", "pnpm-lock.yaml"),
-                        ("bun", "bun.lock"),
-                        ("yarn", "yarn.lock"),
-                    ]
-                    if (project() / f).exists()
-                ),
-                "npm",
-            )
+    bound = ROOT / "profiles" / f"{chosen}.json"
+    # A profile that has moved into its repository leaves old bindings behind.
+    if chosen and bound.is_file():
+        return json.loads(bound.read_text(encoding="utf-8")), f"profiles/{chosen}.json"
+    if (root / "gradlew").is_file():
+        return {"gradle": [["./gradlew", "check"]]}, "detected"
+    if (root / "pom.xml").is_file():
+        maven = "./mvnw" if (root / "mvnw").exists() else "mvn"
+        return {"maven": [[maven, "verify"]]}, "detected"
+    if (root / "package.json").exists():
+        manager = (package_managers(root) or ["npm"])[0]
+        scripts = package_json(root).get("scripts", {})
         return {
             key: [[manager, "run", key]]
             for key in ["lint", "typecheck", "test", "build"]
-            if key in data.get("scripts", {})
-        }
-    return {}
+            if key in scripts
+        }, "detected"
+    return {}, None
+
+
+def profile():
+    return resolve_profile()[0]
+
+
+def stale_checks(groups, root):
+    """Reasons the named checks no longer match the repository they run in."""
+    issues = []
+    managers = package_managers(root)
+    scripts = package_json(root).get("scripts") or {}
+    if not isinstance(groups, dict):
+        return issues
+    for name, commands in groups.items():
+        for cmd in commands if isinstance(commands, list) else []:
+            if not isinstance(cmd, list) or not cmd or not all(isinstance(x, str) for x in cmd):
+                continue
+            # Commands aimed at another folder follow that folder's package manager.
+            if any(re.match(r"(--prefix|--cwd|--dir|-C)(=|$)", x) for x in cmd):
+                continue
+            manager = RUNNERS.get(cmd[0], cmd[0])
+            if manager in LOCKFILES.values() and managers and manager not in managers:
+                issues.append(
+                    f"{name}: uses {cmd[0]}, but this repository uses {' and '.join(managers)}"
+                )
+            if (
+                cmd[0] in LOCKFILES.values()
+                and len(cmd) > 2
+                and cmd[1] == "run"
+                and scripts
+                and not cmd[2].startswith("-")
+                and cmd[2] not in scripts
+                and not (root / cmd[2]).exists()
+            ):
+                issues.append(f"{name}: package.json has no {cmd[2]} script")
+            for arg in cmd[1:]:
+                if re.fullmatch(r"[\w@.-]+(/[\w@.-]+)+\.(test|spec)\.\w+", arg) and not (root / arg).exists():
+                    issues.append(f"{name}: {arg} no longer exists")
+    return list(dict.fromkeys(issues))
+
+
+def verify_skill(root):
+    """The repository's own verify skill, relative to its root."""
+    for base in (".agents/skills", ".claude/skills"):
+        path = root / base / "verify/SKILL.md"
+        if path.is_file():
+            return path.relative_to(root).as_posix()
+    return None
+
+
+def project_health():
+    """What `tb doctor` reports about the repository it runs in. Advisory only."""
+    if not git("rev-parse", "--show-toplevel"):
+        return None
+    root = project()
+    try:
+        groups, source = resolve_profile()
+        issues = stale_checks(groups, root)
+    except (OSError, ValueError) as error:
+        source, issues = None, [f"checks could not be read: {error}"]
+    return dict(checks=source, verify_skill=verify_skill(root), stale=issues)
 
 
 def verify(args):
@@ -72,6 +150,8 @@ def verify(args):
         for cmds in plan.values()
     ):
         raise ValueError("Expected named groups of nonempty argument arrays")
+    for issue in stale_checks(plan, project()):
+        print(f"tinderbox: stale check, {issue}", file=sys.stderr)
     if args.plan:
         return plan
     if not 1 <= args.repeat <= 30:
@@ -391,5 +471,6 @@ def doctor(args):
         storage=storage,
         bridge=bridge().is_file(),
         sharing=connected,
+        project=project_health(),
         ok=ok,
     )

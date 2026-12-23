@@ -159,9 +159,10 @@ interactive in your terminal, clean `--json` for scripts and agents.
 | --- | --- |
 | `tb setup` | configure agents, preferences, storage, updates and workflow defaults (`--defaults` skips prompts) |
 | `tb update` | check for or install a new tinderbox release (`--check`, `--dry-run`, `--force`) |
-| `tb doctor` | check installed agents, rules, skills and storage |
+| `tb doctor` | check installed agents, rules, skills, storage and this repository's checks |
 | `tb learn list` | show active preferences for the current directory |
 | `tb learn record` | record a correction or explicit preference (`--task`, `--explicit`, `--project`, `--global`) |
+| `tb learn overlaps` | list preferences that cover the same ground as another rule |
 | `tb config show` | view current settings |
 | `tb verify` | run project checks (`--plan` previews them) |
 | `tb share <file>` | upload a deliverable and return a verified link |
