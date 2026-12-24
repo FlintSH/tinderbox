@@ -16,9 +16,6 @@ Resolve all paths relative to this skill directory. Exact byte sizes, dimensions
 | File | Dimensions & frames | Role |
 |---|---|---|
 | [blue-bg.gif](../assets/images/blue-bg.gif) | `640x400`, 40 frames, `60ms` delay | Primary pixel night-sky animation. On v2 web, placed on `html::before` (`center bottom / cover no-repeat`, `image-rendering: pixelated`, `filter: saturate(0.82) hue-rotate(16deg) brightness(0.86)`) beneath the quiet indigo `html::after` veil. |
-| [blue-bg.png](../assets/images/blue-bg.png) | Static PNG | Static desktop wallpaper counterpart (used by Hyprlock and static graphics). |
-| [blue-bg-2560.png](../assets/images/blue-bg-2560.png) | Static PNG (`2560px` wide) | High-resolution static pixel-sky asset for wide banners, decks, or wallpapers. |
-| [terminal-scanlines.png](../assets/images/terminal-scanlines.png) | `1x2` tile | Kitty terminal scanline tile (`(13,11,22)` and `(0,0,0)` rows); for terminal rice only, not web cards. |
 | [enderman.gif](../assets/images/enderman.gif) | `188x200`, 12 frames, `150ms` delay | Contextual `fl1nt.dev` game-character flourish (desktop sidebar bottom; hidden on mobile). Not a general brand mascot. |
 | [cursors/Normal.png](../assets/images/cursors/Normal.png) (+ 16 role PNGs) | PNG cursor set | Original site remote-cursor set preserved unchanged in v2 (`Normal`, `Link_Select`, `Text_Select`, `Busy`, `Waiting_In_Background`, `Move`, `Precision_Select`, `Unavailable`, `Help_Select`, `Alternate_Select`, resize variants, `Handwriting`, `Location_Select`, `Person_Select`). |
 
@@ -32,11 +29,8 @@ Bundled under `assets/fonts/`:
   - `flint-pixel.woff2` (`3,520` bytes) and `flint-pixel.ttf` (`9,008` bytes): custom **`Flint Pixel`** display font created specifically for `fl1nt.dev` v2 headings, post titles, and big telemetry counters (replaces v1 `Handjet`). Register with `font-family: 'Flint Pixel'; font-weight: 400 800; font-display: swap;`.
 - **v2 UI, prose, and code:**
   - **`JetBrains Mono`** (`400`, `500`, `600`, `700`, plus italic `400`): primary web body, UI, navigation, `//` headings, and code font (loaded via Google Fonts stylesheet in v2 web or installed locally). Fallback stack: `ui-monospace, SFMono-Regular, monospace`.
-- **Desktop rice & legacy terminal compatibility:**
-  - `terminusttf-4.49.3-webfont.woff2` / `.woff`, `TerminusTTF-*.ttf`, and [OFL-Terminus.txt](../assets/fonts/OFL-Terminus.txt) (SIL OFL 1.1). Retained for the desktop/Kitty rice baseline and SVG diagrams that depend on Terminus advance metrics; do not use Terminus as the primary v2 web body font.
-  - `SpaceMono-*.ttf` and [OFL-SpaceMono.txt](../assets/fonts/OFL-SpaceMono.txt) (SIL OFL 1.1). Retained alongside desktop rice fallbacks.
 
-Keep `OFL-*.txt` license files beside any copied third-party font files. Always verify in the rendered renderer/browser that `Flint Pixel` and `JetBrains Mono` actually loaded instead of silently falling back to system monospace.
+Always verify in the rendered renderer/browser that `Flint Pixel` and `JetBrains Mono` actually loaded instead of silently falling back to system monospace.
 
 ## Token exports
 

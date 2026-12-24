@@ -1,56 +1,15 @@
 {
   "verified": "2026-12-24",
-  "rice_baseline_verified": "2026-09-20",
   "assets": [
     {
-      "path": "assets/fonts/OFL-SpaceMono.txt",
-      "bytes": 4392,
-      "sha256": "8e4ee42b2553e1e01504e61cb0d46d148cd8c9e5eacaa3622a7df2d4f2955b9f"
+      "path": "assets/tokens.css",
+      "bytes": 1628,
+      "sha256": "2db17ada69836a64d25063d0ea3fec68283396bb461e28fcadb452b76d1fa242"
     },
     {
-      "path": "assets/fonts/OFL-Terminus.txt",
-      "bytes": 4570,
-      "sha256": "bad278e9c6ac3cfcf8230e279be8b339901c6c64cc9c5c19414c047bf55fc02c"
-    },
-    {
-      "path": "assets/fonts/SpaceMono-Bold.ttf",
-      "bytes": 98232,
-      "sha256": "405e73d41afb7e5906efce206a326af5c956f38e255f35421c260e861e599c59"
-    },
-    {
-      "path": "assets/fonts/SpaceMono-BoldItalic.ttf",
-      "bytes": 111904,
-      "sha256": "cdcc95eddee312879a9728494e595f591cb159f3f276d79bc58673dec7e57138"
-    },
-    {
-      "path": "assets/fonts/SpaceMono-Italic.ttf",
-      "bytes": 121396,
-      "sha256": "eca264c8690a91fe837d19a6badf2d88961610c4c8aafcb196526192a9f258c5"
-    },
-    {
-      "path": "assets/fonts/SpaceMono-Regular.ttf",
-      "bytes": 99356,
-      "sha256": "95837e182baeeada83368f7748db28357f0a1b75c6b84ff7065b5edf933c8e18"
-    },
-    {
-      "path": "assets/fonts/TerminusTTF-4.49.3.ttf",
-      "bytes": 500668,
-      "sha256": "f668ad7884635e112bcfa2ced6ccb9550128f643bf539cb049bd90bd8afbf4b3"
-    },
-    {
-      "path": "assets/fonts/TerminusTTF-Bold-4.49.3.ttf",
-      "bytes": 500572,
-      "sha256": "6be22b2f690c54a848da85cbbb2461843105214ef74f4a71ba139fbeecb25ef5"
-    },
-    {
-      "path": "assets/fonts/TerminusTTF-Bold-Italic-4.49.3.ttf",
-      "bytes": 546696,
-      "sha256": "115392036be665973d8dae3038708ce173f14af6b1888bdf3817961c23535be6"
-    },
-    {
-      "path": "assets/fonts/TerminusTTF-Italic-4.49.3.ttf",
-      "bytes": 525996,
-      "sha256": "525ee0ced02939f1a0eedb7f56be5328d255aa49d96cd5bc48070b6d276585c2"
+      "path": "assets/tokens.json",
+      "bytes": 1931,
+      "sha256": "b724d1c6d258d6ab0e2187ee75fdb6d6733cbade807b172c42538a310a369354"
     },
     {
       "path": "assets/fonts/flint-pixel.ttf",
@@ -63,31 +22,12 @@
       "sha256": "3dd4d6fc0b4154fb1d8ca4b893723f3e970cc10cc0069b9fb61fb3c44744a304"
     },
     {
-      "path": "assets/fonts/terminusttf-4.49.3-webfont.woff",
-      "bytes": 24192,
-      "sha256": "106d93176c5ca2141f63a8ae1d4d2c1ff2fd88773dd551ece207627b34b6c4c7"
-    },
-    {
-      "path": "assets/fonts/terminusttf-4.49.3-webfont.woff2",
-      "bytes": 18404,
-      "sha256": "90261dfbff3cf25a6ba13d59bc6265533f581e8063976e46d5dfdad08f4aa220"
-    },
-    {
       "path": "assets/images/avatarv3-og.png",
       "bytes": 8974,
       "sha256": "bd48f0004e495dcd18019605e7c87f432bbaef7e2f630eba10fdc26828811eb6",
       "width": 82,
       "height": 82,
       "mode": "RGB",
-      "frames": 1
-    },
-    {
-      "path": "assets/images/blue-bg-2560.png",
-      "bytes": 19453,
-      "sha256": "87008295fa3b4329509ba3d3e71db8237b0c7e462292a4ec18aa83e99a0951ab",
-      "width": 2560,
-      "height": 1440,
-      "mode": "P",
       "frames": 1
     },
     {
@@ -99,15 +39,6 @@
       "mode": "P",
       "frames": 40,
       "frame_delay_ms": 60
-    },
-    {
-      "path": "assets/images/blue-bg.png",
-      "bytes": 5546,
-      "sha256": "efab2396fbf7b42f8cfb6a9a293f720d51c9a1d02c07a4c09ea3426d5cab34fa",
-      "width": 640,
-      "height": 400,
-      "mode": "P",
-      "frames": 1
     },
     {
       "path": "assets/images/enderman.gif",
@@ -146,15 +77,6 @@
       "mode": "P",
       "frames": 38,
       "frame_delay_ms": 240
-    },
-    {
-      "path": "assets/images/terminal-scanlines.png",
-      "bytes": 316,
-      "sha256": "0c5bd8d7b557985e857dbfe5d59e5a2eb8b5e7527b70c365b3d9e041274789c6",
-      "width": 1,
-      "height": 2,
-      "mode": "P",
-      "frames": 1
     },
     {
       "path": "assets/images/cursors/Alternate_Select.png",

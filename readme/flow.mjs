@@ -36,7 +36,7 @@ export const flowAlt = (layers) => "How a task flows through tinderbox, in four 
 
 export function flowSvg(root, layers, theme) {
   const t = THEMES[theme];
-  const font = readFileSync(join(root, "skills/fl1nt-design-v2/assets/fonts/terminusttf-4.49.3-webfont.woff2")).toString("base64");
+  const font = readFileSync(join(root, "readme/fonts/terminusttf-4.49.3-webfont.woff2")).toString("base64");
   const color = (k) => (k === "own" ? t.own : k === "up" ? t.up : t.ps);
   const pill = (n, y, hub = false) =>
     `<rect x="${n.x}" y="${y}" width="${n.w}" height="${PILL_H}" rx="4" fill="${hub ? t.hubFill : t.fill}" stroke="${hub ? t.hubLine : color(n.kind)}" stroke-width="${hub ? 2 : 1.25}"/>`

@@ -1,7 +1,6 @@
 # Evidence, coverage, and verification (v2)
 
 Primary v2 web investigation date: **2026-12-24** (verified on branch `feat/flint-reimagined`, PR #107).
-Desktop rice baseline date: **2026-09-20** (carried forward from the retired v1 capture).
 
 ## How v2 facts were established
 
@@ -17,8 +16,7 @@ Desktop rice baseline date: **2026-09-20** (carried forward from the retired v1 
 |---|---|
 | [computed.json](evidence/computed.json) | Live Chromium computed typography, colors, borders, radii, shadows, loaded fonts, and `0px` overflow across desktop and mobile v2 routes |
 | [interactions.json](evidence/interactions.json) | Measured hover states on inactive nav links and `.banner-cta` |
-| [manifest.json](evidence/manifest.json) | Exact file sizes, dimensions, frame counts, frame delays, and SHA-256 hashes for all 40 bundled asset files |
-| [hypr-runtime.json](evidence/hypr-runtime.json), [rofi-resolved.rasi](evidence/rofi-resolved.rasi), [rofi-fonts.txt](evidence/rofi-fonts.txt) | Carried-forward 2026-09-20 desktop rice runtime evidence |
+| [manifest.json](evidence/manifest.json) | Exact file sizes, dimensions, frame counts, frame delays, and SHA-256 hashes for all 27 bundled v2 asset files |
 
 ## Visually reviewed screenshots
 
@@ -33,15 +31,13 @@ Desktop rice baseline date: **2026-09-20** (carried forward from the retired v1 
 | [post.png](screenshots/post.png) | `1440x1100` | Browser-window article frame, `Flint Pixel` title, `JetBrains Mono` reading rhythm |
 | [guestbook.png](screenshots/guestbook.png) | `1440x1100` | Compose form, `--bg-primary` inputs, solid `--primary` submit button, clean hairline entry list |
 | [journal.png](screenshots/journal.png) | `1440x1100` | `~/journal.log` hero, Midnight Violet heatmap intensity ramp, feed entries |
-| [kitty.png](screenshots/kitty.png), [rofi.png](screenshots/rofi.png) | Desktop | 2026-09-20 desktop terminal and launcher captures |
 
 ## Source snapshots
 
 Bundled under `references/source/web/` (v2): `style-new.css`, `mobile.css`, `crt.css`, `index.ejs`, `about.ejs`, `blog.ejs`, `post.ejs`, `guestbook.ejs`, `journal.ejs`, and `partials/{header,nav,sidebar,footer,metadata}.ejs`.
-Bundled under `references/source/rice/` (2026-09-20 baseline): Hyprland, Waybar, Kitty, Starship, Rofi, SwayNC, Btop, Cava, Quickshell, and toolkit configs.
 
 ## Coverage limits
 
 - **No light-mode palette or CMYK print spec** exists in v2; adapt deliberately and disclose it when a deliverable requires light mode or print.
-- **Desktop rice configs** were last captured on 2026-09-20 under v1 tokens; use [rice.md](rice.md)'s v2 color mapping table when styling new desktop or terminal components in v2 Midnight Violet.
+- **No desktop or terminal dotfile profile** is bundled yet because the Linux desktop environment has not been updated to the v2 brand kit. Adapt from the v2 web tokens in [tokens.css](../assets/tokens.css) and disclose the adaptation when styling desktop or terminal surfaces.
 - **Retired v1 routes** (`/listening`, `/hypersignal`) are intentionally omitted.

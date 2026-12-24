@@ -5,12 +5,12 @@ description: Apply the fl1nt.dev v2 design language (Midnight Violet surfaces, F
 
 # fl1nt.dev design language (v2)
 
-Treat fl1nt.dev as the user's personal brand across media. This skill replaces the retired v1 `fl1nt-design` skill and records the redesigned v2 web language inspected on **2026-12-24**, paired with the desktop rice baseline inspected on **2026-09-20**. It provides verified tokens, custom fonts, original identity assets, component grammar, screenshots, and strict fidelity guardrails so any agent can build v2-caliber UI consistently.
+Treat fl1nt.dev as the user's personal brand across media. This skill replaces the retired v1 `fl1nt-design` skill and records the redesigned v2 web language inspected on **2026-12-24**. It provides verified tokens, custom fonts, original identity assets, component grammar, screenshots, and strict fidelity guardrails so any agent can build v2-caliber UI consistently.
 
 ## Workflow
 
 1. Read [foundations](references/foundations.md) for the Midnight Violet palette, `Flint Pixel` + `JetBrains Mono` type hierarchy, surface elevation ladder, 1px hairline geometry, and crisp pixel-sky layering.
-2. Read the application references needed for the deliverable: [web components](references/web-components.md), [motion and theming](references/motion.md), [voice, guardrails, and transfer](references/voice-and-transfer.md), [asset specifications](references/assets.md), or [desktop and terminal rice](references/rice.md).
+2. Read the application references needed for the deliverable: [web components](references/web-components.md), [motion and theming](references/motion.md), [voice, guardrails, and transfer](references/voice-and-transfer.md), or [asset specifications](references/assets.md).
 3. Start from [exact CSS tokens](assets/tokens.css) or [JSON tokens](assets/tokens.json) rather than re-typing hex values or inventing new surfaces. Never hardcode surface hexes inside components when a semantic variable exists.
 4. Build the deliverable for its real purpose and viewport. Carry over the verified tokens, typography, craft discipline, and component relationships; state new layout or interaction choices explicitly as adaptations rather than pretending they came from the website.
 5. Inspect the rendered result at both desktop and mobile viewports. Verify `Flint Pixel` and `JetBrains Mono` actually loaded, pixel assets stayed crisp (`image-rendering: pixelated`), live numeric readouts never cause layout shift, contrast is clean, and interactive states (`:hover`, `:focus-visible`, active/selected) work properly.
@@ -33,7 +33,7 @@ Treat fl1nt.dev as the user's personal brand across media. This skill replaces t
 - **No decorative clutter:** avoid eyebrow labels, generic taglines, redundant helper text, rainbow mesh gradients, glowing blob backdrops, decorative emoji/stock icons, and identical filler card grids. Improve layout and interaction first.
 - **Honest third-party marks:** represent external provider or brand icons in their real colors on dark surfaces (for example, keep OpenAI/Codex monochrome white rather than tinting it green).
 - **Theme-token discipline:** drive all component surfaces and borders from CSS custom properties so seasonal or alternate themes (such as Christmas or `/home`) inherit layout polish cleanly without color leaks.
-- **Retired v1 profiles:** `/listening` (vinyl room) and `/hypersignal` are retired and not part of the active brand. Handjet is retired in favor of `Flint Pixel`; Terminus (TTF) stays in `assets/fonts/` only for desktop rice and terminal/SVG compatibility.
+- **Retired v1 profiles:** `/listening` (vinyl room) and `/hypersignal` are retired and not part of the active brand. `Handjet` is retired in favor of `Flint Pixel`; v2 uses `Flint Pixel` and `JetBrains Mono` exclusively.
 - **No em dashes** in user-facing prose by default.
 - **Scope boundary:** applying `fl1nt-design-v2` never authorizes copying personal biographical data, live telemetry numbers, third-party product marks (such as `tinderbox`'s own icon), or unrelated website features into another product.
 
@@ -41,6 +41,6 @@ Treat fl1nt.dev as the user's personal brand across media. This skill replaces t
 
 - [Exact CSS tokens](assets/tokens.css) and [JSON tokens](assets/tokens.json): verbatim `:root` declarations from v2 `style-new.css`.
 - [Assets](references/assets.md): `Flint Pixel` font files, v2 animated `mybutton.gif`, v2 `favicon.ico`, original wordmark/avatar/sky/cursors, dimensions, hashes, and licenses.
-- [Evidence](references/evidence.md): v2 desktop and mobile screenshots, live Chromium computed styles, interaction captures, source snapshots, and rice provenance.
+- [Evidence](references/evidence.md): v2 desktop and mobile screenshots, live Chromium computed styles, interaction captures, and v2 web source snapshots.
 
 This folder is self-contained and portable across harnesses. Do not load the entire source snapshot archive unless exact selector reproduction is needed.

@@ -45,8 +45,8 @@ Keep the boundary explicit: **verified v2 tokens, fonts, and assets + adapted co
 | Web app / developer dashboard | Full Midnight Violet surface ladder (`--bg-canvas` to `--bg-elevated`), 1px hairlines, `Flint Pixel` headers/counters, `JetBrains Mono` UI/prose, stepped pixel charts, zero-shift `tabular-nums`, embedded tabs (desktop) + segmented rail (mobile) | App IA, routing, data models, domain-specific actions |
 | CLI / TUI | `//` section headers, compact tabular readouts, Midnight Violet / semantic ANSI roles (violet primary, rose secondary, ice cyan accent, emerald success, amber warning, coral error) | Command flags, keybindings, terminal width handling |
 | Docs / technical writeup / deck | `Flint Pixel` cover/slide display titles, `JetBrains Mono` clean reading body, `--bg-secondary` cards with `1px` `--border-color`, original `logo.png` where personal branding belongs | Slide proportions, print contrast or light-theme adaptation if printed |
-| Social banner / OG / graphics | Midnight Violet `#070611`–`#141225` surfaces, veiled `blue-bg.gif` pixel sky (or static `blue-bg-2560.png`), `Flint Pixel` headline, original `logo.png` / `avatarv3-og.png` kept crisp (`pixelated`) | Platform aspect ratio, headline copy |
-| Desktop rice / Linux theme | Sync Midnight Violet `#9b72ff` / `#794ce6` / `#c1a3ff` and `#070611` / `#0b0a17` surfaces with the active compositor/bar/terminal rules in [rice](rice.md) | App-specific toolkit rules |
+| Social banner / OG / graphics | Midnight Violet `#070611`–`#141225` surfaces, veiled `blue-bg.gif` pixel sky, `Flint Pixel` headline, original `logo.png` / `avatarv3-og.png` kept crisp (`pixelated`) | Platform aspect ratio, headline copy |
+| Desktop / Linux theme | Adapt from the verified v2 Midnight Violet `:root` tokens (`#070611` canvas, `#0b0a17` inset, `#141225` chrome, `#9b72ff` primary, `#f4f3ff` ink) and `JetBrains Mono` / `Flint Pixel`; state it as a v2 adaptation | Compositor, bar, terminal, and toolkit rules |
 
 ## Pre-handoff quality checklist
 

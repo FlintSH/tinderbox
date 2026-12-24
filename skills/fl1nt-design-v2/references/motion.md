@@ -1,6 +1,6 @@
 # Motion, theming, and retired surfaces (v2)
 
-Sources: [v2 core CSS](source/web/style-new.css), [v2 mobile CSS](source/web/mobile.css), [CRT CSS](source/web/crt.css), [interaction captures](evidence/interactions.json), and desktop animation baseline.
+Sources: [v2 core CSS](source/web/style-new.css), [v2 mobile CSS](source/web/mobile.css), [CRT CSS](source/web/crt.css), and [interaction captures](evidence/interactions.json).
 
 ## v2 motion philosophy
 
