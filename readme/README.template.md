@@ -216,7 +216,7 @@ setup and controls: [docs/AUTOSYNC.md](docs/AUTOSYNC.md).
 
 **license:** [mpl-2.0](LICENSE). my avatar, wordmark, backgrounds, custom font and site snapshots in `skills/fl1nt-design-v2` are not covered and stay all rights reserved; third-party fonts keep their own licenses. details in [NOTICE](NOTICE).
 
-**credits:** pinned, not vendored: [tstack](https://github.com/t3dotgg/tstack) by theo browne (mit), [vercel agent skills](https://github.com/vercel-labs/agent-skills), remotion's skills and playwright cli. fonts: terminus (ttf) and space mono, sil ofl 1.1.
+**credits:** pinned, not vendored: [tstack](https://github.com/t3dotgg/tstack) by theo browne (mit), [vercel agent skills](https://github.com/vercel-labs/agent-skills), remotion's skills and playwright cli. fonts: terminus (ttf), space mono and jetbrains mono, sil ofl 1.1.
 
 </details>
 

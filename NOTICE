@@ -25,7 +25,8 @@ here so the fl1nt-design-v2 skill and the README can show the real thing:
 
 Fonts. Each keeps its own license:
 
-  readme/fonts/                                Terminus (TTF) and Space Mono,
+  readme/fonts/                                Terminus (TTF), Space Mono and
+                                               JetBrains Mono,
                                                SIL Open Font License 1.1
                                                (OFL-*.txt next to the files)
   assets/readme/flow-dark.svg,                 embed the Terminus (TTF) web font,

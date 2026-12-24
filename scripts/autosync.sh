@@ -57,7 +57,10 @@ for url in $(git remote get-url origin) $(git remote get-url --push --all origin
   fi
 done
 git fetch -q origin "$BRANCH"
-git checkout -q -B "$BRANCH" "origin/$BRANCH"
+# A run that failed its checks leaves files staged. Drop them first, or the
+# checkout refuses and every later run fails too.
+git reset -q --hard
+git checkout -q -f -B "$BRANCH" "origin/$BRANCH"
 git reset -q --hard "origin/$BRANCH"
 git clean -qfd
 

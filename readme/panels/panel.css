@@ -4,6 +4,7 @@
 @font-face { font-family: "Terminus (TTF)"; src: url("../fonts/terminusttf-4.49.3-webfont.woff2") format("woff2"); }
 @font-face { font-family: "Terminus (TTF)"; font-weight: 700; src: url("../fonts/TerminusTTF-Bold-4.49.3.ttf"); }
 @font-face { font-family: "Flint Pixel"; src: url("../../skills/fl1nt-design-v2/assets/fonts/flint-pixel.woff2") format("woff2"); font-weight: 400 800; }
+@font-face { font-family: "JetBrains Mono"; src: url("../fonts/JetBrainsMono-Variable.ttf") format("truetype"); font-weight: 100 800; }
 @font-face { font-family: "Space Mono"; src: url("../fonts/SpaceMono-Regular.ttf"); }
 
 * { box-sizing: border-box; }
