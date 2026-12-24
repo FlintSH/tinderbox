@@ -93,6 +93,9 @@ class Workflow(unittest.TestCase):
 
     def test_no_empty_pass(self):
         self.cli("verify", ok=False)
+        plan = self.cli("verify", "--plan")
+        self.assertEqual(plan["groups"], {})
+        self.assertIn("repository's own", plan["note"])
         self.cli("evidence", "missing.png", ok=False)
 
     def test_check_mapping(self):
@@ -275,6 +278,52 @@ class Workflow(unittest.TestCase):
             self.assertEqual(
                 [x["is_current_head"] for x in result["reviews"]], [False, True, None]
             )
+
+    def test_pr_open_items_and_wait(self):
+        path = ROOT / "plugins/tinderbox/skills/pr-follow-through/scripts/pr-status.py"
+        spec = importlib.util.spec_from_file_location("snapshot", path)
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+        bot = {"login": "somebot[bot]"}
+
+        def pr(status, conclusion, mergeable="MERGEABLE"):
+            return dict(headRefOid="new", state="OPEN", baseRefName="main", mergeable=mergeable,
+                        statusCheckRollup=[dict(name="test", status=status, conclusion=conclusion)])
+
+        def run(replies, *flags):
+            with (
+                patch.object(sys, "argv", ["review", "--repo", "a/b", "--pr", "3", *flags]),
+                patch.object(module, "gh", side_effect=replies),
+                patch.object(module.time, "sleep") as sleep,
+                patch("builtins.print") as out,
+            ):
+                module.main()
+            return json.loads(out.call_args.args[0]), sleep.call_count
+
+        old = [{"user": bot, "commit_id": "old"}]
+        new = [*old, {"user": bot, "commit_id": "new"}]
+        inline = [{"user": bot, "commit_id": "new", "path": "a.js", "line": 1}] * 3
+        threads = {"data": {"repository": {"pullRequest": {"reviewThreads": {"nodes": [{"isResolved": False}, {"isResolved": True}]}}}}}
+        result, _ = run([pr("COMPLETED", "FAILURE", "CONFLICTING"), [old], [inline], [[]], threads])
+        self.assertEqual(result["open_items"], [
+            "conflicts with main", "failing checks: test",
+            "current head not reviewed yet by somebot[bot]",
+            "1 unresolved inline thread(s) to fix or answer",
+        ])
+        # Green checks are not enough while a bot that usually reviews hasn't.
+        result, naps = run([
+            pr("IN_PROGRESS", ""), [[]], [[]], [[]], [{"number": 2}], old,
+            pr("COMPLETED", "SUCCESS"), [[]], [[]], [[]],
+            pr("COMPLETED", "SUCCESS", "UNKNOWN"), [new], [[]], [[]],
+            pr("COMPLETED", "SUCCESS"), [new], [[]], [[]],
+        ], "--wait", "5")
+        self.assertEqual((naps, result["open_items"], result["wait"]["settled"]), (3, [], True))
+        noted = [{"user": bot, "commit_id": "new", "body": "Comments outside the diff (1)"}]
+        result, _ = run([pr("COMPLETED", "SUCCESS"), [noted], [[]], [[]]])
+        self.assertEqual(result["open_items"], ["comments outside the diff, in the review body by somebot[bot]"])
+        # No bot history: finished checks are enough.
+        result, naps = run([pr("COMPLETED", "SUCCESS"), [[]], [[]], [[]], []], "--wait", "5")
+        self.assertEqual((naps, result["wait"]["settled"]), (0, True))
 
     def test_install_with_existing_user_layer(self):
         path = self.home / ".codex/AGENTS.md"

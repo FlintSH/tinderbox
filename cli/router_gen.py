@@ -125,6 +125,11 @@ def render_core(cfg=None):
                 "run."
             ),
             (
+                "- Answer a question in under about 120 words, answer first, and "
+                "change nothing. Give each other problem you noticed one short "
+                "line, without the working."
+            ),
+            (
                 "- New reusable skills go in `~/.agents/skills/<name>/`, "
                 "symlinked into `~/.claude/skills/<name>`. If tinderbox autosync "
                 "is installed it publishes them, so keep private data out. "

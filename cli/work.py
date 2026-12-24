@@ -133,6 +133,11 @@ def project_health():
 
 def verify(args):
     groups = profile()
+    if not groups and args.plan:
+        return dict(
+            groups={},
+            note="No tinderbox checks here. Run the repository's own test, lint and build commands.",
+        )
     if not groups:
         raise ValueError(
             "No checks found. Configure .tinderbox/project.json or a private project profile."
@@ -291,6 +296,7 @@ def review(args):
         return json.loads(
             subprocess.check_output(
                 [sys.executable, str(script), "--repo", args.repo, "--pr", str(args.pr)]
+                + (["--wait", str(args.wait)] if args.wait else [])
             )
         )
     cmd = ["git", "diff", "--check"] + (

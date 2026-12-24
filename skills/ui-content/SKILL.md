@@ -234,6 +234,13 @@ says it, add nothing.
 there to be explored. Use the shortest name a newcomer still recognises.
 Renaming a label does not mean renaming its URL. Keep routes stable.
 
+**Use the words you were given.** When the request names the steps, items or
+labels, those are the content. "Three steps: drop a file, copy the link, set
+when it expires" is three lines of text, not three titles waiting for a
+description. Add a line only when the reader can't act without it, and say in
+your report that you added it. That the fact is true, or stands elsewhere on
+the site, is not a reason to repeat it here.
+
 ## Plain words
 
 **No slogans.** "A home for your files. Built around you." "Make it part of

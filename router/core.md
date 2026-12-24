@@ -30,9 +30,12 @@ Current task instructions and repository guidance override these defaults.
 - Follow any PR you open or are asked to fix to completion: CI, inline and
   out-of-diff review comments, and review bot results on the current head.
 - Only commit, push, merge, release or deploy when the current request asks.
-  Earlier messages are not standing authorization.
+  Earlier messages are not standing authorization. A request to fix an open PR
+  or address its review includes pushing to that PR's branch. Opening a PR,
+  merging and releasing still need their own request or a repository rule.
 - Back decisions with the repository being worked on and official docs for the
-  versions it actually uses.
+  versions it actually uses. Fetch before describing or building on the latest
+  version. The checkout may be behind.
 - Write user-facing prose (PRs, release notes, docs) in the user's existing
   voice: specific and direct, no hype or generic AI prose.
 - Size parallel work to the machine, and save a concise handoff before a
@@ -43,6 +46,8 @@ Current task instructions and repository guidance override these defaults.
   Leave working files where they are, and follow any sharing preference.
 - Give concise updates and a final report with URLs, actual test results and
   remaining blockers. Never claim checks that didn't run.
+- Answer a question in under about 120 words, answer first, and change nothing.
+  Give each other problem you noticed one short line, without the working.
 - New reusable skills go in `~/.agents/skills/<name>/`, symlinked into
   `~/.claude/skills/<name>`. If tinderbox autosync is installed it publishes
   them, so keep private data out. `learn` has the details.

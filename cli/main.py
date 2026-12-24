@@ -133,7 +133,7 @@ def build_parser():
     p.add_argument("source", help="preference:KEY or skill:NAME")
     acts = p.add_mutually_exclusive_group(required=True)
     for action in telemetry.ACTIONS:
-        acts.add_argument("--" + action, metavar="TARGET")
+        acts.add_argument("--" + action, metavar="TARGET", nargs="?", const="")
     p.add_argument("--from", dest="from_value", metavar="TEXT")
     p.add_argument("--to", dest="to_value", metavar="TEXT")
     p.add_argument("--what", metavar="TEXT")
@@ -183,6 +183,7 @@ def build_parser():
     p.add_argument("--repo")
     p.add_argument("--pr", type=int)
     p.add_argument("--base")
+    p.add_argument("--wait", type=float, metavar="MINUTES", help="with --pr, wait for checks and the review bot")
     p = sub("handoff", work.handoff, "save or recall a private branch handoff")
     for flag in ["next", "verified", "blocker"]:
         p.add_argument("--" + flag)

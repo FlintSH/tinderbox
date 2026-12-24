@@ -271,10 +271,10 @@ class Decisions(Base):
             ["preference:missing", "--added", "ui", "--what", "x"],
             ["green", "--added", "ui", "--what", "x"],
             ["preference:no-green", "--changed", "ui", "--from", "a"],
-            ["preference:no-green", "--added", "UI!", "--what", "x"],
             ["preference:no-green", "--added", "ui"],
+            ["preference:no-green", "--added"],
             ["preference:no-green", "--declined", "ui", "--what", "x"],
-            ["preference:no-green", "--added", "ui", "--what", "x" * 121],
+            ["preference:no-green", "--declined"],
             ["preference:no-green", "--added", "ui", "--what", "see https://example.com"],
             ["preference:no-green", "--added", "ui", "--what", "/" + "home/someone/file"],
             ["preference:no-green", "--added", "ui", "--what", "a", "--to", "b"],
@@ -287,6 +287,26 @@ class Decisions(Base):
         )
         self.assertEqual(p.returncode, 2)
         self.assertEqual(self.tb("telemetry", "decisions"), [])
+
+    def test_plain_wording_is_accepted(self):
+        """Calls agents really made, each of which used to fail and be retried."""
+        self.record("--explicit", key="no-green")
+        pref = "preference:no-green"
+        row = self.tb("decision", pref, "--chose", "flat year tints and a range chart")[0]
+        self.assertEqual((row["target"], row["to"]), ("work", "flat year tints and a range chart"))
+        row = self.tb("decision", pref, "--declined", "--note", "the brief asked for green")[0]
+        self.assertEqual((row["target"], row["from"], row["note"]), ("work", "this rule", "the brief asked for green"))
+        row = self.tb("decision", pref, "--declined", "pr", "--note", "reviewers need a link")[0]
+        self.assertEqual((row["target"], row["from"]), ("pr", "this rule"))
+        row = self.tb("decision", pref, "--chose", "end card line", "--what", "the site's own title")[0]
+        self.assertEqual((row["target"], row["to"]), ("end-card-line", "the site's own title"))
+        row = self.tb("decision", pref, "--changed", "Shop sign placement on the front page", "--from", "a", "--to", "b")[0]
+        self.assertRegex(row["target"], r"^[a-z][a-z0-9-]{0,23}$")
+        row = self.tb("decision", pref, "--added", "report", "--what", "word " * 60)[0]
+        self.assertLessEqual(len(row["to"]), 120)
+        self.assertTrue(row["to"].endswith("word…"))
+        # Shortening must never hide something the check would have refused.
+        self.tb("decision", pref, "--added", "ui", "--what", "word " * 60 + "https://example.com", ok=False)
 
     def test_off_without_marker(self):
         self.record("--explicit", key="no-green")

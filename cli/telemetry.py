@@ -250,12 +250,21 @@ def clean(value, field):
     value = value.strip()
     if not value:
         return None
-    if len(value) > TEXT_LIMIT or UNSAFE.search(value):
+    if UNSAFE.search(value):
         raise ValueError(
-            f"Keep --{field} to one short line of up to {TEXT_LIMIT} characters, "
-            "without links, home paths or secrets"
+            f"Keep --{field} to one line without links, home paths or secrets"
         )
+    if len(value) > TEXT_LIMIT:
+        value = value[: TEXT_LIMIT - 1].rsplit(" ", 1)[0].rstrip(" ,.;:") + "…"
     return value
+
+
+def label(text):
+    """A short target from whatever wording the agent used, such as "PR body"."""
+    slug = re.sub(r"[^a-z0-9]+", "-", text.lower()).strip("-0123456789")
+    if len(slug) > 24:
+        slug = slug[:25].rsplit("-", 1)[0]
+    return slug if TARGET.fullmatch(slug) else "work"
 
 
 def decision(args, lookup):
@@ -264,12 +273,18 @@ def decision(args, lookup):
     if not match:
         raise ValueError("Name the source as preference:KEY or skill:NAME")
     kind, key = match.groups()
-    chosen = [(a, getattr(args, a)) for a in ACTIONS if getattr(args, a)]
-    action, target = chosen[0]
-    if not TARGET.fullmatch(target):
-        raise ValueError("Use a short lowercase target such as ui, copy, commit or pr")
+    action = next(a for a in ACTIONS if getattr(args, a) is not None)
+    target = getattr(args, action).strip()
     before, after = clean(args.from_value, "from"), clean(args.to_value, "to")
     what, note = clean(args.what, "what"), clean(args.note, "note")
+    if not TARGET.fullmatch(target):
+        # `--chose "flat year tints"` names the result where a target belongs.
+        if " " in target and not (what or before or after):
+            what, target = clean(target, action), "work"
+        else:
+            target = label(target)
+    if action == "declined" and note and not (what or before):
+        what = "this rule"
     if action == "changed":
         if what or not (before and after):
             raise ValueError("A change needs --from and --to")

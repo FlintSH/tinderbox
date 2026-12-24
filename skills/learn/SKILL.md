@@ -19,6 +19,10 @@ description: Use on user corrections, repeated friction or explicit lasting pref
    Use `--project` to limit a preference to one repo or `--global` to share it
    across repos when the default scope is project.
    Never store permissions to publish, send, spend, access data or bypass checks.
+   How a repository takes its changes ("no PRs here, commit to main") is a
+   preference, not a permission: record it with `--explicit --project`.
+   Always record here, not in your own harness's memory. Other agents and other
+   worktrees never read that, so the user ends up repeating the correction.
    `record` names existing rules on the same subject. Read them. If they disagree
    with the new one, tell the user which rule you would change and settle it,
    instead of leaving both active. `tb learn overlaps` lists every such pair.

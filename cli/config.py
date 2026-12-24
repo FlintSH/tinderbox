@@ -146,7 +146,10 @@ DEFAULTS_CATALOG = (
         "default": True,
         "rule": (
             "Only commit, push, merge, release or deploy when the current request "
-            "asks. Earlier messages are not standing authorization."
+            "asks. Earlier messages are not standing authorization. A request to "
+            "fix an open PR or address its review includes pushing to that PR's "
+            "branch. Opening a PR, merging and releasing still need their own "
+            "request or a repository rule."
         ),
     },
     {
@@ -156,7 +159,8 @@ DEFAULTS_CATALOG = (
         "default": True,
         "rule": (
             "Back decisions with the repository being worked on and official "
-            "docs for the versions it actually uses."
+            "docs for the versions it actually uses. Fetch before describing or "
+            "building on the latest version. The checkout may be behind."
         ),
     },
     {
