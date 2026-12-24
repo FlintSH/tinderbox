@@ -1,0 +1,7 @@
+node_modules/
+build/
+out/
+audio/out/
+audio/cache/
+audio/score/stems/
+__pycache__/

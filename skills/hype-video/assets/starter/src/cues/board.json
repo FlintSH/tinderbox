@@ -1,0 +1,8 @@
+[
+  {"f": 24, "s": "stamp", "v": 0.9, "pan": 0.1, "note": "row 1 opens on the beat"},
+  {"f": 48, "s": "stamp", "v": 0.9, "pan": 0.1, "note": "row 2 opens on the beat"},
+  {"f": 72, "s": "stamp", "v": 0.9, "pan": 0.1, "note": "row 3 opens on the beat"},
+  {"f": 238, "s": "drag", "v": 0.5, "pan": 0, "to": 258, "note": "the selection takes in all of it"},
+  {"f": 258, "s": "lock", "v": 0.7, "pan": 0, "note": "selection locked"},
+  {"f": 288, "s": "shutter", "v": 1, "pan": 0, "note": "capture"}
+]

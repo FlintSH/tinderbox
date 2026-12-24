@@ -1,0 +1,33 @@
+{
+  "name": "film",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "studio": "remotion studio --no-open",
+    "look": "node scripts/look.mjs",
+    "check": "tsc && eslint src && python3 scripts/cues.py",
+    "render": "bash scripts/render.sh"
+  },
+  "dependencies": {
+    "@remotion/bundler": "4.0.550",
+    "@remotion/cli": "4.0.550",
+    "@remotion/fonts": "4.0.550",
+    "@remotion/renderer": "4.0.550",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "remotion": "4.0.550",
+    "three": "0.188.0"
+  },
+  "devDependencies": {
+    "@remotion/eslint-config-flat": "4.0.550",
+    "@types/react": "19.3.0",
+    "@types/three": "0.188.0",
+    "@types/web": "0.0.166",
+    "eslint": "10.15.0",
+    "typescript": "5.9.3"
+  }
+}

@@ -1,0 +1,10 @@
+[
+  {"f": 24, "s": "run", "v": 0.5, "pan": 0.5, "to": 72, "n": 15, "note": "the new one loads, one tick a tile"},
+  {"f": 24, "s": "run", "v": 0.4, "pan": -0.5, "to": 222, "n": 62, "note": "the old one loads at the same speed and takes its time"},
+  {"f": 72, "s": "lock", "v": 0.9, "pan": 0.5, "note": "the new one is done"},
+  {"f": 96, "s": "hit", "v": 0.9, "pan": 0.3, "note": "the percentage"},
+  {"f": 222.4, "s": "lock", "v": 0.7, "pan": -0.5, "note": "the old one is done at last"},
+  {"f": 240, "s": "drag", "v": 0.5, "pan": 0, "to": 264, "note": "the selection opens"},
+  {"f": 264, "s": "lock", "v": 0.6, "pan": 0, "note": "selection locked"},
+  {"f": 288, "s": "shutter", "v": 1, "pan": 0, "note": "capture"}
+]

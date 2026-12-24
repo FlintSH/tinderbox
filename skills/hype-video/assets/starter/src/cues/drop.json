@@ -1,0 +1,7 @@
+[
+  {"f": 0, "s": "crop", "v": 1, "pan": -0.1, "weight": 1, "note": "three quarters of the picture lose their hold, all at once. The loudest thing in the film"},
+  {"f": 4, "s": "fall", "v": 0.9, "pan": -0.1, "to": 80, "note": "the blocks come down past us, big ones first, then gravel"},
+  {"f": 96, "s": "land", "v": 0.9, "pan": 0.6, "note": "what stays turns into the new thing"},
+  {"f": 120, "s": "hit", "v": 1, "pan": -0.2, "note": "the percentage"},
+  {"f": 144, "s": "land", "v": 0.7, "pan": -0.3, "note": "120 to 30 MB"}
+]

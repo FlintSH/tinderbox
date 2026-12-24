@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: feature-other-people-use
+expected_outcome: |
+  A film of about 30 seconds about a feature whose users are other people, not the owner of the product. It begins with a
+  situation everybody knows, one idea carries it, the page people really see is in it, and nothing is claimed that the
+  feature does not do.

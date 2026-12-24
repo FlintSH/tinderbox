@@ -1,0 +1,1 @@
+Generated music goes here, as WAV, FLAC or MP3: `A1.mp3`, `B3.mp3`. `python3 audio/score/take.py A1` says at which tempo it really runs, how late it starts, its key, and how loud each bar is. `score.py` cuts them into the score.

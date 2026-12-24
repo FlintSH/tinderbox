@@ -53,7 +53,7 @@ for s in json.load(open("upstream/sources.json"))["skills"]:
 if git ls-files --cached --others --exclude-standard -z -- install.sh install.ps1 pyproject.toml plugins skills scripts router/core.md bin cli evals lessons profiles \
   docs upstream/patches upstream/overlays \
   ':!skills/fl1nt-design-v2' ':!skills/flint-mode' ':!skills/visual-polish-loop/references/worked-example.md' \
-  ':!skills/visual-polish-loop/references/directions.md' ${modified[@]+"${modified[@]}"} \
+  ':!skills/visual-polish-loop/references/directions.md' ':!skills/hype-video/evals' ${modified[@]+"${modified[@]}"} \
   | xargs -0 grep -nIE "$deny" 2>/dev/null; then
   err "personal references in generic files above (move them to router/personal/, or edit check.deny)"
 fi

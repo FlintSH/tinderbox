@@ -1,0 +1,17 @@
+{
+  "title": "Sample",
+  "sample": true,
+  "fps": 60,
+  "bpm": 150,
+  "width": 1920,
+  "height": 1080,
+  "scenes": [
+    { "id": "hook", "file": "Hook", "from": 1, "to": 3, "music": "quiet" },
+    { "id": "turn", "file": "Turn", "from": 3, "to": 4, "music": "none" },
+    { "id": "drop", "file": "Drop", "from": 4, "to": 7, "music": "drop" },
+    { "id": "race", "file": "Race", "from": 7, "to": 10, "music": "drive" },
+    { "id": "clocks", "file": "Clocks", "from": 10, "to": 12, "music": "light" },
+    { "id": "board", "file": "Board", "from": 12, "to": 15, "music": "full" },
+    { "id": "end", "file": "End", "from": 15, "to": 17, "music": "end" }
+  ]
+}

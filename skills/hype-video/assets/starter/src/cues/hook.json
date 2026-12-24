@@ -1,0 +1,6 @@
+[
+  {"f": 12, "s": "wake", "v": 0.4, "pan": 0.3, "note": "one tile lights up. The first sound of the film, tiny and dry"},
+  {"f": 24, "s": "whoosh", "v": 0.3, "pan": 0.1, "to": 60, "note": "the camera flies in, slow, eased at both ends. Hardly more than air"},
+  {"f": 154, "s": "dive", "v": 0.7, "pan": 0, "to": 168, "note": "the camera whips back, speeds up and stops dead"},
+  {"f": 168, "s": "land", "v": 0.7, "pan": 0, "note": "lands"}
+]

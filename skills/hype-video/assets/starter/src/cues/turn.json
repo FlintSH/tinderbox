@@ -1,0 +1,5 @@
+[
+  {"f": 8, "s": "drag", "v": 0.5, "pan": -0.5, "to": 30, "note": "the left edge of the selection comes in and slows down next to the performer"},
+  {"f": 52, "s": "drag", "v": 0.6, "pan": 0.2, "to": 68, "note": "and goes on, past it"},
+  {"f": 68, "s": "lock", "v": 0.7, "pan": 0.4, "note": "the selection locks"}
+]

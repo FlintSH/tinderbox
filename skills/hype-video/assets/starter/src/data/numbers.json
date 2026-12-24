@@ -1,0 +1,26 @@
+{
+  "size": {
+    "before": 120,
+    "after": 30,
+    "unit": "MB",
+    "better": "lower",
+    "what": "Size on disk",
+    "source": "SAMPLE, invented"
+  },
+  "download": {
+    "before": 62,
+    "after": 15,
+    "unit": "MB",
+    "better": "lower",
+    "what": "First download",
+    "source": "SAMPLE, invented"
+  },
+  "start": {
+    "before": 2.4,
+    "after": 0.45,
+    "unit": "s",
+    "better": "lower",
+    "what": "Start to the first answer, median of 7",
+    "source": "SAMPLE, invented"
+  }
+}

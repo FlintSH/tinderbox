@@ -1,0 +1,6 @@
+[
+  {"f": 0, "s": "hit", "v": 1, "pan": 0, "ring": true, "note": "the last hit, it rings out"},
+  {"f": 24, "s": "tick", "v": 0.5, "pan": 0, "note": "where to get it"},
+  {"f": 96, "s": "switch", "v": 0.8, "pan": 0, "note": "everything goes dark"},
+  {"f": 104, "s": "wake", "v": 0.4, "pan": 0.3, "note": "and somebody is still there"}
+]

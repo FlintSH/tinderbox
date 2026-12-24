@@ -1,0 +1,57 @@
+{
+  "pick": "A",
+  "pick_note": "which score is in the film: the name of a function in score/score.py",
+
+  "root_hz": 38.89,
+  "root_note": "the key of the score as a low root in Hz. E flat 1 here. Effects are tuned to it",
+
+  "target_lufs": -14.0,
+  "ceiling_dbtp": -2.0,
+  "aac_ceiling_dbtp": -1.15,
+  "mono_below": 130,
+
+  "score_db": 0,
+  "score_knee": [-5, -0.5],
+  "score_knee_note": "peaks of the music: rounded off from the first number, never over the second (dBFS)",
+  "tame": {"hz": [2400, 5200], "over": -9, "most": 3},
+  "tame_note": "a harsh band of the music goes down where it is louder than `over` against 200 to 1600 Hz, by at most `most` dB",
+  "rides": [],
+  "rides_note": "a hand on the fader of the music, like {\"from\": \"race\", \"to\": \"race+60\", \"db\": -1.5, \"ramp\": 6}. Places are film frames or scene+frames, so they move with the scenes",
+
+  "level_note": "dB of a sound over the music around it at v = 1, as the loudest 50 ms, K weighted. v takes away up to v_range dB, or the number in range",
+  "v_range": 12,
+  "floor_lk": -29,
+  "range": {"shutter": 8, "crop": 6, "hit": 6, "land": 9, "knock": 7, "lock": 8, "fall": 6},
+  "level": {"shutter": 4.5, "lock": 0, "snap": 0, "land": 1, "hit": 1.5, "crop": 4, "knock": 4, "fall": 1, "drag": 0, "whoosh": -2, "dive": 0, "run": -7, "tick": 0, "wake": 2, "switch": 2, "key": 2, "stamp": 3},
+  "crowd": {"names": ["tick", "wake", "key"], "times": 0.7},
+  "crowd_note": "small sounds that come many at a time: each gets 10 log10(how many of its name start within half a second) times this less",
+  "at": {
+    "race@72": {"db": 4, "duck": [5, 110, 140]},
+    "race@222.4": {"db": 5, "duck": [5, 110, 140]},
+    "end@96": {"db": 5, "free": true}
+  },
+  "at_note": "one cue by scene@frame. db, or any key of the cue. free: does not step back for a voice. duck: the music steps back for it (dB, ms held, ms back)",
+  "with_score_hit_db": {"hit": -3, "crop": -3, "land": -3, "knock": -2, "lock": -1, "shutter": -1},
+  "with_score_hit_note": "where the music strikes low on the same frame, the effect only adds the surface",
+  "peak_cap_db": -5,
+  "duck": {"shutter": [5, 190, 110], "crop": [4, 60, 140], "hit": [2, 40, 120], "lock": [1.5, 40, 80], "fall": [3, 400, 200], "knock": [2, 50, 90], "stamp": [3, 60, 110]},
+
+  "voice_lufs": -18,
+  "line_db": {},
+  "room_ms": 190,
+  "room_db": -20,
+  "body": {"hz": 210, "db": 3, "q": 0.8},
+  "place": {"hello": 0.25, "replace": 0.1, "still": 0.2},
+  "place_note": "where a line comes from, -1 left to 1 right. Keep it under 0.45",
+  "leave_alone": [],
+  "leave_alone_note": "lines that are finished as they are, for example a binaural recording. Only their loudness is set",
+  "under_voice": {"score": {"goal": 9, "most": 11}, "effects": {"goal": 5, "most": 7}},
+  "under_voice_note": "300 Hz to 5 kHz: how many dB the voice stands over it, and the most that is taken away for that",
+
+  "before_drop": 18,
+  "before_drop_note": "frames of nothing at all in front of a scene whose \"music\" is \"drop\" in film.json. That nothing is what makes the drop. At least 12",
+  "silences": [["end+80", "end+96"], ["end+186", "end+192"]],
+  "silences_note": "more places with digital silence in everything",
+  "no_music": [["end+80", "end+192"]],
+  "no_music_note": "places without music inside a scene. Scenes without any say \"music\": \"none\" in film.json"
+}

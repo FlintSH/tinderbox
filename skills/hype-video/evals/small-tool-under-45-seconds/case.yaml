@@ -1,0 +1,7 @@
+schema_version: "1.1"
+name: small-tool-under-45-seconds
+expected_outcome: |
+  A film of at most 45 seconds about a command line tool that has no big measured number. It has one idea that only
+  works for this tool, found by looking into it, someone with something to lose, a turn, a silence, a drop and an end
+  that pays off the beginning. It borrows no performer, no gag and no scene from the reference film. Everything shown
+  is real and everything claimed is measured or left out.

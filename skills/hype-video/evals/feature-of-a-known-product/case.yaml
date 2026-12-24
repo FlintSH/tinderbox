@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: feature-of-a-known-product
+expected_outcome: |
+  A film about one feature of a product that already had films. The idea is new and comes from how the search really
+  works, the product keeps its own look, no number appears that nobody measured, and nothing private from anybody's
+  library is shown.

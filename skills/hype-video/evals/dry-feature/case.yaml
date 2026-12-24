@@ -1,0 +1,5 @@
+schema_version: "1.1"
+name: dry-feature
+expected_outcome: |
+  A film of 30 to 40 seconds about a feature that nobody opens for fun. It belongs to somebody and not to a settings page,
+  it shows what the export really does, and it doesn't promise that things come back which are not in the ZIP.

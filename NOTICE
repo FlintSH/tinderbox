@@ -20,6 +20,8 @@ here so the fl1nt-design-v2 skill and the README can show the real thing:
   skills/fl1nt-design-v2/references/source/    snapshots of fl1nt.dev v2
   assets/readme/header.gif                     shows the avatar, wordmark and
                                                background
+  skills/hype-video/assets/reference/          frames of the Flare 3.2.2 release
+                                               film, with the Flare and Bun logos
 
 Fonts. Each keeps its own license:
 
@@ -29,6 +31,10 @@ Fonts. Each keeps its own license:
   assets/readme/flow-dark.svg,                 embed the Terminus (TTF) web font,
   assets/readme/flow-light.svg                 SIL Open Font License 1.1
                                                (readme/fonts/OFL-Terminus.txt)
+  skills/hype-video/assets/starter/public/fonts/
+                                               Inter and Geist Mono, SIL Open
+                                               Font License 1.1 (OFL-*.txt next
+                                               to the files)
 
 Third-party work
 ----------------

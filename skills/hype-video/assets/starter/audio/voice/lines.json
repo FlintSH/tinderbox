@@ -1,0 +1,20 @@
+[
+  {
+    "id": "hello",
+    "voice": "stand-in",
+    "text": "I am a placeholder.",
+    "at": "hook+66"
+  },
+  {
+    "id": "replace",
+    "voice": "stand-in",
+    "text": "Please replace me.",
+    "at": "turn+12"
+  },
+  {
+    "id": "still",
+    "voice": "stand-in",
+    "text": "I am still here.",
+    "at": "end+112"
+  }
+]

@@ -218,6 +218,7 @@ const SKILL_BLURBS = {
   "commit-style": "keep git commit messages to one short, plain, lowercase line",
   "fl1nt-design-v2": "apply the fl1nt.dev v2 midnight violet design language when explicitly requested",
   "flint-mode": "optional personal engineering mode for development tasks and handoffs",
+  "hype-video": "make a trailer or release video from the idea to a rendered, checked mp4",
   "learn": "turn repeated corrections and explicit rules into shared preferences",
   "share-file": "upload deliverables and hand back a verified share link",
   "swarm": "coordinate parallel agent swarms when maximum parallelism is requested",

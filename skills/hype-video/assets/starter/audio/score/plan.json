@@ -1,0 +1,32 @@
+{
+  "about": "What the music generator is asked for. plan.py turns it into one plan a score. Which section comes when, and how long it is, comes from \"music\" in src/film.json. Two scores that are really different, so that listeners have something to choose from. Describe only sound: no product name, nothing about the film",
+  "tempo_told": 75,
+  "tempo_note": "half of the film's 150. Told 150, the model plays twice as fast. Told 75, kick on 1 and 3 and snare on 2 and 4 come out as big half time drums",
+  "never": ["vocals", "singing", "spoken voice", "lyrics", "vocal chops", "choir", "fade out", "four on the floor", "rave", "dubstep", "wobble bass", "supersaw", "long riser", "epic orchestral", "braam", "ukulele", "corporate piano"],
+  "texts": {
+    "quiet": "[Intro]\n{sparse and sly}",
+    "drop": "[Drop]\n{everything slams in on the first beat}",
+    "drive": "[Drive]\n{the beat comes back in on the first beat}",
+    "light": "[Break]\n{suddenly small and light}",
+    "full": "[Final Drop]\n{everything slams in on the first beat, biggest moment}",
+    "end": "[Final Hit]\n{boom}"
+  },
+  "scores": {
+    "A": {
+      "always": ["E flat minor", "modern technology product launch trailer", "dry, tight, punchy modern production", "instrumental"],
+      "quiet": ["very sparse", "dry muted synth pluck playing a short four note question with long silent gaps", "soft sub bass notes", "tiny mechanical clicks", "sly, small, curious, deadpan"],
+      "drop": ["explosive drop on the first beat", "heavy half time beat, huge kick on beats 1 and 3, massive cracking snare and clap on beats 2 and 4", "loud distorted synth bass playing a bold catchy four note riff", "the riff doubled by hard synth stabs", "maximum impact, full low end, wide"],
+      "light": ["only a light ticking hi hat and the four note motif on a small clean pluck", "precise, airy, minimal, no kick, no bass"],
+      "drive": ["driving half time beat with busy sixteenth note hi hats and percussion", "rolling sixteenth note synth bass pulse", "forward motion, relentless, exciting"],
+      "full": ["biggest section, everything plays", "the four note riff at full power on distorted bass and bright stabs", "huge drums, crash on the first beat", "triumphant, confident, exciting"]
+    },
+    "B": {
+      "always": ["E flat minor", "witty modern heist film trailer", "played by a real band, dry close recording", "instrumental"],
+      "quiet": ["very sparse", "plucked upright bass and pizzicato strings tiptoeing with long silent gaps", "single finger snap", "sly, sneaking, deadpan, dry humour"],
+      "drop": ["explosive drop on the first beat", "huge live rock drum kit in half time, kick on beats 1 and 3, massive snare on beats 2 and 4", "roaring fuzz bass guitar playing a bold catchy riff", "tight brass section stabs doubling the riff", "maximum impact, swagger, full low end"],
+      "light": ["only muted guitar picking the riff quietly and a rimshot", "precise, dry, minimal, no kick, no bass"],
+      "drive": ["driving half time rock groove with tambourine sixteenths and toms", "chugging fuzz bass eighth notes", "forward motion, relentless, exciting"],
+      "full": ["biggest section, the whole band plays", "fuzz bass and brass play the riff at full power", "huge drums, crash on the first beat", "triumphant, swaggering, exciting"]
+    }
+  }
+}
