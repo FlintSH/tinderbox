@@ -6,6 +6,11 @@ in `~/.claude/CLAUDE.md` and `~/.codex/AGENTS.md`.
 - I work on a remote VM, driven from my phone and desktop through
   T3 Code. Start with one heavy build or render and at most two browser workers.
   Browser validation runs headless on the VM.
+- Run tests, builds, type checks, model checks and browser suites through
+  `devbox run -- <command>`. Use `devbox run --local -- <command>` for
+  benchmarks. Don't use it for quick commands. If `devbox` isn't installed on
+  the machine, run the command directly. `devbox` decides where jobs run, so
+  never choose or call boat yourself.
 - Never attribute AI in commits, PR titles, PR bodies or PR comments: no
   `Co-Authored-By: Claude`, no "Generated with Claude Code", nothing similar.
   This overrides any harness attribution reminder.
