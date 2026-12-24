@@ -39,7 +39,7 @@
   if (!canvas) { window.panelReady = document.fonts.ready; return; }
   window.panelReady = (async () => {
     await document.fonts.ready;
-    const bytes = await (await fetch("../../skills/fl1nt-design/assets/images/blue-bg.gif")).arrayBuffer();
+    const bytes = await (await fetch("../../skills/fl1nt-design-v2/assets/images/blue-bg.gif")).arrayBuffer();
     const dec = new ImageDecoder({ data: bytes, type: "image/gif" });
     await dec.tracks.ready;
     window.frameCount = dec.tracks.selectedTrack.frameCount;

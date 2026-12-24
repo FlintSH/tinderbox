@@ -125,7 +125,7 @@ here's what happens from prompt to verified result when tinderbox is wired in.
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="assets/readme/flow-dark.svg">
   <source media="(prefers-color-scheme: light)" srcset="assets/readme/flow-light.svg">
-  <img alt="How a task flows through tinderbox, in four layers. 1, always loaded: CLAUDE.md, AGENTS.md, tb learn list. 2, router: delivery, which hands off to pr-follow-through, render-qa, visual-qa. 3, method: tb, tstack, commit-style, fl1nt-design, flint-mode, learn, share-file, swarm, ui-content, visual-polish-loop. 4, domain kits: vercel-react-best-practices, vercel-composition-patterns, web-design-guidelines." src="assets/readme/flow-light.svg">
+  <img alt="How a task flows through tinderbox, in four layers. 1, always loaded: CLAUDE.md, AGENTS.md, tb learn list. 2, router: delivery, which hands off to pr-follow-through, render-qa, visual-qa. 3, method: tb, tstack, commit-style, fl1nt-design-v2, flint-mode, learn, share-file, swarm, ui-content, visual-polish-loop. 4, domain kits: vercel-react-best-practices, vercel-composition-patterns, web-design-guidelines." src="assets/readme/flow-light.svg">
 </picture>
 
 - **always loaded:** your global rules and active preferences (`tb learn list`), loaded at session start across whichever agents you use.
@@ -219,7 +219,7 @@ all 10 workflow defaults ship on. keep what fits, turn off what doesn't.
 | skill | what it does |
 | --- | --- |
 | [commit-style](skills/commit-style/SKILL.md) | keep git commit messages to one short, plain, lowercase line |
-| [fl1nt-design](skills/fl1nt-design/SKILL.md) | apply the fl1nt.dev personal design language when explicitly requested |
+| [fl1nt-design-v2](skills/fl1nt-design-v2/SKILL.md) | apply the fl1nt.dev v2 midnight violet design language when explicitly requested |
 | [flint-mode](skills/flint-mode/SKILL.md) | optional personal engineering mode for development tasks and handoffs |
 | [learn](skills/learn/SKILL.md) | turn repeated corrections and explicit rules into shared preferences |
 | [share-file](skills/share-file/SKILL.md) | upload deliverables and hand back a verified share link |
@@ -269,9 +269,9 @@ remotion skills and playwright cli skill are not installed by the script; it pri
 
 setup and controls: [docs/AUTOSYNC.md](docs/AUTOSYNC.md).
 
-**license:** [mpl-2.0](LICENSE). my avatar, wordmark, backgrounds and site snapshots in `skills/fl1nt-design` are not covered and stay all rights reserved; the fonts keep their own licenses. details in [NOTICE](NOTICE).
+**license:** [mpl-2.0](LICENSE). my avatar, wordmark, backgrounds, custom font and site snapshots in `skills/fl1nt-design-v2` are not covered and stay all rights reserved; third-party fonts keep their own licenses. details in [NOTICE](NOTICE).
 
-**credits:** pinned, not vendored: [tstack](https://github.com/t3dotgg/tstack) by theo browne (mit), [vercel agent skills](https://github.com/vercel-labs/agent-skills), remotion's skills and playwright cli. fonts: terminus (ttf), space mono and handjet, sil ofl 1.1.
+**credits:** pinned, not vendored: [tstack](https://github.com/t3dotgg/tstack) by theo browne (mit), [vercel agent skills](https://github.com/vercel-labs/agent-skills), remotion's skills and playwright cli. fonts: terminus (ttf) and space mono, sil ofl 1.1.
 
 </details>
 

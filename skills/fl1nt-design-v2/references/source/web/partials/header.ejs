@@ -1,0 +1,41 @@
+<header class="site-header">
+  <div class="header-grid">
+    <div id="logo" class="logo-section">
+      <div class="image-container">
+        <img src="<%= locals.season ? '/images/xmas-2026/logo-v2.png' : '/images/logo.png' %>" alt="fl1nt.dev" class="main-logo" />
+      </div>
+      <div class="header-tagline">
+        <span class="typing-text">Software engineer & builder of things</span>
+      </div>
+    </div>
+
+    <div class="status-grid">
+      <div class="status-item">
+        <span class="label">STATUS</span>
+        <span class="value status-indicator" data-discord-status data-status="<%= status ? status.toLowerCase().replace(/!$/, '') : '' %>"><%= status %></span>
+      </div>
+      <div class="status-item">
+        <span class="label">LOCAL TIME</span>
+        <span class="value" id="pittsburghTime">00:00:00</span>
+      </div>
+      <div class="status-item">
+        <span class="label">TEMP</span>
+        <span class="value" id="pittsburghTemperature"><%= pittsburghTemperature %>°F / <%= Math.round((pittsburghTemperature - 32) * 5/9) %>°C</span>
+      </div>
+      <div class="status-item">
+        <span class="label">MOOD</span>
+        <span class="value">
+          <a href="/journal" style="color: <%= mood.pleasantness > 0 ? 'var(--success)' : mood.pleasantness < 0 ? 'var(--error)' : 'var(--text-dim)' %>"><%= mood.pleasantness >= 0 ? '+' : '' %><%= mood.pleasantness.toFixed(2) %></a>
+          <span> / </span>
+          <a href="/journal" style="color: <%= mood.energy > 0 ? 'var(--success)' : mood.energy < 0 ? 'var(--error)' : 'var(--text-dim)' %>"><%= mood.energy >= 0 ? '+' : '' %><%= mood.energy.toFixed(2) %></a>
+        </span>
+      </div>
+      <% if (locals.season) { %>
+      <div class="status-item xmas-countdown">
+        <span class="label"><%= locals.season.countdown.label %></span>
+        <span class="value"><%= locals.season.countdown.value %></span>
+      </div>
+      <% } %>
+    </div>
+  </div>
+</header>

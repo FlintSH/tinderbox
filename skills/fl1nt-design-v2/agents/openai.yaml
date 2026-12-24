@@ -1,0 +1,4 @@
+interface:
+  display_name: "fl1nt.dev Design v2"
+  short_description: "Apply the verified fl1nt.dev v2 Midnight Violet design language and Flint Pixel brand kit"
+  default_prompt: "Use $fl1nt-design-v2 to apply the fl1nt.dev v2 design language to this project."

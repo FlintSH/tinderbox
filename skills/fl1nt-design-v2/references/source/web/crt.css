@@ -1,0 +1,52 @@
+/* Subtle atmospheric layer — the modern core keeps CRT flicker, muddy
+ * text-shadow and animated image scanlines off so typography and media stay
+ * crisp while preserving class hooks used by legacy/easter-egg views. */
+
+.crt {
+  position: relative;
+  overflow: auto;
+}
+
+.crt img {
+  position: relative;
+  display: inline-block;
+  margin-top: 0;
+  vertical-align: top;
+  z-index: 1;
+}
+
+.crt .image-container {
+  position: relative;
+  display: inline-block;
+}
+
+.crt .image-container img {
+  display: block;
+  width: 100%;
+  height: auto;
+  z-index: 1;
+}
+
+.output {
+  background-color: #031e11;
+  overflow: auto;
+  position: absolute;
+  padding: 3rem 2rem;
+  pointer-events: auto;
+  text-shadow: 0rem 0.2rem 1rem #0c7b46;
+  z-index: -1;
+}
+
+.glow {
+  background: radial-gradient(
+    circle at center,
+    #1bd459 0%,
+    rgba(27, 212, 89, 0.88) 58%,
+    rgba(21, 235, 92, 0.57) 80%,
+    rgba(19, 94, 29, 0.27) 93%,
+    rgba(10, 23, 12, 0) 100%
+  );
+  opacity: 0.15;
+  pointer-events: none;
+  position: fixed;
+}

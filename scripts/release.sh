@@ -192,7 +192,7 @@ case "$CMD" in
     echo "## changes to skills and rules (trimmed)"
     {
       git diff --unified=1 "${LAST:-$(git hash-object -t tree /dev/null)}" "$HEAD_SHA" -- \
-        skills plugins router docs scripts ':!skills/fl1nt-design/assets' ':!skills/fl1nt-design/references' \
+        skills plugins router docs scripts ':!skills/fl1nt-design-v2/assets' ':!skills/fl1nt-design-v2/references' \
         | grep -E '^(diff --git|[-+][^-+])' | cut -c1-160 | head -400
     } || true
     ;;

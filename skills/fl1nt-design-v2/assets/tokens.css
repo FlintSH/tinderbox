@@ -1,0 +1,56 @@
+/* Exact :root tokens from fl1nt.dev v2 (src/css/style-new.css), verified 2026-12-24. */
+:root {
+  color-scheme: dark;
+  --primary: #9b72ff;
+  --primary-dim: #794ce6;
+  --primary-bright: #c1a3ff;
+  --secondary: #f472b6;
+  --accent: #38bdf8;
+  --primary-rgb: 155, 114, 255;
+  --secondary-rgb: 244, 114, 182;
+  --accent-rgb: 56, 189, 248;
+  --success: #34d399;
+  --warning: #fbbf24;
+  --error: #f87171;
+
+  --bg-canvas: #070611;
+  --bg-primary: #0b0a17;
+  --bg-secondary: rgba(12, 11, 23, 0.93);
+  --bg-tertiary: #141225;
+  --bg-elevated: #1b1831;
+  --bg-overlay: rgba(var(--primary-rgb), 0.06);
+  --active-tab-bg: #0c0b17;
+
+  --text-primary: #f4f3ff;
+  --text-secondary: #cbc8e6;
+  --text-dim: #a7a3c9;
+
+  --border-subtle: rgba(var(--primary-rgb), 0.24);
+  --border-color: rgba(var(--primary-rgb), 0.46);
+  --border-hover: rgba(var(--primary-rgb), 0.86);
+  --page-max: 1220px;
+  --sidebar-width: 290px;
+  --border-width: 1px;
+  --radius-panel: 10px;
+  --radius-card: 7px;
+  --radius-control: 5px;
+  --border-radius: var(--radius-panel);
+  --border-radius-small: var(--radius-control);
+
+  --font-sans: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+  --font-display: "Flint Pixel", "JetBrains Mono", sans-serif;
+
+  --shadow-panel: 0 10px 26px rgba(3, 2, 10, 0.48);
+  --shadow-card: 0 2px 10px rgba(3, 2, 10, 0.28);
+
+  --spacing-xs: 4px;
+  --spacing-sm: 8px;
+  --spacing-md: 16px;
+  --spacing-lg: 24px;
+  --spacing-xl: 32px;
+  --spacing-xxl: 48px;
+
+  --transition: all 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+  --transition-fast: all 0.14s ease;
+}

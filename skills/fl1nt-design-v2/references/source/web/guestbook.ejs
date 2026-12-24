@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <%- include('partials/metadata') %>
+  </head>
+  <body class="crt">
+    <div class="crt-glow"></div>
+    <div id="crt" class="crt">
+      <div class="site-masthead">
+        <%- include('partials/header') %>
+        <%- include('partials/nav', { currentPage: 'guestbook' }) %>
+      </div>
+    </div>
+    <main class="content guestbook-layout">
+      <div class="guestbook-content-wrapper">
+        <section class="section-card guestbook-panel" aria-labelledby="guestbook-title">
+          <header class="guestbook-heading">
+            <h1 class="section-title" id="guestbook-title">// Guestbook</h1>
+            <p class="guestbook-meta">
+              <span class="signature-count"><%= parseInt(totalEntries) %></span>
+              <%= parseInt(totalEntries) === 1 ? 'signature' : 'signatures' %>
+            </p>
+          </header>
+          <div class="guestbook-compose">
+            <div class="guestbook-intro">
+              <p class="guestbook-blurb">
+                Drop your name to say you've been on fl1nt.dev and link your site if you have one.
+                Leave whatever's on your mind. I genuinely read every single one of these, so thanks for signing. :]
+              </p>
+            </div>
+            <section class="guestbook-sign" aria-label="Sign the guestbook">
+              <form action="<%= locals.surface ? locals.surface.base + '/guestbook' : '/guestbook' %>" method="POST" class="guestbook-form">
+                <div class="gb-field-row">
+                  <div class="gb-field">
+                    <label class="gb-label" for="name">Name</label>
+                    <input type="text" id="name" name="name" maxlength="16" required class="gb-input" placeholder="What should I call you?" autocomplete="off" />
+                  </div>
+                  <div class="gb-field">
+                    <label class="gb-label" for="website">Website <span class="gb-optional">(optional)</span></label>
+                    <input type="url" id="website" name="website" maxlength="30" class="gb-input" placeholder="https://yoursite.com" autocomplete="off" />
+                  </div>
+                </div>
+                <div class="gb-field">
+                  <div class="gb-message-label">
+                    <label class="gb-label" for="message">Message</label>
+                    <span class="gb-char-counter" id="message-limit"><span id="messageCount">0</span>/94</span>
+                  </div>
+                  <input type="text" id="message" name="message" maxlength="94" required class="gb-input" placeholder="Leave a little note..." autocomplete="off" aria-describedby="message-limit" />
+                </div>
+                <div class="gb-form-actions">
+                  <button type="submit" class="gb-submit">Sign the guestbook</button>
+                </div>
+              </form>
+            </section>
+          </div>
+
+          <section class="guestbook-entries-section" aria-labelledby="guestbook-entries-title">
+            <div class="section-header">
+              <h2 class="section-title" id="guestbook-entries-title">// Entries</h2>
+              <span class="gb-page-indicator">Page <%= currentPage || 1 %><% if (totalPages && totalPages > 1) { %> of <%= totalPages %><% } %></span>
+            </div>
+
+            <div class="guestbook-entries">
+              <% if (entries && entries.length > 0) { %>
+                <% entries.forEach((entry) => { %>
+                  <article class="guestbook-entry">
+                    <div class="entry-meta">
+                      <span class="entry-name">
+                        <% if (entry.website) { %>
+                          <a href="<%= entry.website.startsWith('http') ? entry.website : 'https://' + entry.website %>" target="_blank" rel="noopener noreferrer" class="entry-website-link"><%= entry.name %></a>
+                        <% } else { %>
+                          <%= entry.name %>
+                        <% } %>
+                      </span>
+                      <% const entryDate = new Date(entry.timestamp); const hasDate = Number.isFinite(entry.timestamp) && !Number.isNaN(entryDate.getTime()); %>
+                      <time class="entry-date<%= hasDate ? ' entry-timestamp' : '' %>"<% if (hasDate) { %> data-timestamp="<%= entry.timestamp %>" datetime="<%= entryDate.toISOString() %>"<% } %>><%= hasDate ? entryDate.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) : 'Date unavailable' %></time>
+                    </div>
+                    <p class="entry-message"><%= entry.message %></p>
+                  </article>
+                <% }); %>
+              <% } else { %>
+                <div class="guestbook-empty">
+                  <p>No one's signed yet. Be the first to leave your mark. :]</p>
+                  <a href="#name" class="gb-empty-link">Sign the guestbook</a>
+                </div>
+              <% } %>
+            </div>
+
+            <% if (totalPages && totalPages > 1) { %>
+              <nav class="gb-pagination" aria-label="Guestbook pages">
+                <% for (let i = 1; i <= totalPages; i++) { %>
+                  <a class="page-button<%= (currentPage || 1) == i ? ' active' : '' %>" href="/guestbook?page=<%= i %>" aria-label="Page <%= i %>"<%- (currentPage || 1) == i ? ' aria-current="page"' : '' %>><%= i %></a>
+                <% } %>
+              </nav>
+            <% } %>
+          </section>
+        </section>
+      </div>
+      <%- include('partials/sidebar', { blogs: blogs || [], commits: commits || [] }) %>
+    </main>
+    <%- include('partials/footer') %>
+
+    <script>
+      document.addEventListener('DOMContentLoaded', function () {
+        const messageInput = document.getElementById('message');
+        const charCounter = document.getElementById('messageCount');
+        if (messageInput && charCounter) {
+          function updateCount() {
+            charCounter.textContent = messageInput.value.length;
+            charCounter.classList.toggle('near-limit', messageInput.value.length >= 85);
+          }
+          messageInput.addEventListener('input', updateCount);
+          updateCount();
+        }
+      });
+    </script>
+    <%- include('partials/scripts') %>
+  </body>
+</html>

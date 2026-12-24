@@ -50,7 +50,7 @@ const esc = (s) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/"/g, 
 
 function wrapSvg(root, h, title, body) {
   const font = readFileSync(
-    join(root, "skills/fl1nt-design/assets/fonts/terminusttf-4.49.3-webfont.woff2")
+    join(root, "skills/fl1nt-design-v2/assets/fonts/terminusttf-4.49.3-webfont.woff2")
   ).toString("base64");
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${h}" viewBox="0 0 ${W} ${h}" role="img">
 <title>${esc(title)}</title>

@@ -1,0 +1,832 @@
+/* fl1nt.dev on narrow screens.
+ *
+ * The desktop page is a 1200px-wide document. Below that it lays itself out
+ * for the screen it's on instead of being shrunk to fit: one column, the same
+ * panels, tabs, fonts and glow. Two steps:
+ *
+ *   - under 1200px (a small laptop, a tablet held sideways) the page lets go
+ *     of its minimum width and the columns tighten;
+ *   - under 860px (a phone, a tablet held upright) it's a single column: the
+ *     masthead, the tab bar, the page's panels and then the sidebar's widgets.
+ *
+ * Loaded after the theme stylesheets so the seasonal theme's rules (which set
+ * colours, not layout) keep working underneath. */
+
+@media (max-width: 1199px) {
+  :root {
+    --sidebar-width: 280px;
+  }
+
+  body {
+    min-width: 0;
+    overflow-x: clip;
+  }
+
+  :is(.content-grid, .about-layout, .post-layout, .guestbook-layout, .journal-layout) {
+    grid-template-columns: minmax(0, 1fr) 280px;
+    padding: var(--spacing-xl) var(--spacing-md);
+  }
+
+  :is(.main-content-wrapper, .about-content-wrapper, .post-content-wrapper, .guestbook-content-wrapper, .journal-content-wrapper) { min-width: 0; }
+
+  .site-masthead { width: calc(100% - 2 * var(--spacing-md)); }
+  .header-grid { padding: 24px var(--spacing-md) var(--spacing-md); gap: var(--spacing-lg); }
+  .status-grid { gap: var(--spacing-md); }
+  .header-tagline { font-size: 14px; }
+
+  .tinderbox-banner .banner-visual { flex: 0 1 auto; min-width: 0; }
+
+  /* The guestbook's name and website, one over the other. */
+  .gb-field-row { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+  .guestbook-form { grid-template-columns: minmax(0, 1fr); }
+  .gb-form-actions { display: block; }
+  .gb-submit { width: 100%; }
+}
+
+@media (max-width: 1023px) and (min-width: 860px) {
+  /* The tagline would squeeze the readouts; the logo says enough. */
+  .header-tagline { display: none; }
+}
+
+.footer-links { display: none; }
+
+@media (max-width: 859px) {
+  :root {
+    --gutter: 12px;
+    /* The panels a little more solid, so the background art doesn't show
+       through them on a small screen. The seasonal theme's night is
+       already this solid. */
+    --bg-secondary: rgba(var(--night-rgb, 15, 13, 29), 0.94);
+  }
+
+  html { overflow-x: clip; }
+
+  body {
+    font-size: 14px;
+    line-height: 1.62;
+    -webkit-text-size-adjust: 100%;
+    background: transparent;
+  }
+
+  /* Crisp pixel-art night sky behind mobile cards, harmonized with Midnight Violet. */
+  html::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    z-index: -2;
+    background: var(--phone-art, url("/images/blue-bg.gif")) var(--phone-art-position, center bottom) / cover no-repeat;
+    image-rendering: pixelated;
+    filter: saturate(0.82) hue-rotate(16deg) brightness(0.84);
+    pointer-events: none;
+  }
+
+  html::after {
+    content: "";
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    background: linear-gradient(180deg, rgba(7, 6, 17, 0.48), rgba(7, 6, 17, 0.72));
+    pointer-events: none;
+  }
+
+  /* A small screen shows one thing at a time, so it gets less to look at:
+     the panels keep their borders but not their glow, and nothing inside
+     them is another box unless it's something you type in or press. */
+  /* (In season a blizzard still frosts them: the ice is the inner shadow.) */
+  :is(.section-card, .profile-card, .promo-banner, .widget, .terminal-window, .browser-window, .blog-editor-window, .journal-hero),
+  .widget:not(.footer-sprite),
+  .post-layout .browser-window {
+    box-shadow:
+      inset 0 0 calc(var(--xmas-ice, 0) * 46px) rgba(214, 232, 255, calc(var(--xmas-ice, 0) * 0.45)),
+      inset 0 2px 0 rgba(240, 248, 255, calc(var(--xmas-ice, 0) * 0.75));
+  }
+
+  #crt::before {
+    background: linear-gradient(
+      to bottom,
+      rgba(7, 6, 17, 0.88) 0%,
+      rgba(7, 6, 17, 0.62) 76%,
+      rgba(7, 6, 17, 0.14) 100%
+    );
+  }
+
+  /* ---- Masthead: one clean row — half-scale logo left, quiet live presence
+     right, seated directly above the embedded tab bar. */
+  .site-masthead { width: 100%; }
+
+  .header-grid {
+    position: relative;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: center;
+    gap: 8px 12px;
+    padding: 14px var(--gutter) 10px;
+  }
+
+  .logo-section { flex-direction: row; align-items: center; gap: 0; }
+  .logo-section .image-container { display: flex; align-items: center; }
+  .main-logo {
+    display: block;
+    height: 30px;
+    max-height: 30px;
+    width: auto;
+    max-width: 100%;
+    filter: drop-shadow(0 0 10px rgba(var(--primary-rgb), 0.35));
+  }
+  .header-tagline { display: none; }
+
+  /* Keep only live Discord presence in the mobile masthead (plus the seasonal
+     countdown when active); clock, temp and raw mood decimals stay on desktop. */
+  .status-grid {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 6px 10px;
+    font-size: 11px;
+    line-height: 1;
+  }
+  .status-item { display: none; padding: 0; white-space: nowrap; }
+  .status-item:first-child { display: inline-flex; align-items: center; }
+  .status-item.xmas-countdown {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    flex-basis: 100%;
+    justify-content: flex-end;
+  }
+  .status-item + .status-item::before { content: none; }
+  .status-item .label { display: none; margin: 0; }
+  .status-item.xmas-countdown .label {
+    display: inline;
+    font-size: 10.5px;
+    letter-spacing: 0.03em;
+    text-transform: lowercase;
+    color: var(--text-dim);
+  }
+  .status-item .value { font-size: 11px; font-weight: 500; text-shadow: none; }
+
+  .status-item:first-child .status-indicator {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 5px 9px;
+    border-radius: 6px;
+    background: rgba(12, 11, 23, 0.78);
+    border: 1px solid var(--border-subtle);
+    font-size: 10.5px;
+    font-weight: 500;
+    letter-spacing: 0.06em;
+    line-height: 1;
+    color: var(--text-secondary);
+  }
+  .status-item:first-child .status-indicator::before {
+    content: "";
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    flex-shrink: 0;
+    background: var(--text-dim);
+  }
+  .status-item:first-child .status-indicator[data-status="online"] {
+    color: var(--text-primary);
+    border-color: rgba(74, 222, 128, 0.28);
+  }
+  .status-item:first-child .status-indicator[data-status="online"]::before {
+    background: var(--success);
+    box-shadow: 0 0 6px rgba(74, 222, 128, 0.55);
+  }
+  .status-item:first-child .status-indicator[data-status="idle"]::before {
+    background: var(--warning);
+  }
+  .status-item:first-child .status-indicator[data-status="dnd"]::before {
+    background: var(--error);
+  }
+  .status-item:first-child .status-indicator[data-status="offline"]::before {
+    background: rgba(248, 113, 113, 0.68);
+  }
+
+  /* ---- Segmented nav rail: contained matte bar with a violet active pill so
+     panels keep symmetrical rounded corners on narrow screens. External links
+     move down to the footer. */
+  .main-nav { display: block; padding: 0 var(--gutter) 12px; }
+  .site-masthead:has(.xmas-countdown) .main-nav { padding-top: 36px; }
+  .main-nav::after { display: none; }
+  /* (In season the lights' rail runs along the nav's top, to the same edges.) */
+  .main-nav::before,
+  body.journal-editor-page .main-nav::before { left: var(--gutter); right: var(--gutter); }
+  .nav-links {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 2px;
+    min-width: 0;
+    min-height: 0;
+    padding: 3px;
+    background: var(--bg-secondary);
+    border: 1px solid var(--border-subtle);
+    border-radius: 8px;
+  }
+  .nav-link {
+    flex: 1 1 auto;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 8px 6px;
+    margin: 0;
+    border: 1px solid transparent;
+    border-radius: 5px;
+    background: transparent;
+    font-size: 12.5px;
+    font-weight: 500;
+    line-height: 1;
+    color: var(--text-dim);
+    white-space: nowrap;
+  }
+  .main-nav .nav-link:not(.active):not(.external) {
+    background: transparent;
+  }
+  .main-nav .nav-link:not(.active):not(.external):hover {
+    border-color: transparent;
+    background: rgba(var(--primary-rgb), 0.1);
+    color: var(--text-primary);
+  }
+  .nav-link.active,
+  .nav-link.active:hover {
+    padding: 8px 6px;
+    margin-bottom: 0;
+    background: rgba(var(--primary-rgb), 0.18);
+    border-color: rgba(var(--primary-rgb), 0.42);
+    color: var(--text-primary);
+    font-weight: 600;
+    box-shadow: none;
+  }
+  .nav-link.active::before,
+  .nav-link.active::after { display: none; }
+  .nav-external { display: none; }
+}
+
+@media (max-width: 768px) {
+
+  /* In season the light switch stands on the rail and reaches up into here. */
+  .header-grid:has(.xmas-countdown) { padding-bottom: 18px; }
+
+  /* ---- One column: the page's panels, then the sidebar's widgets. */
+  :is(.content-grid, .about-layout, .post-layout, .guestbook-layout, .journal-layout) {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: "main" "sidebar";
+    gap: var(--spacing-md);
+    padding: 0 var(--gutter) var(--spacing-lg);
+  }
+
+  :is(.main-content-wrapper, .about-content-wrapper, .post-content-wrapper, .guestbook-content-wrapper, .journal-content-wrapper) { gap: var(--spacing-md); }
+
+  .section-card { padding: var(--spacing-md); margin-bottom: 0; }
+  .section-title { font-size: 12px; margin-bottom: var(--spacing-md); padding-bottom: 10px; }
+  .section-header { padding-bottom: 10px; margin-bottom: var(--spacing-md); }
+
+  /* ---- Homepage hero: the portrait with the hello beside it and a line of
+     who I am under the hello, then the blurb, then the visit counts as a
+     line of text. */
+  .profile-card {
+    grid-template-columns: auto minmax(0, 1fr);
+    grid-template-areas:
+      "avatar title"
+      "avatar badges"
+      "blurb blurb"
+      "stats stats";
+    align-items: center;
+    gap: 4px 14px;
+    padding: var(--spacing-md);
+  }
+
+  .profile-visual,
+  .profile-intro { display: contents; }
+
+  .profile-visual > .image-container { grid-area: avatar; align-self: start; padding-top: 0; }
+  #avatar { width: 80px; height: 80px; padding: 4px; filter: none; }
+
+  .hero-title { grid-area: title; align-self: end; font-size: 1.55rem; line-height: 1.15; margin: 0; padding-top: 0; gap: 0 0.3em; }
+  /* The [ username ] / [ irl ] caption is a desktop flourish over the name. */
+  .name-labels { display: none; }
+
+  .profile-badges { grid-area: badges; align-self: start; flex-direction: row; flex-wrap: wrap; justify-content: flex-start; gap: 0; margin: 2px 0 0; }
+  .profile-card .profile-badges .badge {
+    padding: 0;
+    border: 0;
+    background: none;
+    box-shadow: none;
+    color: var(--text-dim);
+    font-size: 11px;
+    font-weight: 400;
+    letter-spacing: 0;
+    text-transform: none;
+    text-align: left;
+  }
+  /* "Software Engineer @ Scale AI", and where, under it. */
+  .profile-card .profile-badges .badge.role { order: 1; color: var(--text-secondary); }
+  .profile-card .profile-badges .badge.company { order: 2; color: var(--primary-bright); font-weight: 600; }
+  .profile-card .profile-badges .badge.company::before { content: "@"; margin: 0 5px; }
+  .profile-card .profile-badges .badge.location { order: 3; flex-basis: 100%; }
+  .profile-card .profile-badges .badge.location::before { content: none; }
+
+  .hero-description { grid-area: blurb; font-size: 14px; line-height: 1.62; margin: 12px 0 2px; max-width: none; }
+  .hero-repo-card { display: none !important; }
+
+  .hero-stats { grid-area: stats; display: flex; flex-wrap: wrap; gap: 6px 14px; margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--border-subtle); }
+  .hero-stats .stat-item {
+    display: flex;
+    align-items: baseline;
+    gap: 5px;
+    padding: 0;
+    border: 0;
+    background: none;
+  }
+  .hero-stats .stat-item:last-child { margin-left: 0; }
+  .hero-stats .stat-number { display: inline; font-size: 13px; text-shadow: none; }
+  .hero-stats .stat-label { font-size: 11px; letter-spacing: 0; text-transform: lowercase; white-space: nowrap; }
+
+  /* ---- Tinderbox toolkit banner: chrome top bar + vertical body on phone. */
+  .promo-banner { margin: 0; }
+  .tinderbox-banner { padding: 0; border-color: rgba(var(--primary-rgb), 0.52); }
+  .tbx-topbar { padding: 10px var(--spacing-md); }
+  .tinderbox-banner .banner-content { flex-direction: column; align-items: stretch; gap: 14px; padding: var(--spacing-md); }
+  .tinderbox-banner .banner-text { max-width: none; width: 100%; }
+  .tinderbox-banner .banner-text p { font-size: 13.5px; max-width: none; }
+  .tinderbox-banner .tbx-viz-top { gap: 6px; }
+  .tinderbox-banner .tbx-flow { min-width: 0; width: 100%; max-width: none; }
+  .tinderbox-banner .tbx-console { font-size: 11px; padding: 6px 8px; flex-wrap: wrap; }
+  .tinderbox-banner .tbx-console-body { white-space: normal; }
+  .tinderbox-banner .banner-visual { align-self: stretch; align-items: stretch; }
+  .tinderbox-banner .banner-cta { width: 100%; }
+  .tinderbox-banner .banner-providers { gap: 12px; }
+
+  /* ---- Projects: the filters as a row of words, and the projects as a
+     list divided by hairlines: a name, a line or two, its language and
+     links. */
+  .section-header { flex-direction: column; align-items: flex-start; gap: var(--spacing-sm); }
+  .projects-section .section-header { padding-right: 96px; }
+  .projects-section .section-title { margin-bottom: 0; }
+  /* Above Quote's cave in the corner, whose box reaches over the filters. */
+  .projects-section .project-filter { min-width: 0; max-width: 100%; }
+  .projects-section .filter-badges { position: relative; z-index: 2; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; gap: 10px; max-width: 100%; }
+  /* (The themes' filter buttons are !important all the way down.) */
+  .projects-section button.filter-badge,
+  .projects-section button.filter-badge:hover {
+    padding: 3px 0;
+    border: 0 !important;
+    border-bottom: 1.5px solid transparent !important;
+    border-radius: 0 !important;
+    background: none !important;
+    box-shadow: none !important;
+    color: var(--text-dim) !important;
+    font-size: 10.5px;
+    letter-spacing: 0.02em !important;
+    white-space: nowrap;
+    flex-shrink: 0;
+    transform: none !important;
+  }
+  .projects-section button.filter-badge.active { color: var(--primary-bright) !important; border-bottom-color: var(--primary-bright) !important; }
+
+  .token-burn-section .tb-counter strong { font-size: 1.95rem; }
+  .token-burn-section .tb-telemetry-col { align-items: flex-start; width: 100%; }
+  .token-burn-section .tb-rate-readout { text-align: left; }
+  .token-burn-section .tb-pixel-chart { padding: 12px 10px 10px; }
+  .token-burn-section .tb-pixel-bars { gap: 2px; height: 88px; }
+  .token-burn-section .tb-pblock { height: 6px; }
+  .token-burn-section .tb-ribbon-legend { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px 8px; font-size: 11px; }
+  .token-burn-section .tb-leg-rate { min-width: 3.5ch; font-size: 10px; }
+  .token-burn-section .tb-footer-strip { font-size: 11.5px; }
+
+  .projects-grid { grid-template-columns: minmax(0, 1fr); gap: 0; }
+  .projects-grid .project-card {
+    min-height: 0;
+    padding: 14px 0;
+    gap: 4px;
+    border: 0;
+    border-top: 1px solid var(--border-subtle);
+    border-radius: 0;
+    background: none;
+    box-shadow: none;
+  }
+  .projects-grid .project-card:first-child { border-top: 0; padding-top: 4px; }
+  .projects-grid .project-card:hover { transform: none; box-shadow: none; }
+  .projects-grid .card-header { align-items: center; margin: 0; padding: 0; border: 0; }
+  .projects-grid .card-header h3 { font-size: 1.05rem; }
+  .projects-grid .card-badges { display: none; }
+  .projects-grid .card-description { font-size: 13px; line-height: 1.5; margin: 0; }
+  .projects-grid .card-footer { padding-top: 2px; border-top: 0; }
+  .projects-grid .card-links { gap: 14px; }
+  .projects-grid .card-links a { padding: 0; border: 0; background: none; font-size: 12px; }
+  .projects-grid .card-links a::after { content: " ↗"; }
+
+  /* ---- Chat: a phone's keyboard needs 16px text or the page zooms. */
+  .chat-section .chat-container { border: 0; border-radius: 0; background: none; box-shadow: none; }
+  .chat-section .chat-messages { height: auto; min-height: 96px; max-height: 200px; padding: 0 0 var(--spacing-sm); background: none; }
+  .chat-section .chat-input { border: 1px solid var(--border-subtle); border-radius: 8px; overflow: hidden; }
+  .chat-section .chat-input input,
+  .chat-section .chat-input button { font-size: 16px; }
+
+  /* ---- Sidebar widgets: under the homepage's panels, with what's in them
+     straight on the panel instead of in another box. Every other page ends
+     cleanly with its own content (keeping only the seasonal snow toggle if
+     active); the enderman stays on the homepage, standing right on the
+     footer hairline instead of floating below every inner page. */
+  .widgets-sidebar { min-width: 0; gap: var(--spacing-md); }
+  body:not(.home-page) .widgets-sidebar { display: none; }
+  body:not(.home-page) .widgets-sidebar:has(#xmasSnowOff) { display: flex; }
+  body:not(.home-page) .widgets-sidebar > .widget { display: none; }
+  body:not(.home-page) .widgets-sidebar > .settings-widget:has(#xmasSnowOff) { display: block; }
+  /* On the homepage they're one panel, a hairline between each. */
+  .home-page .content-grid { padding-bottom: 0; }
+  .home-page .widgets-sidebar { gap: 0; }
+  .home-page .widgets-sidebar > .widget:not(.footer-sprite) { border-radius: 0; border-top-width: 0; border-bottom-width: 0; }
+  .home-page .widgets-sidebar > .widget:not(.footer-sprite) + .widget:not(.footer-sprite) { border-top: 1px solid var(--border-subtle); }
+  .home-page .widgets-sidebar > .widget:first-child { border-top-width: var(--border-width); border-radius: var(--border-radius) var(--border-radius) 0 0; }
+  .home-page .widgets-sidebar > .widget:not(.footer-sprite):has(+ .footer-sprite) { border-bottom-width: var(--border-width); border-radius: 0 0 var(--border-radius) var(--border-radius); }
+  .home-page .widgets-sidebar > .footer-sprite {
+    margin: 16px 0 -1px;
+    padding: 0;
+    line-height: 0;
+    position: relative;
+    z-index: 51;
+  }
+  .widget.footer-sprite { padding: 0; }
+  .widget.footer-sprite img { display: block; height: 76px; width: auto; margin: 0 auto; }
+  /* In season his pillar of blocks shrinks with him. */
+  .widget.footer-sprite .image-container:has(> img) { width: max-content; margin: 0 auto; }
+  .widget { padding: var(--spacing-md); }
+  .widget :is(.music-tracker, .click-tracker) {
+    padding: 0;
+    border: 0;
+    background: none;
+    box-shadow: none;
+  }
+  .widget .last-played { margin-top: 0; }
+  .widget .post-item { background: none; border-bottom: 0; }
+  /* (One rule inside the webring's part, no brighter than the ones between widgets.) */
+  /* Copying the button's embed code is a desktop's job. */
+  .webring-widget .link-back-section { display: none; }
+  /* The webring's buttons fade off its edges instead of being cut through. */
+  .webring-widget .button-carousel { margin-bottom: 0; -webkit-mask-image: linear-gradient(90deg, transparent, #000 16px, #000 calc(100% - 16px), transparent); mask-image: linear-gradient(90deg, transparent, #000 16px, #000 calc(100% - 16px), transparent); }
+
+
+  /* ---- Blog: quiet mono intro line above the posts list (no hollow stub box). */
+  .editor-actions,
+  .blog-editor-window :is(.line-numbers, .editor-tabs, .editor-header) { display: none; }
+  .blog-editor-window {
+    margin-bottom: 0;
+    border: 0;
+    background: none;
+    box-shadow: none;
+    border-radius: 0;
+  }
+  .blog-editor-window .code-line:not(:first-child) { display: none; }
+  .blog-editor-window .editor-body { min-height: 0; background: none; }
+  .blog-editor-window .editor-content {
+    padding: 2px 4px 0;
+    min-width: 0;
+    overflow-x: visible;
+    background: none;
+    font-size: 12px;
+    line-height: 1.45;
+  }
+
+  /* A post is a clean tappable row: date over title, right arrow cue, divided
+     by hairlines. */
+  .blog-posts-section .section-header { margin-bottom: 4px; }
+  .blog-posts-section .section-title { margin-bottom: 0; }
+  .blog-posts-grid { grid-template-columns: minmax(0, 1fr); grid-auto-rows: auto; gap: 0; margin-top: 0; }
+  .blog-post-card {
+    position: relative;
+    height: auto;
+    border: 0;
+    border-top: 1px solid var(--border-subtle);
+    border-radius: 0;
+    background: none;
+    box-shadow: none;
+  }
+  .blog-post-card:first-child { border-top: 0; }
+  .blog-post-card:hover { transform: none; box-shadow: none; }
+  .blog-post-card .post-content-area {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 13px 0;
+    text-align: left;
+  }
+  .blog-post-card .post-content-area::after {
+    content: "→";
+    flex-shrink: 0;
+    font-family: var(--font-mono);
+    font-size: 14px;
+    color: var(--text-dim);
+  }
+  .blog-post-card .post-title-section { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; text-align: left; margin: 0; }
+  /* The date over the title, as the homepage's recent posts have it. */
+  .blog-post-card .post-date-info { order: -1; margin-bottom: 3px; }
+  .blog-post-card .post-title { font-size: 1rem; line-height: 1.35; margin-bottom: 0; }
+  .blog-post-card .title-prefix { display: none; }
+  .blog-post-card .post-link::after { content: ""; position: absolute; inset: 0; z-index: 1; }
+  .blog-post-card .post-edit-link { position: relative; z-index: 2; }
+  .blog-post-card :is(.post-card-header, .date-label, .post-preview, .post-actions, .post-card-footer) { display: none; }
+  /* (Except an unpublished post's: its header says "draft", the owner's only cue.) */
+  .blog-post-card .post-card-header:has(.draft-badge) { display: flex; padding: 8px 0 0; border: 0; background: none; }
+  .blog-post-card .post-card-header:has(.draft-badge) :is(.post-window-controls, .post-number) { display: none; }
+  .blog-post-card .post-date { font-size: 10.5px; color: var(--text-dim); text-transform: uppercase; letter-spacing: 0.05em; }
+  .blog-posts-section .posts-footer { margin-top: 12px; padding-top: 4px; }
+  .blog-posts-section .show-more-btn { width: 100%; justify-content: center; min-height: 40px; }
+  .blog-posts-section .blog-footer { margin-top: 16px; padding-top: 14px; }
+  .blog-posts-section .blog-footer-content p { font-size: 13px; margin: 0; }
+
+  /* ---- A post: single clean prev/next toolbar at the top, crisp reading
+     scale, and tactile footer actions. */
+  .post-layout .browser-content { padding: 18px var(--spacing-md) 16px; }
+  .post-layout .browser-header,
+  .post-layout .browser-actions,
+  .post-layout .browser-tabs,
+  .post-layout .address-bar,
+  .post-layout .nav-btn[title="Reload"] { display: none; }
+  .post-layout .browser-toolbar {
+    justify-content: space-between;
+    padding: 8px 12px;
+    background: var(--bg-tertiary);
+    border-bottom: 1px solid var(--border-subtle);
+  }
+  .post-layout .nav-buttons { width: 100%; justify-content: space-between; gap: 8px; }
+  .post-layout .nav-btn {
+    border: 0;
+    background: none;
+    box-shadow: none;
+    width: auto;
+    min-height: 32px;
+    padding: 4px 2px;
+    gap: 6px;
+    font-size: 12px;
+    color: var(--text-secondary);
+  }
+  .post-layout .nav-btn.disabled { visibility: hidden; }
+  .post-layout .nav-btn[title^="Previous"]::after { content: "prev"; margin-left: 6px; }
+  .post-layout .nav-btn[title^="Next"]::before { content: "next"; margin-right: 6px; }
+  /* (The blog tab already says where you are.) */
+  .post-layout .page-breadcrumb { display: none; }
+  .post-layout .webpage-meta { flex-direction: column; align-items: flex-start; gap: 4px; margin-bottom: 10px; padding-bottom: 0; border-bottom: 0; }
+  .post-layout .page-breadcrumb { flex-wrap: wrap; min-width: 0; overflow-wrap: anywhere; }
+  .post-layout .page-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 6px; font-size: 11px; line-height: 1.4; color: var(--text-dim); }
+  .post-layout .page-header { margin-bottom: 16px; }
+  .post-layout .page-title { font-size: 1.65rem; line-height: 1.18; margin: 0 0 8px; overflow-wrap: break-word; text-shadow: none; }
+  .post-layout .page-content { font-size: 14.5px; line-height: 1.72; }
+  .post-layout .page-content p:last-child { margin-bottom: 0; }
+  .post-layout .page-content :is(ul, ol) { padding-left: var(--spacing-lg); }
+  .post-layout .page-content pre { padding: var(--spacing-md); overflow-x: auto; }
+  /* The quote's gold edge is enough; its big mark crowds the words here. */
+  .post-layout .page-content blockquote { padding: var(--spacing-md); margin-left: 0; margin-right: 0; }
+  .post-layout .page-content blockquote::before { content: none; }
+  .post-layout .page-content table { display: block; overflow-x: auto; }
+  .post-layout .post-footer { margin-top: 20px; padding-top: 14px; }
+  .post-layout .post-actions-section { padding: var(--spacing-md); }
+  .post-layout .footer-actions { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+  .post-layout .footer-actions .action-button,
+  .post-layout .footer-actions .action-button:hover {
+    min-height: 38px;
+    padding: 8px 12px;
+    border: 1px solid var(--border-subtle);
+    border-radius: 7px;
+    background: rgba(20, 18, 37, 0.72);
+    box-shadow: none;
+    transform: none;
+    font-size: 12px;
+    color: var(--text-secondary);
+  }
+
+  /* ---- About: neofetch-style developer ID card with left-anchored avatar
+     beside identity rows, then full-width role & passion below a hairline. */
+  .terminal-header { padding: 8px 14px; }
+  .terminal-body { padding: var(--spacing-md); }
+  .terminal-line { flex-wrap: wrap; }
+  .terminal-output { margin-top: 12px; }
+  .user-info {
+    display: grid;
+    grid-template-columns: 76px minmax(0, 1fr);
+    column-gap: 14px;
+    row-gap: 6px;
+    align-items: start;
+  }
+  .avatar-section {
+    grid-column: 1;
+    grid-row: 1 / span 3;
+    align-self: center;
+    flex-direction: row;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 0;
+  }
+  .avatar-section img {
+    display: block;
+    width: 76px;
+    height: 76px;
+    padding: 3px;
+    filter: none;
+    box-shadow: none;
+  }
+  .info-grid { display: contents; }
+  .info-item {
+    grid-column: 2;
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+    font-size: 13px;
+    line-height: 1.38;
+    text-align: left;
+  }
+  .info-item .label {
+    min-width: 0;
+    flex: 0 0 auto;
+    font-size: 11px;
+    letter-spacing: 0;
+    text-transform: none;
+    color: var(--text-dim);
+    text-align: left;
+  }
+  .info-item .value { color: var(--text-primary); text-align: left; }
+  .info-item:nth-child(1) { grid-row: 1; }
+  .info-item:nth-child(1) .value { font-size: 14px; font-weight: 600; }
+  .info-item:nth-child(2) { grid-row: 2; flex-direction: row; align-items: baseline; gap: 6px; }
+  .info-item:nth-child(3) { grid-row: 3; flex-direction: row; align-items: baseline; gap: 6px; }
+  .info-item:nth-child(4),
+  .info-item:nth-child(5) {
+    grid-column: 1 / -1;
+    display: grid;
+    grid-template-columns: 82px minmax(0, 1fr);
+    gap: 8px;
+    align-items: baseline;
+    font-size: 13px;
+    line-height: 1.5;
+  }
+  .info-item:nth-child(4) {
+    margin-top: 6px;
+    padding-top: 10px;
+    border-top: 1px solid var(--border-subtle);
+  }
+  .info-item:nth-child(4) .label,
+  .info-item:nth-child(5) .label {
+    font-size: 11px;
+    text-transform: none;
+    letter-spacing: 0;
+  }
+  .story-content p { font-size: 14px; line-height: 1.68; margin-bottom: 14px; }
+  .story-content p:last-child { margin-bottom: 0; }
+  .favorites-columns { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+  .list-item.room-link { white-space: normal; }
+  .favorites-columns .list-item::before { display: none; }
+  .favorites-columns .favorites-list .list-item.room-link { font-size: 11px; white-space: nowrap; padding-top: 8px; }
+  .favorites-card .card-header { padding-bottom: 10px; border-bottom: 1px solid var(--border-subtle); margin-bottom: 12px; }
+  .favorites-card .card-title { font-family: var(--font-mono); font-size: 12px; }
+  .favorites-card .card-title::before { content: "// "; }
+  .favorites-columns .favorites-list { gap: 0; }
+  .favorites-columns .list-item,
+  .favorites-columns .favorites-list .list-item { padding: 3px 0; border-bottom: 0; background: none; font-size: 13px; }
+  .favorites-columns .favorites-list .list-item.special { font-size: 11.5px; padding-top: 6px; }
+  /* (The masthead already says it.) */
+  .avatar-section .status-indicators { display: none; }
+
+  /* ---- Journal: single-row stats strip (no orphan wrap), clean heatmap,
+     dead-centered pagination, and balanced entry headlines. */
+  .journal-hero .hero-bar { padding: 8px 12px; gap: 8px; }
+  .journal-hero .hero-body { padding: 14px; }
+  .hero-statline {
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: max-content;
+    justify-content: space-between;
+    align-items: end;
+    gap: 8px;
+    text-align: left;
+  }
+  .hero-stat { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; font-size: 10px; line-height: 1.25; white-space: nowrap; }
+  .hero-stat strong { order: -1; margin: 0; font-size: 1.08rem; }
+  /* Preserve semantic metric hues on mobile. */
+  .hero-stat:is(.streak, .excused) strong { text-shadow: none; }
+  .journal-pagination {
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    align-items: center;
+    margin-top: 10px;
+    padding-top: 12px;
+  }
+  .journal-pagination > :first-child { justify-self: start; }
+  .journal-pagination .journal-page-info { justify-self: center; font-size: 11.5px; color: var(--text-dim); }
+  .journal-pagination > :last-child { justify-self: end; }
+  .journal-pagination .journal-btn { border: 0; background: none; box-shadow: none; padding: 4px 0; }
+  .journal-pagination .journal-page-disabled { visibility: hidden; }
+  .hero-statline .hero-write { grid-column: 1 / -1; grid-row: 2; justify-self: start; }
+  .journal-hero .cal-legendwrap { display: none; }
+  /* Days with nothing logged are a faint dot, so the days that were stand out. */
+  .journal-hero .cal-day.lvl-0 { border-color: transparent; border-radius: 50%; background: radial-gradient(circle, rgba(var(--primary-rgb), 0.18) 0 1.5px, transparent 2px); }
+  /* The calendar is scrolled to its latest weeks: the earlier ones fade off
+     the left edge instead of being cut through. */
+  .journal-hero .cal-scroll.is-scrolled { -webkit-mask-image: linear-gradient(90deg, transparent, #000 28px); mask-image: linear-gradient(90deg, transparent, #000 28px); }
+
+  .journal-posts { gap: 0; }
+  .journal-posts .journal-post + .journal-post .post-link { border-top: 1px solid var(--border-subtle); }
+  .journal-posts .post-link { flex-direction: column; height: auto; gap: 10px; padding: 14px 0; border: 0; border-radius: 0; background: none; box-shadow: none; }
+  .journal-posts .post-thumb { order: -1; width: 100%; height: 150px; }
+  .journal-posts .post-title { font-size: 1.25rem; }
+  /* An entry with no title of its own is headed by its date, as the small
+     green label the titled ones have. */
+  .journal-posts .post-head:not(:has(.post-date)) .post-title { font-family: var(--font-mono); font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 1.5px; color: var(--accent); }
+  /* (The counters above say how many.) */
+  .journal-page .data-points { display: none; }
+  .journal-feed-section .section-header { margin-bottom: var(--spacing-sm); }
+  .journal-feed-section .section-title { margin-bottom: 0; }
+  /* The whole entry is the link. */
+  .journal-posts .post-read { display: none; }
+  /* An entry's title bar sits on the entry (the column's gap is smaller here). */
+  .journal-entry-page .journal-breadcrumb { padding: 10px 14px; font-size: 12.5px; }
+  .journal-entry-page .journal-breadcrumb + .journal-entry { margin-top: calc(-1 * var(--spacing-md)); }
+  .journal-entry .entry-title { font-size: 1.55rem; line-height: 1.18; margin: 4px 0 6px; }
+  .journal-entry .masthead-bar { gap: 12px 14px; padding-top: 14px; }
+  .journal-entry .journal-entry-body { font-size: 14.5px; line-height: 1.7; }
+  .journal-entry .journal-entry-body p:last-child { margin-bottom: 0; }
+  .journal-entry-nav { gap: 10px; }
+  .journal-entry-nav .entry-nav-link { padding: 12px; }
+
+  /* ---- Guestbook: compact compose block, clean ledger rows with inline
+     name + timestamp metadata. */
+  .guestbook-heading { padding: 0 0 10px; gap: var(--spacing-sm); flex-wrap: wrap; background: none; border-bottom: 1px solid var(--border-subtle); }
+  .guestbook-heading .section-title { font-size: 12px; margin-bottom: 0; }
+  .guestbook-compose { grid-template-columns: minmax(0, 1fr); gap: 14px; padding: 14px 0 18px; border-bottom: 0; }
+  .guestbook-blurb { font-size: 13.5px; line-height: 1.62; margin: 0; }
+  .guestbook-entries-section .section-header { padding-top: 16px; margin-bottom: 6px; border-top: 1px solid var(--border-subtle); border-bottom: 0; }
+  .guestbook-intro { min-height: 0; }
+  .guestbook-sign { padding: 0; border-left: 0; border-top: 0; }
+  .gb-input { font-size: 16px; min-height: 44px; }
+  .gb-submit { min-height: 44px; font-size: 14.5px; }
+  .guestbook-entries-section { padding: 0; }
+  .guestbook-entries-section:not(:has(.gb-pagination)) .gb-page-indicator { display: none; }
+  .guestbook-entry { grid-template-columns: minmax(0, 1fr); gap: 5px; padding: 13px 0; }
+  .guestbook-entry:first-child { padding-top: 8px; }
+  .guestbook-entry:last-child { padding-bottom: 2px; }
+  .guestbook-entry .entry-meta { flex-direction: row; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: 2px 10px; }
+  .guestbook-entry .entry-date { font-size: 11px; color: var(--text-dim); }
+  .guestbook-entry .entry-message { font-size: 13.5px; line-height: 1.55; margin: 0; }
+  .page-button { min-width: 44px; min-height: 44px; }
+
+  /* ---- The editors (owner only): the same gutter as every other page. */
+  body.journal-editor-page .journal-editor-layout { padding-left: var(--gutter); padding-right: var(--gutter); }
+  body.journal-editor-page :is(.editor-field input, .editor-field textarea, .editor-area) { font-size: 16px; }
+  .journal-dialog-form input[type=password],
+  .dialog-field input,
+  .runtime-keygen input { font-size: 16px; }
+  .not-found-card strong { overflow-wrap: anywhere; }
+
+  /* ---- Footer. */
+  .site-footer { margin-top: 0; padding: var(--spacing-md) 0; }
+  .footer-content { font-size: 13px; padding: 0 var(--gutter); }
+  .footer-links { display: flex; justify-content: center; gap: 18px; margin-bottom: 8px; }
+  .footer-links .nav-link.external { padding: 0; border: 0; background: none; font-size: 13px; }
+  /* (The line under them already begs you to join the Discord.) */
+  .footer-links .nav-link.external[href*="discord"] { display: none; }
+}
+
+/* Phones: room for all six of the platformer's touch pads once registered. */
+@media (max-width: 430px) {
+  .runtime-touch.rt-visible { padding-left: 12px; padding-right: 12px; }
+  .runtime-touch .rt-cluster { gap: 6px; }
+  .runtime-touch .rt-pad { width: 48px; height: 48px; font-size: 15px; }
+}
+
+/* The smallest phones (an iPhone SE, a 360px Android): the tabs and the
+   readouts shrink a step so they still fit. */
+@media (max-width: 379px) {
+  .main-logo { height: 26px; max-height: 26px; }
+  .nav-link,
+  .nav-link.active { font-size: 11.5px; padding: 7px 4px; }
+  .status-item:first-child .status-indicator { font-size: 10px; padding: 4px 8px; }
+  .status-item.xmas-countdown .label { font-size: 10px; }
+  .hero-title { font-size: 1.4rem; }
+  .hero-stats { column-gap: 12px; }
+  .projects-section .filter-badges { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; max-width: 100%; }
+  .projects-section .filter-badges { gap: 2px 6px; }
+  .projects-section button.filter-badge { white-space: nowrap; flex-shrink: 0; font-size: 10px; }
+  .favorites-columns .favorites-list .list-item.room-link { white-space: normal; }
+  .user-info { grid-template-columns: 68px minmax(0, 1fr); column-gap: 12px; }
+  .avatar-section img { width: 68px; height: 68px; }
+  .info-item:nth-child(4),
+  .info-item:nth-child(5) { grid-template-columns: 76px minmax(0, 1fr); }
+  .hero-statline { gap: 4px; }
+  .hero-stat { font-size: 9px; }
+  .hero-stat strong { font-size: 0.98rem; }
+  .section-title { font-size: 1.05rem; }
+  .section-title::after { margin-left: 6px; }
+
+  /* The platformer's touch pads (six, once registered), HUD and messages fit
+     the narrowest screens. */
+  .runtime-touch.rt-visible { padding-left: 8px; padding-right: 8px; }
+  .runtime-touch .rt-cluster { gap: 4px; }
+  .runtime-touch .rt-pad { width: 44px; height: 44px; font-size: 14px; }
+  .runtime-hud { left: 10px; min-width: 0; max-width: calc(100vw - 20px); }
+  .runtime-msg { min-width: 0; }
+}

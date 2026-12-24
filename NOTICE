@@ -9,26 +9,28 @@ Not covered by the MPL
 
 Identity assets and site artwork. These are not licensed under the MPL or any
 other license. They belong to FlintSH or to their respective owners, and are
-here so the fl1nt-design skill and the README can show the real thing:
+here so the fl1nt-design-v2 skill and the README can show the real thing:
 
-  skills/fl1nt-design/assets/images/        avatar, FlintSH wordmark, pixel
-                                            backgrounds, cursors and other site
-                                            art
-  skills/fl1nt-design/references/screenshots/
-  skills/fl1nt-design/references/source/    snapshots of fl1nt.dev and my
-                                            desktop configuration
-  assets/readme/header.gif                  shows the avatar, wordmark and
-                                            background
+  skills/fl1nt-design-v2/assets/images/        avatar, FlintSH wordmark, pixel
+                                               backgrounds, cursors, animated
+                                               88x31 button and other site art
+  skills/fl1nt-design-v2/assets/fonts/flint-pixel.*
+                                               custom Flint Pixel display font
+  skills/fl1nt-design-v2/references/screenshots/
+  skills/fl1nt-design-v2/references/source/    snapshots of fl1nt.dev v2 and
+                                               desktop configuration
+  assets/readme/header.gif                     shows the avatar, wordmark and
+                                               background
 
 Fonts. Each keeps its own license:
 
-  skills/fl1nt-design/assets/fonts/         Terminus (TTF), Space Mono and
-                                            Handjet, SIL Open Font License 1.1
-                                            (OFL-*.txt next to the files)
-  assets/readme/flow-dark.svg,              embed the Terminus (TTF) web font,
-  assets/readme/flow-light.svg              SIL Open Font License 1.1
-                                            (skills/fl1nt-design/assets/fonts/
-                                            OFL-Terminus.txt)
+  skills/fl1nt-design-v2/assets/fonts/         Terminus (TTF) and Space Mono,
+                                               SIL Open Font License 1.1
+                                               (OFL-*.txt next to the files)
+  assets/readme/flow-dark.svg,                 embed the Terminus (TTF) web font,
+  assets/readme/flow-light.svg                 SIL Open Font License 1.1
+                                               (skills/fl1nt-design-v2/assets/fonts/
+                                               OFL-Terminus.txt)
 
 Third-party work
 ----------------

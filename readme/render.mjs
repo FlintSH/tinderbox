@@ -216,7 +216,7 @@ const upstreamDesc = (src, name) => {
 // Human-friendly 1-line summaries for people reading the README (fallback to SKILL.md description).
 const SKILL_BLURBS = {
   "commit-style": "keep git commit messages to one short, plain, lowercase line",
-  "fl1nt-design": "apply the fl1nt.dev personal design language when explicitly requested",
+  "fl1nt-design-v2": "apply the fl1nt.dev v2 midnight violet design language when explicitly requested",
   "flint-mode": "optional personal engineering mode for development tasks and handoffs",
   "learn": "turn repeated corrections and explicit rules into shared preferences",
   "share-file": "upload deliverables and hand back a verified share link",

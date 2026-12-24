@@ -1,0 +1,12 @@
+<nav class="main-nav">
+  <div class="nav-links">
+    <a href="/" class="nav-link <%= currentPage === 'home' ? 'active' : '' %>"<%- currentPage === 'home' ? ' aria-current="page"' : '' %>>home</a>
+    <a href="/about" class="nav-link <%= currentPage === 'about' ? 'active' : '' %>"<%- currentPage === 'about' ? ' aria-current="page"' : '' %>>about</a>
+    <a href="/blog" class="nav-link <%= currentPage === 'blog' ? 'active' : '' %>"<%- currentPage === 'blog' ? ' aria-current="page"' : '' %>>blog</a>
+    <a href="/guestbook" class="nav-link <%= currentPage === 'guestbook' ? 'active' : '' %>"<%- currentPage === 'guestbook' ? ' aria-current="page"' : '' %>>guestbook</a>
+    <a href="/journal" class="nav-link <%= currentPage === 'journal' ? 'active' : '' %>"<%- currentPage === 'journal' ? ' aria-current="page"' : '' %>>journal</a>
+  </div>
+  <div class="nav-external">
+    <%- include('external-links') %>
+  </div>
+</nav>

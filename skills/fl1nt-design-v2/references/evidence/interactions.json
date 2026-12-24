@@ -1,0 +1,13 @@
+{
+  "navLinkHover": {
+    "color": "rgb(244, 243, 255)",
+    "backgroundColor": "rgba(12, 11, 23, 0.55)",
+    "borderColor": "rgba(155, 114, 255, 0.24)"
+  },
+  "bannerCtaHover": {
+    "color": "rgb(254, 254, 255)",
+    "backgroundColor": "rgba(120, 89, 199, 0.204)",
+    "borderColor": "rgba(192, 162, 255, 0.976)",
+    "boxShadow": "none"
+  }
+}

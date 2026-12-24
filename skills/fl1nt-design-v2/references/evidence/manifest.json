@@ -1,0 +1,315 @@
+{
+  "verified": "2026-12-24",
+  "rice_baseline_verified": "2026-09-20",
+  "assets": [
+    {
+      "path": "assets/fonts/OFL-SpaceMono.txt",
+      "bytes": 4392,
+      "sha256": "8e4ee42b2553e1e01504e61cb0d46d148cd8c9e5eacaa3622a7df2d4f2955b9f"
+    },
+    {
+      "path": "assets/fonts/OFL-Terminus.txt",
+      "bytes": 4570,
+      "sha256": "bad278e9c6ac3cfcf8230e279be8b339901c6c64cc9c5c19414c047bf55fc02c"
+    },
+    {
+      "path": "assets/fonts/SpaceMono-Bold.ttf",
+      "bytes": 98232,
+      "sha256": "405e73d41afb7e5906efce206a326af5c956f38e255f35421c260e861e599c59"
+    },
+    {
+      "path": "assets/fonts/SpaceMono-BoldItalic.ttf",
+      "bytes": 111904,
+      "sha256": "cdcc95eddee312879a9728494e595f591cb159f3f276d79bc58673dec7e57138"
+    },
+    {
+      "path": "assets/fonts/SpaceMono-Italic.ttf",
+      "bytes": 121396,
+      "sha256": "eca264c8690a91fe837d19a6badf2d88961610c4c8aafcb196526192a9f258c5"
+    },
+    {
+      "path": "assets/fonts/SpaceMono-Regular.ttf",
+      "bytes": 99356,
+      "sha256": "95837e182baeeada83368f7748db28357f0a1b75c6b84ff7065b5edf933c8e18"
+    },
+    {
+      "path": "assets/fonts/TerminusTTF-4.49.3.ttf",
+      "bytes": 500668,
+      "sha256": "f668ad7884635e112bcfa2ced6ccb9550128f643bf539cb049bd90bd8afbf4b3"
+    },
+    {
+      "path": "assets/fonts/TerminusTTF-Bold-4.49.3.ttf",
+      "bytes": 500572,
+      "sha256": "6be22b2f690c54a848da85cbbb2461843105214ef74f4a71ba139fbeecb25ef5"
+    },
+    {
+      "path": "assets/fonts/TerminusTTF-Bold-Italic-4.49.3.ttf",
+      "bytes": 546696,
+      "sha256": "115392036be665973d8dae3038708ce173f14af6b1888bdf3817961c23535be6"
+    },
+    {
+      "path": "assets/fonts/TerminusTTF-Italic-4.49.3.ttf",
+      "bytes": 525996,
+      "sha256": "525ee0ced02939f1a0eedb7f56be5328d255aa49d96cd5bc48070b6d276585c2"
+    },
+    {
+      "path": "assets/fonts/flint-pixel.ttf",
+      "bytes": 9008,
+      "sha256": "e506c13d2b5363cf25f1272495342095d4614b0b2777c147c8deb4a9bb9b5cb5"
+    },
+    {
+      "path": "assets/fonts/flint-pixel.woff2",
+      "bytes": 3520,
+      "sha256": "3dd4d6fc0b4154fb1d8ca4b893723f3e970cc10cc0069b9fb61fb3c44744a304"
+    },
+    {
+      "path": "assets/fonts/terminusttf-4.49.3-webfont.woff",
+      "bytes": 24192,
+      "sha256": "106d93176c5ca2141f63a8ae1d4d2c1ff2fd88773dd551ece207627b34b6c4c7"
+    },
+    {
+      "path": "assets/fonts/terminusttf-4.49.3-webfont.woff2",
+      "bytes": 18404,
+      "sha256": "90261dfbff3cf25a6ba13d59bc6265533f581e8063976e46d5dfdad08f4aa220"
+    },
+    {
+      "path": "assets/images/avatarv3-og.png",
+      "bytes": 8974,
+      "sha256": "bd48f0004e495dcd18019605e7c87f432bbaef7e2f630eba10fdc26828811eb6",
+      "width": 82,
+      "height": 82,
+      "mode": "RGB",
+      "frames": 1
+    },
+    {
+      "path": "assets/images/blue-bg-2560.png",
+      "bytes": 19453,
+      "sha256": "87008295fa3b4329509ba3d3e71db8237b0c7e462292a4ec18aa83e99a0951ab",
+      "width": 2560,
+      "height": 1440,
+      "mode": "P",
+      "frames": 1
+    },
+    {
+      "path": "assets/images/blue-bg.gif",
+      "bytes": 37640,
+      "sha256": "863a27bdb644ca03a9b0f720bd1deea0dab04ce2241d12ec427229a27d2f01b5",
+      "width": 640,
+      "height": 400,
+      "mode": "P",
+      "frames": 40,
+      "frame_delay_ms": 60
+    },
+    {
+      "path": "assets/images/blue-bg.png",
+      "bytes": 5546,
+      "sha256": "efab2396fbf7b42f8cfb6a9a293f720d51c9a1d02c07a4c09ea3426d5cab34fa",
+      "width": 640,
+      "height": 400,
+      "mode": "P",
+      "frames": 1
+    },
+    {
+      "path": "assets/images/enderman.gif",
+      "bytes": 35546,
+      "sha256": "0bf13581567057ec048b3b7b2e07bee05179a55c9ca0ad911215fff97b717970",
+      "width": 188,
+      "height": 200,
+      "mode": "P",
+      "frames": 12,
+      "frame_delay_ms": 150
+    },
+    {
+      "path": "assets/images/favicon.ico",
+      "bytes": 2643,
+      "sha256": "ec689556e524e13005b922daee2d932b8e956dba49722ab0808161239b0cc1f0",
+      "width": 48,
+      "height": 48,
+      "mode": "RGBA",
+      "frames": 1
+    },
+    {
+      "path": "assets/images/logo.png",
+      "bytes": 3616,
+      "sha256": "e4b7993954bff4d6cdceaa1d720010a02141cbeed46141736dc316cedb79df1d",
+      "width": 280,
+      "height": 60,
+      "mode": "RGBA",
+      "frames": 1
+    },
+    {
+      "path": "assets/images/mybutton.gif",
+      "bytes": 17151,
+      "sha256": "64e2a0e1d557e232bc7680863a9921c52de427794c2a102b3435f15b4b83b688",
+      "width": 88,
+      "height": 31,
+      "mode": "P",
+      "frames": 38,
+      "frame_delay_ms": 240
+    },
+    {
+      "path": "assets/images/terminal-scanlines.png",
+      "bytes": 316,
+      "sha256": "0c5bd8d7b557985e857dbfe5d59e5a2eb8b5e7527b70c365b3d9e041274789c6",
+      "width": 1,
+      "height": 2,
+      "mode": "P",
+      "frames": 1
+    },
+    {
+      "path": "assets/images/cursors/Alternate_Select.png",
+      "bytes": 326,
+      "sha256": "cd1f38d07ac0cc42846e23047e19bc6e29e9c234399df162b0469e934bcff07b",
+      "width": 48,
+      "height": 48,
+      "mode": "RGBA",
+      "frames": 1
+    },
+    {
+      "path": "assets/images/cursors/Busy.png",
+      "bytes": 5360,
+      "sha256": "63a0f40ea30771d00b85b55fd74d8679c863f708894ac27b5c78046db33217ec",
+      "width": 48,
+      "height": 48,
+      "mode": "RGBA",
+      "frames": 12,
+      "frame_delay_ms": 166.0
+    },
+    {
+      "path": "assets/images/cursors/Diagonal_Resize.png",
+      "bytes": 351,
+      "sha256": "ebdb4d6e7ea93096e9a5e32a52e8e42b934ad4ff34058bd3c641a8bf33b54bde",
+      "width": 48,
+      "height": 48,
+      "mode": "RGBA",
+      "frames": 1
+    },
+    {
+      "path": "assets/images/cursors/Directional_Resize.png",
+      "bytes": 350,
+      "sha256": "5b44a01fcdc9c851d8ed14b268ce5d248fcc62512e25e63471c92baca687fd05",
+      "width": 48,
+      "height": 48,
+      "mode": "RGBA",
+      "frames": 1
+    },
+    {
+      "path": "assets/images/cursors/Handwriting.png",
+      "bytes": 412,
+      "sha256": "1e1287c35ca06b1d9b702e127dbe88c426ca55156b4780ab862ed4df893587b1",
+      "width": 48,
+      "height": 48,
+      "mode": "RGBA",
+      "frames": 1
+    },
+    {
+      "path": "assets/images/cursors/Help_Select.png",
+      "bytes": 557,
+      "sha256": "d52584da838bc66bac759e3e84ec3b53fe4cb9d708a911188d2570f25ea0efaf",
+      "width": 48,
+      "height": 48,
+      "mode": "RGBA",
+      "frames": 1
+    },
+    {
+      "path": "assets/images/cursors/Horizontal_Resize.png",
+      "bytes": 305,
+      "sha256": "009818a4ce2644fcd0d5d6bea5aafaf1338eb26966b0d1df11b8489350c22dac",
+      "width": 48,
+      "height": 48,
+      "mode": "RGBA",
+      "frames": 1
+    },
+    {
+      "path": "assets/images/cursors/Link_Select.png",
+      "bytes": 471,
+      "sha256": "0fc604491e167ea416eee517c5b98101205697431d2458911bd90cfef4106cde",
+      "width": 48,
+      "height": 48,
+      "mode": "RGBA",
+      "frames": 1
+    },
+    {
+      "path": "assets/images/cursors/Location_Select.png",
+      "bytes": 415,
+      "sha256": "982c27778cca37c3da61ea801d82ef9bac3dd14c7b9df8ab89f252cd5ca5a8a6",
+      "width": 48,
+      "height": 48,
+      "mode": "RGBA",
+      "frames": 1
+    },
+    {
+      "path": "assets/images/cursors/Move.png",
+      "bytes": 470,
+      "sha256": "4b9db4cae19035c888f29b8915b57e81be53709aa6d2ee516c3bc8802ce39ea8",
+      "width": 48,
+      "height": 48,
+      "mode": "RGBA",
+      "frames": 1
+    },
+    {
+      "path": "assets/images/cursors/Normal.png",
+      "bytes": 422,
+      "sha256": "cf8008404ade6bcd44beaf7b9864ebf058109724850c3ddfd88320cc7bb4b812",
+      "width": 48,
+      "height": 48,
+      "mode": "RGBA",
+      "frames": 1
+    },
+    {
+      "path": "assets/images/cursors/Person_Select.png",
+      "bytes": 423,
+      "sha256": "1aaef04dd5774325da58b182510574a8118a69c046671f7124a966a6d3e257af",
+      "width": 48,
+      "height": 48,
+      "mode": "RGBA",
+      "frames": 1
+    },
+    {
+      "path": "assets/images/cursors/Precision_Select.png",
+      "bytes": 284,
+      "sha256": "338374446701eb93c6718b2427f056314e392fffe74935aa7b7148e8adaa8233",
+      "width": 48,
+      "height": 48,
+      "mode": "RGBA",
+      "frames": 1
+    },
+    {
+      "path": "assets/images/cursors/Text_Select.png",
+      "bytes": 328,
+      "sha256": "caa78dd66a2f6675a2044412f68e649071626e6aef40650559427760ae0e6917",
+      "width": 48,
+      "height": 48,
+      "mode": "RGBA",
+      "frames": 1
+    },
+    {
+      "path": "assets/images/cursors/Unavailable.png",
+      "bytes": 468,
+      "sha256": "cb966e7407c163e705444b9494c21cd2bfe7b76aa777d250b77f5d57d2e558f9",
+      "width": 48,
+      "height": 48,
+      "mode": "RGBA",
+      "frames": 1
+    },
+    {
+      "path": "assets/images/cursors/Vertical_Resize.png",
+      "bytes": 332,
+      "sha256": "3690892dfc8d215179c80851550ef1518566b80df7c1265048ec57d94a584898",
+      "width": 48,
+      "height": 48,
+      "mode": "RGBA",
+      "frames": 1
+    },
+    {
+      "path": "assets/images/cursors/Waiting_In_Background.png",
+      "bytes": 5963,
+      "sha256": "bfeb8264c57de104e24eff3caeccdc2044a4e58feb959161ce05ed72e7a6e830",
+      "width": 48,
+      "height": 48,
+      "mode": "RGBA",
+      "frames": 12,
+      "frame_delay_ms": 166.0
+    }
+  ]
+}

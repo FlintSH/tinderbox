@@ -1,0 +1,306 @@
+<aside class="widgets-sidebar">
+  
+  <div class="widget now-playing music">
+    <h3 class="widget-title">// Now Playing</h3>
+    <div class="music-tracker">
+      <div class="track-info">
+        <div class="album-cover album-art">
+          <div class="image-container">
+            <img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='64' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='6' fill='%23151327'/%3E%3Ccircle cx='32' cy='32' r='20' fill='%230b0a17' stroke='%238e85ff' stroke-opacity='0.35' stroke-width='1.5'/%3E%3Ccircle cx='32' cy='32' r='13' fill='none' stroke='%238e85ff' stroke-opacity='0.18' stroke-width='1'/%3E%3Ccircle cx='32' cy='32' r='5' fill='%238e85ff' fill-opacity='0.55'/%3E%3Ccircle cx='32' cy='32' r='2' fill='%230b0a17'/%3E%3C/svg%3E" alt="Album Cover">
+          </div>
+        </div>
+        <div class="track-details">
+          <div class="track-status">
+            <span class="status-dot"></span>
+            <span class="music-status-text">Not Listening</span>
+            <span class="music-eq" aria-hidden="true"><span></span><span></span><span></span><span></span></span>
+          </div>
+          <div class="song-title">Song Title</div>
+          <div class="artist">Artist Name</div>
+        </div>
+      </div>
+      <div class="music-meta-bar">
+        <div class="last-played">Last: 01/01/2022 12:00:00</div>
+        <a class="music-room-link" href="https://www.last.fm/user/FlintSH" target="_blank" rel="noopener">last.fm ↗</a>
+      </div>
+    </div>
+  </div>
+
+  <div class="widget blog-widget">
+    <h3 class="widget-title">// Recent Posts</h3>
+    <% if (blogs && blogs.length > 0) { %>
+      <div class="recent-posts-list">
+        <% blogs.slice(0, 3).forEach(function(blog) { %>
+          <%
+            const parsedDate = new Date(blog.date);
+            const compactDate = !Number.isNaN(parsedDate.getTime())
+              ? parsedDate.toLocaleDateString('en-US', { month: 'short', day: '2-digit', year: '2-digit' })
+              : blog.date;
+          %>
+          <article class="post-item">
+            <a href="/blog/<%= blog.slug %>" class="post-row-link post-link-small">
+              <span class="post-body-col">
+                <span class="post-date-small"><%= compactDate %></span>
+                <span class="post-title-small"><%= blog.title %></span>
+              </span>
+              <svg class="post-arrow" width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                <path d="M3.5 8H12.5M9 4.5L12.5 8L9 11.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="square" stroke-linejoin="miter"/>
+              </svg>
+            </a>
+          </article>
+        <% }); %>
+      </div>
+      <div class="view-all-link">
+        <a href="/blog" class="view-all-small">View all posts →</a>
+      </div>
+    <% } else { %>
+      <div class="no-posts-widget">
+        <div class="empty-message">No posts yet!</div>
+        <a href="/blog" class="view-all-small">View Blog →</a>
+      </div>
+    <% } %>
+  </div>
+
+  <div class="widget webring-widget">
+    <h3 class="widget-title">// Webring & Links</h3>
+    
+    <div class="button-carousel">
+      <div class="button-track">
+        <a href="https://www.archlinux.org/" target="_blank" rel="noopener">
+          <img src="/images/buttons/arch.gif" alt="Arch Linux" />
+        </a>
+        <a href="/guestbook">
+          <img src="/images/buttons/signguest.gif" alt="Guestbook" />
+        </a>
+        <a href="https://birb.works" target="_blank" rel="noopener">
+          <img src="/images/buttons/birb.gif" alt="Birb Works" />
+        </a>
+        <a href="https://cdn.fl1nt.dev/" target="_blank" rel="noopener">
+          <img src="/images/buttons/cdn.gif" alt="CDN" />
+        </a>
+        <% if (!locals.surface) { %>
+        <a href="/home" rel="nofollow" class="surface-webring-entry" aria-label="home">
+          <img src="/images/buttons/home-static.svg" alt="home" width="88" height="31" />
+        </a>
+        <% } %>
+        <a href="https://kz-n-net.vercel.app" target="_blank" rel="noopener">
+          <img src="/images/buttons/kzn.png" alt="KZ-N-NET" />
+        </a>
+        <a href="https://thebeemc.carrd.co/" target="_blank" rel="noopener">
+          <img src="/images/buttons/thebee.gif" alt="The Bee MC" />
+        </a>
+        <a href="https://pzurek.dev/" target="_blank" rel="noopener">
+          <img src="/images/buttons/pzurek.png" alt="pzurek.dev" />
+        </a>
+        <a href="https://0xf700.github.io/0xf7.site/" target="_blank" rel="noopener">
+          <img src="/images/buttons/0xf7.png" alt="0xF7" />
+        </a>
+        <a href="https://blood-lang.org/" target="_blank" rel="noopener">
+          <img src="/images/buttons/blood.png" alt="Blood" />
+        </a>
+        <!-- Seamless loop duplicate -->
+        <a class="button-dup" href="https://www.archlinux.org/" target="_blank" rel="noopener" tabindex="-1" aria-hidden="true">
+          <img src="/images/buttons/arch.gif" alt="" />
+        </a>
+        <a class="button-dup" href="/guestbook" tabindex="-1" aria-hidden="true">
+          <img src="/images/buttons/signguest.gif" alt="" />
+        </a>
+        <a class="button-dup" href="https://birb.works" target="_blank" rel="noopener" tabindex="-1" aria-hidden="true">
+          <img src="/images/buttons/birb.gif" alt="" />
+        </a>
+        <a class="button-dup" href="https://cdn.fl1nt.dev/" target="_blank" rel="noopener" tabindex="-1" aria-hidden="true">
+          <img src="/images/buttons/cdn.gif" alt="" />
+        </a>
+        <a class="button-dup" href="https://kz-n-net.vercel.app" target="_blank" rel="noopener" tabindex="-1" aria-hidden="true">
+          <img src="/images/buttons/kzn.png" alt="" />
+        </a>
+        <a class="button-dup" href="https://thebeemc.carrd.co/" target="_blank" rel="noopener" tabindex="-1" aria-hidden="true">
+          <img src="/images/buttons/thebee.gif" alt="" />
+        </a>
+        <a class="button-dup" href="https://pzurek.dev/" target="_blank" rel="noopener" tabindex="-1" aria-hidden="true">
+          <img src="/images/buttons/pzurek.png" alt="" />
+        </a>
+        <a class="button-dup" href="https://0xf700.github.io/0xf7.site/" target="_blank" rel="noopener" tabindex="-1" aria-hidden="true">
+          <img src="/images/buttons/0xf7.png" alt="" />
+        </a>
+        <a class="button-dup" href="https://blood-lang.org/" target="_blank" rel="noopener" tabindex="-1" aria-hidden="true">
+          <img src="/images/buttons/blood.png" alt="" />
+        </a>
+      </div>
+    </div>
+
+    <div class="link-back-section">
+      <div class="section-divider">Hotlink my Button!</div>
+      <div class="button-share-compact">
+        <div class="button-and-copy">
+          <div class="image-container">
+            <img src="<%= locals.season ? '/images/xmas-2026/mybutton.gif' : '/images/mybutton.gif' %>" alt="fl1nt.dev button" id="my-button" />
+          </div>
+          <button class="copy-button" onclick="copyButtonCode()">Copy Code</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="widget commits-widget">
+    <h3 class="widget-title">// Latest Commits</h3>
+    <% if (commits && commits.length > 0) { %>
+      <div class="commits-list">
+        <% commits.slice(0, 4).forEach(function(commit, idx) { %>
+          <% const when = commit.shortTime || commit.timeAgo; %>
+          <% const hash = commit.shortSha || (commit.sha ? commit.sha.slice(0, 7) : ''); %>
+          <% if (commit.isPrivate) { %>
+            <div class="commit-notification private-commit<%= idx === 0 ? ' is-head' : '' %>">
+              <span class="commit-node" aria-hidden="true"></span>
+              <div class="notification-content">
+                <div class="commit-meta-row">
+                  <span class="commit-repo-wrap">
+                    <span class="commit-repo"><%= commit.repo %></span>
+                    <img src="/images/locked.svg" alt="Private" class="lock-icon" />
+                  </span>
+                  <span class="notification-time" title="<%= commit.timeAgo %>"><%= when %></span>
+                </div>
+                <div class="notification-action"><%= commit.message %></div>
+              </div>
+            </div>
+          <% } else { %>
+            <a href="<%= commit.url %>" target="_blank" rel="noopener" class="commit-notification<%= idx === 0 ? ' is-head' : '' %>">
+              <span class="commit-node" aria-hidden="true"></span>
+              <div class="notification-content">
+                <div class="commit-meta-row">
+                  <span class="commit-repo-wrap">
+                    <span class="commit-repo"><%= commit.repo %></span>
+                    <% if (hash) { %><span class="commit-sha"><%= hash %></span><% } %>
+                  </span>
+                  <span class="notification-time" title="<%= commit.timeAgo %>"><%= when %></span>
+                </div>
+                <div class="notification-action"><%= commit.message %></div>
+              </div>
+            </a>
+          <% } %>
+        <% }); %>
+      </div>
+    <% } else { %>
+      <a href="https://github.com/FlintSH" target="_blank" rel="noopener" class="commit-notification inactive">
+        <span class="commit-node" aria-hidden="true"></span>
+        <div class="notification-content">
+          <div class="commit-meta-row">
+            <span class="commit-repo">github</span>
+            <span class="notification-time">—</span>
+          </div>
+          <div class="notification-action">no recent activity</div>
+        </div>
+      </a>
+    <% } %>
+    <div class="view-all-link">
+      <a href="https://github.com/FlintSH" target="_blank" rel="noopener" class="view-all-small">View GitHub →</a>
+    </div>
+  </div>
+
+  <div class="widget counter-widget">
+    <h3 class="widget-title">// Click Counter</h3>
+    <div class="click-tracker">
+      <div class="click-display">
+        <div class="click-stats">
+          <div class="total-clicks">0 Clicks</div>
+          <div class="total-contributors">0 Contributors</div>
+        </div>
+        <div class="box click-button"></div>
+      </div>
+      <div class="last-clicked">Last clicked <span id="last-clicked-time">never</span></div>
+    </div>
+  </div>
+
+  <div class="widget settings-widget">
+    <h3 class="widget-title">// Settings</h3>
+    <% if (locals.season) { %><button type="button" class="xmas-globe" aria-label="Snow globe"></button><% } %>
+    <div class="setting-options">
+      <label class="setting-item">
+        <input type="checkbox" id="toggleNotifs" />
+        <span>Disable chat sounds</span>
+      </label>
+      <label class="setting-item">
+        <input type="checkbox" id="hideOwnCursor" />
+        <span>Hide my cursor from others</span>
+      </label>
+      <label class="setting-item">
+        <input type="checkbox" id="hideOthersCursors" />
+        <span>Hide others' cursors</span>
+      </label>
+      <% if (locals.season) { %>
+      <label class="setting-item">
+        <input type="checkbox" id="xmasSnowOff" />
+        <span>Disable snow</span>
+      </label>
+      <% } %>
+    </div>
+  </div>
+
+  <div class="widget footer-sprite">
+    <div class="image-container">
+      <img id="enderman" src="<%= locals.season ? '/images/xmas-2026/enderman.gif' : '/images/enderman.gif' %>" alt="Enderman" />
+    </div>
+  </div>
+
+</aside>
+<script>
+  function copyButtonCode() {
+    const copyButton = document.querySelector('.copy-button');
+    if (!copyButton) return;
+    const buttonCode = '<a href="https://fl1nt.dev"><img src="https://fl1nt.dev/images/mybutton.gif" alt="fl1nt.dev" width="88" height="31"></a>';
+    const originalText = copyButton.dataset.origLabel || (copyButton.dataset.origLabel = copyButton.textContent);
+
+    function showCopied() {
+      clearTimeout(copyButton._copyTimer);
+      copyButton.textContent = 'Copied!';
+      copyButton.classList.add('is-copied');
+      copyButton._copyTimer = setTimeout(() => {
+        copyButton.textContent = originalText;
+        copyButton.classList.remove('is-copied');
+      }, 2000);
+    }
+
+    function showFailed() {
+      clearTimeout(copyButton._copyTimer);
+      copyButton.textContent = 'Failed';
+      copyButton.classList.remove('is-copied');
+      copyButton._copyTimer = setTimeout(() => {
+        copyButton.textContent = originalText;
+      }, 2000);
+    }
+
+    try {
+      if (navigator.clipboard) {
+        navigator.clipboard.writeText(buttonCode).then(showCopied).catch(err => {
+          console.error('Failed to copy text: ', err);
+          fallbackCopy();
+        });
+      } else {
+        fallbackCopy();
+      }
+    } catch (err) {
+      console.error('Failed to copy text: ', err);
+      fallbackCopy();
+    }
+
+    function fallbackCopy() {
+      const textArea = document.createElement('textarea');
+      textArea.value = buttonCode;
+      textArea.style.position = 'fixed';
+      textArea.style.left = '-999999px';
+      textArea.style.top = '-999999px';
+      document.body.appendChild(textArea);
+      textArea.focus();
+      textArea.select();
+
+      try {
+        document.execCommand('copy');
+        showCopied();
+      } catch (err) {
+        showFailed();
+      } finally {
+        document.body.removeChild(textArea);
+      }
+    }
+  }
+</script>
