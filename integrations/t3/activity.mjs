@@ -370,7 +370,7 @@ const SPECS = {
   "learn applied": { pos: 1 },
   "learn undo": { pos: 1 },
   "learn restore": { pos: 1 },
-  "learn list": { pos: 0 },
+  "learn list": { pos: 0, flags: ["full"] },
   "learn history": { pos: 0 },
   "learn activity": { pos: 0 },
 };

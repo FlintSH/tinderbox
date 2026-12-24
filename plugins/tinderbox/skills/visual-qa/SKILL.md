@@ -1,6 +1,6 @@
 ---
 name: visual-qa
-description: Validate changed UI with headless Playwright, screenshots, short demos, console/network checks, and regression coverage. Use automatically for web UI, Electron renderer, browser game, or responsive-layout changes before reporting completion or opening a PR.
+description: Validate changed UI with headless Playwright, screenshots, short demos and console/network checks. Use automatically for web UI, Electron, browser game or responsive-layout changes before reporting completion or opening a PR.
 ---
 
 # Visual QA, headless

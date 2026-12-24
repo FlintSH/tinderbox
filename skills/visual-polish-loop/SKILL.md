@@ -1,6 +1,6 @@
 ---
 name: visual-polish-loop
-description: Run a recursive, evidence-driven visual polish loop on a web UI. Audit every page, theme and state against a quality bar (palette, contrast, surfaces, typography, spacing, component states, focus), prototype genuinely different directions on the real pages, implement the winner through design tokens, then capture, have independent reviewers scrutinize, fix and repeat until a round comes back clean, and deliver a PR with before/after evidence and metrics. Use this whenever someone asks to polish, refine, clean up, unify, uplift or "make seamless" a UI, theme, palette or colour system, close a quality gap between two themes or screens, do a design or finish pass with high scrutiny, or says "visual clean loop" / "visual polish loop", even if they only mention colours or say it "doesn't feel as polished as" something. Not for building new features or single-bug visual fixes.
+description: Audit, prototype, implement, capture and review a web UI in rounds until one comes back clean. Use whenever someone asks to polish, refine, unify, uplift or "make seamless" a UI, theme, palette or colour system, close a quality gap between themes or screens, or do a design or finish pass with high scrutiny, and for "visual clean loop" or "visual polish loop". Not for new features or single visual bugs.
 ---
 
 # Visual polish loop

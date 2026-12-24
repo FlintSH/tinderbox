@@ -93,9 +93,9 @@ DEFAULTS_CATALOG = (
         "detail": "implement, test, and verify instead of handing back half-done work",
         "default": True,
         "rule": (
-            "Deliver the whole ask: implement, validate, document and finish the "
-            "requested delivery. Make reasonable, reversible decisions instead of "
-            "handing work back."
+            "Deliver the whole ask: implement, validate, document and "
+            "finish the requested delivery. Make reasonable, reversible "
+            "decisions instead of handing work back."
         ),
     },
     {
@@ -105,9 +105,9 @@ DEFAULTS_CATALOG = (
         "default": True,
         "rule": (
             "Validate every frontend change in a real headless browser with "
-            "disposable data. A PR that changes UI shows reviewed screenshots "
-            "or a demo of the real rendered change, at URLs a reviewer can "
-            "open. If evidence is missing, say so."
+            "disposable data. A PR that changes UI shows reviewed "
+            "screenshots or a demo of the real rendered change, at URLs a "
+            "reviewer can open. If evidence is missing, say so."
         ),
     },
     {
@@ -116,8 +116,8 @@ DEFAULTS_CATALOG = (
         "detail": "one git worktree per task so agents don't step on each other",
         "default": True,
         "rule": (
-            "Use an isolated worktree per task, or an explicitly agreed "
-            "shared-worktree ownership plan. Don't touch other agents' files or "
+            "One isolated worktree per task, or an agreed ownership plan "
+            "for a shared one. Don't touch other agents' files or "
             "background processes."
         ),
     },
@@ -126,7 +126,9 @@ DEFAULTS_CATALOG = (
         "label": "preserve product identity",
         "detail": "polish existing surfaces without unasked wholesale redesigns",
         "default": True,
-        "rule": "Always preserve product identity. An uplift is not a wholesale redesign.",
+        "rule": (
+            "Preserve product identity. An uplift is not a redesign."
+        ),
     },
     {
         "id": "pr_follow_through",
@@ -135,8 +137,8 @@ DEFAULTS_CATALOG = (
         "default": True,
         "rule": (
             "Follow any PR you open or are asked to fix to completion: CI, "
-            "inline and out-of-diff review comments, and review bot results on "
-            "the current head."
+            "inline and out-of-diff review comments, and review bot results "
+            "on the current head."
         ),
     },
     {
@@ -145,11 +147,11 @@ DEFAULTS_CATALOG = (
         "detail": "never commit, push, merge, or release without explicit sign-off",
         "default": True,
         "rule": (
-            "Only commit, push, merge, release or deploy when the current request "
-            "asks. Earlier messages are not standing authorization. A request to "
-            "fix an open PR or address its review includes pushing to that PR's "
-            "branch. Opening a PR, merging and releasing still need their own "
-            "request or a repository rule."
+            "Only commit, push, merge, release or deploy when the current "
+            "request asks. Earlier messages are not standing authorization. "
+            "A request to fix an open PR or address its review includes "
+            "pushing to that PR's branch. Opening a PR, merging and "
+            "releasing still need their own request or a repository rule."
         ),
     },
     {
@@ -158,9 +160,9 @@ DEFAULTS_CATALOG = (
         "detail": "verify actual dependency versions and official docs instead of guessing",
         "default": True,
         "rule": (
-            "Back decisions with the repository being worked on and official "
-            "docs for the versions it actually uses. Fetch before describing or "
-            "building on the latest version. The checkout may be behind."
+            "Back decisions with the repository and official docs for the "
+            "versions it actually uses. Fetch before describing or building "
+            "on the latest version. The checkout may be behind."
         ),
     },
     {
@@ -169,8 +171,8 @@ DEFAULTS_CATALOG = (
         "detail": "run ui-content before building and again on the rendered screen",
         "default": True,
         "rule": (
-            "When you create UI, or are asked to clean up a screen's content, "
-            "use the `ui-content` skill before building and again on the "
+            "When you create UI, or are asked to clean up a screen's "
+            "content, use `ui-content` before building and again on the "
             "rendered result. Don't trim existing content unasked."
         ),
     },
@@ -180,9 +182,9 @@ DEFAULTS_CATALOG = (
         "detail": "hand over deliverables as verified links instead of local paths",
         "default": True,
         "rule": (
-            "Use `share-file` to hand over a finished file the user needs to "
-            "receive. Leave working files where they are, and follow any "
-            "sharing preference."
+            "Use `share-file` to hand over a finished file the user needs. "
+            "Leave working files where they are, and follow any sharing "
+            "preference."
         ),
     },
     {
@@ -191,8 +193,7 @@ DEFAULTS_CATALOG = (
         "detail": "use swarm only when asked for maximum parallelism, normal delegation otherwise",
         "default": True,
         "rule": (
-            "Use `swarm` when the user asks for maximum parallelism. Ordinary "
-            "requests for parallel work keep normal delegation."
+            "Use `swarm` only when the user asks for maximum parallelism."
         ),
     },
 )

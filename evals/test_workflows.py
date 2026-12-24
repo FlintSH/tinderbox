@@ -49,7 +49,7 @@ class Workflow(unittest.TestCase):
         self.assertEqual(self.cli("learn", "list"), [])
         self.cwd = self.home
         self.record("b")
-        self.assertEqual(self.cli("learn", "list")[0]["observations"], 2)
+        self.assertEqual(self.cli("learn", "list", "--full")[0]["observations"], 2)
         self.cli("learn", "undo", "1")
         self.assertFalse(self.cli("learn", "list"))
         self.cli("learn", "restore", "1")
@@ -60,7 +60,7 @@ class Workflow(unittest.TestCase):
     def test_explicit_followup(self):
         self.record("a")
         self.record("a", "--explicit")
-        self.assertEqual(self.cli("learn", "list")[0]["observations"], 1)
+        self.assertEqual(self.cli("learn", "list", "--full")[0]["observations"], 1)
 
     def test_scoped_explicit(self):
         self.record("a", "--project", "--explicit")

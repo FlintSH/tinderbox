@@ -208,7 +208,7 @@ class RouterGen(unittest.TestCase):
         stock = bullets(router_gen.render_core(None))
         self.assertEqual(
             {b.split(":")[0][:40] for b in stock - bullets(router_gen.render_core(cfg))},
-            {"Use `swarm` when the user asks for maximum"[:40], "On a correction, fix the immediate issue"},
+            {"Use `swarm` only when the user asks for maximum"[:40], "On a correction, fix the immediate issue"},
         )
 
     def test_render_core_customized(self):
@@ -224,11 +224,11 @@ class RouterGen(unittest.TestCase):
         self.assertIn("explicitly marked lasting (--explicit)", rendered)
         self.assertIn("Default preference scope is project", rendered)
         self.assertIn("Deliver the whole ask", rendered)
-        self.assertIn("Use the `tinderbox` plugin:", rendered)
-        self.assertIn("Write user-facing prose", rendered)
+        self.assertIn("In the `tinderbox` plugin:", rendered)
+        self.assertIn("Write PRs, release notes and docs", rendered)
         self.assertIn("Size parallel work to the machine", rendered)
-        self.assertIn("Give concise updates and a final report", rendered)
-        self.assertIn("If tinderbox autosync is installed", rendered)
+        self.assertIn("The final report has URLs", rendered)
+        self.assertIn("keep private data out", rendered)
         self.assertNotIn("Use `swarm`", rendered)
         self.assertNotIn("isolated worktree", rendered)
         span = router_gen.find_block(rendered)
@@ -238,10 +238,10 @@ class RouterGen(unittest.TestCase):
         no_plugin["packs"]["workflow_plugin"] = False
         self.assertFalse(config.is_default_router(no_plugin))
         rendered_no_plugin = router_gen.render_core(no_plugin)
-        self.assertNotIn("Use the `tinderbox` plugin:", rendered_no_plugin)
-        self.assertIn("Write user-facing prose", rendered_no_plugin)
+        self.assertNotIn("In the `tinderbox` plugin:", rendered_no_plugin)
+        self.assertIn("Write PRs, release notes and docs", rendered_no_plugin)
         self.assertIn("Size parallel work to the machine", rendered_no_plugin)
-        self.assertIn("If tinderbox autosync is installed", rendered_no_plugin)
+        self.assertIn("keep private data out", rendered_no_plugin)
 
     def test_router_split_skips_customized_setup_block(self):
         cfg = config.default_config()
@@ -390,7 +390,7 @@ class LearningPreferencesConfig(unittest.TestCase):
     def test_one_task_activation(self):
         self.write_cfg({"preferences": {"activation": "one-task"}})
         self.tb("learn", "record", "k1", "Rule one", "--task", "t1")
-        listed = self.tb("learn", "list")
+        listed = self.tb("learn", "list", "--full")
         self.assertEqual(len(listed), 1)
         self.assertEqual(listed[0]["observations"], 1)
         self.assertTrue(listed[0]["active"])

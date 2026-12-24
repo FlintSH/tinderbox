@@ -1,6 +1,6 @@
 ---
 name: swarm
-description: Use when the user asks to swarm a task, run a swarm, use /swarm, or parallelize as much as possible. Also applies to equivalent requests for maximum parallelism. Skip ordinary delegation, discussion of swarms, quoted examples and opt-outs.
+description: Use when the user asks to swarm a task, use /swarm, or parallelize as much as possible. Not for ordinary delegation or talk about swarms.
 ---
 
 # Swarm

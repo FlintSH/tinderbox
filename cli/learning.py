@@ -38,7 +38,10 @@ def register(parser):
         default="judgment",
         help="reference to the check or workflow, never executed",
     )
-    cmds.add_parser("list", help="list active preferences for this repository")
+    listing = cmds.add_parser("list", help="list active preferences for this repository")
+    listing.add_argument(
+        "--full", action="store_true", help="include observation counts, ids and checks"
+    )
     cmds.add_parser("history", help="show all recorded preference observations")
     cmds.add_parser(
         "overlaps",
@@ -205,7 +208,7 @@ def run(args):
     try:
         db = store.connect()
     except store.Unavailable as error:
-        return offline(p, token, error)
+        return for_reader(args, offline(p, token, error))
     writes = p["action"] in ("record", "undo", "restore")
     # Reads need no transaction; on Postgres that saves two round trips.
     with db.transaction(lock=True) if writes else nullcontext():
@@ -214,7 +217,14 @@ def run(args):
     telemetry.log(events, token, db)
     if p["action"] == "record":
         warn_similar(result, p["key"])
-    return result
+    return for_reader(args, result)
+
+
+def for_reader(args, result):
+    """What `list` returns. An agent reads it in every task, so it gets the rules alone."""
+    if args.action != "list" or args.full or getattr(args, "_pretty", False):
+        return result
+    return [{k: row[k] for k in ("key", "scope", "rule", "active")} for row in result]
 
 
 def apply(db, p, token):

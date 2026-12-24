@@ -1,6 +1,6 @@
 ---
 name: render-qa
-description: Produce and verify code-rendered films, animation, browser scenes, and audio/video deliverables. Use for Remotion, Three.js, canvas, or FFmpeg media tasks that require finished artifacts, visual quality checks, and resumable multi-agent production.
+description: Produce and verify code-rendered films, animation, browser scenes and audio/video. Use for Remotion, Three.js, canvas or FFmpeg tasks that end in a finished media file.
 ---
 
 # Deliver the actual rendered artifact

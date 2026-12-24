@@ -107,7 +107,8 @@ using its owner's normal process. The installer leaves overrides alone.
 contents, and flags disagreements. Start a fresh session to pick up changes.
 A passing check verifies files, not whether a model followed them.
 
-Run `tb learn list` in the project for current rules. Run `tb skill delivery`
+Run `tb learn list` in the project for current rules. It prints the rules alone,
+since agents read it in every task. `--full` adds counts, IDs and checks. Run `tb skill delivery`
 for the bundled instructions and workflows when native discovery is missing.
 This command accepts bundled skill names only. It never takes a file path.
 

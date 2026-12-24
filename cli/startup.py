@@ -25,8 +25,8 @@ def render(name):
     if not body or "<!--" in body:
         raise ValueError("Invalid mode body")
     return (f"{BEGIN}{name} -->\n"
-            f"Apply `{name}` from the start of every engineering task, including delegated work. "
-            "Current task and repository instructions take priority.\n\n"
+            f"`{name}` in full, so don't load the skill. It applies to every engineering task, "
+            "delegated or not. The task and repository instructions take priority.\n\n"
             f"{body}\n{END}\n")
 
 

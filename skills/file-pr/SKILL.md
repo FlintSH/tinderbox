@@ -1,6 +1,6 @@
 ---
 name: file-pr
-description: Use Review table format A for every pull request title and body you create, draft, rewrite or update. Validate the final Markdown before submission. For review comments alone, use leaving-pr-comments.
+description: Use for every pull request title and body you create, draft, rewrite or update. For review comments alone, use leaving-pr-comments.
 ---
 
 # Write a pull request for a reviewer

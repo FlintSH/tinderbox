@@ -1,6 +1,6 @@
 ---
 name: delivery
-description: Carry a software task end to end, from an isolated worktree through implementation, verification and delivery to a resumable handoff. Use for substantial feature, bug-fix or refactor work, especially when the user hands off a task and expects a finished, verified result without supervising it.
+description: Carry a software task end to end, from an isolated worktree through implementation and verification to delivery. Use for substantial feature, bug-fix or refactor work the user hands off.
 ---
 
 # Delivery

@@ -1,6 +1,6 @@
 ---
 name: share-file
-description: Use when handing the user a finished file they need to receive, such as a video, document, export, archive or build. Share a verified link. Follow any active sharing preference about what stays local. Extremely small or trivial items can stay inline.
+description: Use when handing the user a finished file they need to receive, such as a video, document, export, archive or build. Share a verified link and follow any sharing preference about what stays local.
 ---
 
 # Share a file

@@ -1,6 +1,6 @@
 ---
 name: fl1nt-design-v2
-description: Apply the fl1nt.dev v2 design language (Midnight Violet surfaces, Flint Pixel display type, JetBrains Mono UI/reading type, 1px hairline craft, embedded tabs, compact telemetry widgets, and verified personal brand assets) to interfaces, websites, dashboards, graphics, documents, and themes. Use when the user asks for fl1nt.dev branding, fl1nt-design-v2, or consistency with Flint's visual language; do not apply merely because a project belongs to Flint.
+description: Apply the fl1nt.dev v2 design language: exact tokens, Flint Pixel and JetBrains Mono, brand assets. Use when the user asks for fl1nt.dev branding, fl1nt-design-v2, or consistency with Flint's visual language, not merely because a project belongs to Flint.
 ---
 
 # fl1nt.dev design language (v2)

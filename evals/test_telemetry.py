@@ -47,7 +47,7 @@ class Base(unittest.TestCase):
             input=stdin,
         )
         self.assertEqual(p.returncode, 0 if ok else 1, p.stdout + p.stderr)
-        self.stderr = p.stderr
+        self.stdout, self.stderr = p.stdout, p.stderr
         if args[:2] == ("telemetry", "export") and "json" not in args:
             return [json.loads(line) for line in p.stdout.splitlines()]
         if args[:2] == ("telemetry", "hook"):
@@ -85,12 +85,12 @@ class LearnActivity(Base):
         self.assertEqual(self.learn("activity"), [])
         self.marker.touch()
         del self.env["T3CODE_THREAD_ID"]
-        self.assertEqual(self.learn("list"), expected)
+        self.assertEqual(self.learn("list", "--full"), expected)
         self.env["T3CODE_THREAD_ID"] = " "
-        self.assertEqual(self.learn("list"), expected)
+        self.assertEqual(self.learn("list", "--full"), expected)
         self.assertEqual(self.usage(), [])
         self.env["T3CODE_THREAD_ID"] = "thread-private"
-        self.assertEqual(self.learn("list"), expected)
+        self.assertEqual(self.learn("list", "--full"), expected)
         self.assertEqual(len(self.learn("activity")), 1)
         self.marker.unlink()
         self.assertEqual(self.learn("activity"), [])
@@ -108,7 +108,7 @@ class LearnActivity(Base):
         self.record()
         self.learn("record", "sample", "Different", "--task", "x", ok=False)
         for _ in range(2):
-            self.assertEqual(self.learn("list"), self.learn("applied", "sample"))
+            self.assertEqual(self.learn("list", "--full"), self.learn("applied", "sample"))
         for action in ("undo", "restore"):
             self.learn(action, "1")
             self.learn(action, "1")
@@ -159,7 +159,7 @@ class LearnActivity(Base):
         db = sqlite3.connect(self.db, isolation_level=None)
         self.addCleanup(db.close)
         db.execute("BEGIN IMMEDIATE")
-        self.assertEqual(self.learn("list"), expected)
+        self.assertEqual(self.learn("list", "--full"), expected)
         self.assertEqual(len(self.learn("activity")), 1)
         self.assertEqual(self.tb("db", "status")["spooled"], 1)
         db.execute("ROLLBACK")
@@ -168,6 +168,14 @@ class LearnActivity(Base):
         )
         self.assertEqual((self.state / "spool.jsonl").read_text(), "")
         self.assertEqual((self.state / "spool.jsonl").stat().st_mode & 0o777, 0o600)
+
+    def test_list_is_short_for_agents(self):
+        self.record("--explicit")
+        self.record("--explicit", key="second")
+        rows = self.learn("list")
+        self.assertEqual([set(r) for r in rows], [{"key", "scope", "rule", "active"}] * 2)
+        # One rule per line, so `head` and `grep` cut between rules.
+        self.assertEqual(len(self.stdout.splitlines()), len(rows) + 2)
 
     def test_list_matches_original_query(self):
         self.record("--explicit")
@@ -190,7 +198,7 @@ class LearnActivity(Base):
         self.cwd = self.home / "elsewhere"
         self.cwd.mkdir()
         self.assertEqual(
-            [r for r in self.learn("list") if r["key"] != "x"],
+            [r for r in self.learn("list", "--full") if r["key"] != "x"],
             [r for r in original if r["active"]],
         )
 

@@ -52,22 +52,16 @@ OpenCode, which tinderbox maps to the thread through T3's store. To enable
 acknowledgements, add this to your **private** agent instructions, outside
 any published router.
 
-> Only in a T3 thread, with T3CODE_THREAD_ID set (OPENCODE_SESSION_ID
-> in OpenCode) and the file
-> ~/.config/tinderbox/thread-activity.enabled present, run `tb learn list`
-> as a standalone command at the start of project work. When an active
-> preference or a tinderbox skill concretely changed what you did, record
-> it with `tb decision` as a standalone command, once per change, naming
-> what it was and what it became, for example
-> `tb decision preference:KEY --changed ui --from "green accent" --to "teal"`
-> or `tb decision skill:NAME --removed copy --what "hero tagline"`. Use
-> `--declined` with a `--note` when you deliberately did not follow one.
-> Record only changes you made, not routine steps a skill always asks for.
-> If a preference shaped the work without one concrete change, run
-> `tb learn applied KEY` once instead. Never acknowledge rules just because
-> they were listed. After recording, undoing or restoring a preference, run
-> `tb learn activity` as a standalone command so the thread includes its
-> activity summary.
+> In a T3 thread (T3CODE_THREAD_ID or OPENCODE_SESSION_ID is set) where
+> ~/.config/tinderbox/thread-activity.enabled exists, run `tb learn list` at the
+> start of project work. When a preference or tinderbox skill concretely changed
+> what you did, record it once per change, as its own command:
+> `tb decision preference:KEY --changed ui --from "green accent" --to "teal"` or
+> `tb decision skill:NAME --removed copy --what "hero tagline"`. Use `--declined`
+> with a `--note` when you deliberately did not follow one. Leave out routine
+> steps and rules that were only listed. If a preference shaped the work without
+> one concrete change, run `tb learn applied KEY` once instead. After recording,
+> undoing or restoring a preference, run `tb learn activity` as its own command.
 
 The store stays on the agent host, or in your own Postgres; see
 [docs/TELEMETRY.md](../../docs/TELEMETRY.md). The desktop reads the results

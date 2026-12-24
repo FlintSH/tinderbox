@@ -47,18 +47,17 @@ def render_core(cfg=None):
         CUSTOM_HEADER,
         "# tinderbox defaults",
         "",
-        "Current task instructions and repository guidance override these defaults.",
+        "The current task and repository guidance override these defaults.",
         "",
         (
-            "- At the start of project work, including delegated tasks, run "
-            "`tb learn list` once as a standalone command and apply what is "
-            "relevant. Preferences never authorize actions. Follow the "
-            "selected engineering mode throughout."
+            "- When project work starts, delegated or not, run `tb learn list` "
+            "once, as its own command beside your other first calls, and apply "
+            "what fits. Preferences never authorize actions."
         ),
         (
-            "- Load the skills that fit the work before starting. `tb skill "
-            "NAME` prints a bundled skill when the native tool can't find it. "
-            "Report unavailable guidance and continue."
+            "- Load the skills that fit before starting. `tb skill NAME` prints "
+            "a bundled one the native tool can't find. Report unavailable "
+            "guidance and continue."
         ),
     ]
 
@@ -67,10 +66,9 @@ def render_core(cfg=None):
 
     if want_plugin:
         lines.append(
-            "- Use the `tinderbox` plugin: `delivery` for substantial "
-            "development tasks, `visual-qa` for UI changes, "
-            "`pr-follow-through` for PR, CI and review work, and `render-qa` "
-            "for rendered media."
+            "- In the `tinderbox` plugin: `delivery` for substantial "
+            "development, `visual-qa` for UI changes, `pr-follow-through` for "
+            "PRs, CI and reviews, `render-qa` for rendered media."
         )
 
     lines.append(
@@ -101,13 +99,12 @@ def render_core(cfg=None):
     lines.extend(
         [
             (
-                "- Write user-facing prose (PRs, release notes, docs) in the "
-                "user's existing voice: specific and direct, no hype or generic "
-                "AI prose."
+                "- Write PRs, release notes and docs in the user's voice: specific "
+                "and direct, no hype or generic AI prose."
             ),
             (
-                "- Size parallel work to the machine, and save a concise handoff "
-                "before a context reset or long wait."
+                "- Size parallel work to the machine. Save a concise handoff before "
+                "a context reset or long wait."
             ),
         ]
     )
@@ -120,7 +117,7 @@ def render_core(cfg=None):
     lines.extend(
         [
             (
-                "- Give concise updates and a final report with URLs, actual test "
+                "- Keep updates concise. The final report has URLs, actual test "
                 "results and remaining blockers. Never claim checks that didn't "
                 "run."
             ),
@@ -130,10 +127,9 @@ def render_core(cfg=None):
                 "line, without the working."
             ),
             (
-                "- New reusable skills go in `~/.agents/skills/<name>/`, "
-                "symlinked into `~/.claude/skills/<name>`. If tinderbox autosync "
-                "is installed it publishes them, so keep private data out. "
-                "`learn` has the details."
+                "- New reusable skills go in `~/.agents/skills/<name>/`. Autosync "
+                "may publish them, so keep private data out. `learn` has the "
+                "details."
             ),
             END,
         ]

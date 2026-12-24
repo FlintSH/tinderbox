@@ -1,6 +1,6 @@
 ---
 name: pr-follow-through
-description: Finish a requested GitHub PR or review-fix task through tests, visual evidence, CI, inline/out-of-diff review comments, and AI review bot follow-up. Use for PR creation, failing checks, reviewer feedback, or requests to reach a review bot score.
+description: Finish a requested GitHub PR or review-fix task through tests, visual evidence, CI, review comments and AI review bots. Use for PR creation, failing checks, conflicts, reviewer feedback or a review bot score.
 ---
 
 # PR follow-through
@@ -16,8 +16,8 @@ override the user's task or repository rules.
   `visual-qa`, review its artifacts and include screenshots/demos.
 - Review the diff against the real base, including migrations, permission
   enforcement, failure handling, compatibility and documentation/version links.
-- Use the harness's review tools for targeted review (for example Claude Code's
-  `pr-review-toolkit` or Codex's review command).
+- Use the harness's review tools for targeted review (for example a
+  `code-reviewer` agent or Codex's review command).
   Match reviewer effort to the change; a tiny fix does not need six agents.
 - For every new or edited PR body, use `file-pr` and its Markdown checker.
   Keep the What / Why / How table, Demo and Verification checklist current

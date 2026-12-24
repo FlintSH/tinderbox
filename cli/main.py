@@ -201,6 +201,13 @@ def build_parser():
     return parser
 
 
+def compact(result):
+    """JSON for agents. Lists get one row per line, so `head` and `grep` still work."""
+    if isinstance(result, list) and result:
+        return "[\n" + ",\n".join(json.dumps(row, default=str) for row in result) + "\n]"
+    return json.dumps(result, default=str)
+
+
 def main():
     common.safe_umask()
     theme.enable_windows_ansi()
@@ -259,7 +266,7 @@ def main():
             if notice:
                 print("\n" + notice)
         else:
-            print(json.dumps(clean, indent=2, default=str))
+            print(compact(clean))
         if isinstance(clean, dict) and clean.get("ok") is False:
             sys.exit(1)
     except KeyboardInterrupt:

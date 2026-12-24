@@ -1,6 +1,6 @@
 ---
 name: ui-content
-description: Decide what goes on a screen, in what order, and in which words. Use automatically whenever you create UI (landing pages, docs sites, app screens, forms, dialogs, navigation) and whenever you are asked to clean up, tighten or rewrite the content of existing UI. Run it before building and again on the rendered result. It catches metadata and preamble ahead of the thing the page is for, labels and helper text that restate the obvious, slogan headings, pages where nothing leads, repeated content, and mock-ups standing in for the real product. Not for visual design.
+description: Decide what goes on a screen, in what order and in which words. Use automatically whenever you create UI (pages, app screens, forms, dialogs, navigation) or are asked to clean up, tighten or rewrite the content of existing UI. Run it before building and again on the rendered result. Not for visual design.
 ---
 
 # UI content

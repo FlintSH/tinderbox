@@ -1,6 +1,6 @@
 ---
 name: learn
-description: Use on user corrections, repeated friction or explicit lasting preferences. Fix the issue now, then decide whether a reusable check, workflow or private preference should change.
+description: Use on user corrections, repeated friction or explicit lasting preferences. Fix the issue now, then decide what should persist.
 ---
 
 # Learn from corrections
