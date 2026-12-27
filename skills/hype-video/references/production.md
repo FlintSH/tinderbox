@@ -69,7 +69,7 @@ Say what you delivered and what you didn't check. If nobody could hear the sound
 
 - Change what was named, nothing else. "Directionally good" means: this cut, better. It doesn't mean a new concept. Keep the version before, people often like it more.
 - A new mix: `audio/build.sh`, then `scripts/mux.sh`. No render.
-- A new number or label: edit, render only the chunks it touches (`scripts/render.sh 4k 384-575`, on the borders of its chunks of 96), `scripts/patch.sh`, `scripts/finish.sh`. Then compare a frame outside the change with the old file: it has to be the same.
+- A new number or label: edit, render only the chunks it touches (`scripts/render.sh 4k 384-575`, on the borders of its chunks of 48), `scripts/patch.sh`, `scripts/finish.sh`. Then compare a frame outside the change with the old file: it has to be the same.
 - A scene that gets longer moves everything behind it: change `film.json`, build the sound again, render everything behind it.
 
 ## Things that cost hours

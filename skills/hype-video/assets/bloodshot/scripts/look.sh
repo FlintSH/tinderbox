@@ -28,7 +28,13 @@ P
 [ -n "$picks" ] || { echo "no such frames" >&2; exit 1; }
 dir=$(mktemp -d "${TMPDIR:-/tmp}/look.XXXX"); trap 'rm -rf "$dir"' EXIT
 size=(); [ "${SIZE:-}" != 4k ] || size=(--size 3840x2160 --scale 2)
-(. scripts/env.sh; build/film --stills "$dir" --at "$picks" --shutter-samples "${BLUR:-auto}" ${size[@]+"${size[@]}"} > build/look.log 2>&1) || { tail -5 build/look.log >&2; exit 1; }
+# Four at a time, each with every fourth frame: neighbours cost about the same.
+pids=(); IFS=, read -ra all <<< "$picks"
+for ((k = 0; k < 4 && k < ${#all[@]}; k++)); do
+  part=; for ((i = k; i < ${#all[@]}; i += 4)); do part+=${part:+,}${all[i]}; done
+  (. scripts/env.sh; LP_NUM_THREADS=4 exec build/film --stills "$dir" --at "$part" --shutter-samples "${BLUR:-auto}" ${size[@]+"${size[@]}"} > "build/look$k.log" 2>&1) & pids+=($!)
+done
+for k in "${!pids[@]}"; do wait "${pids[k]}" || { tail -5 "build/look$k.log" >&2; exit 1; }; done
 mkdir -p "$(dirname "$out")"
 if [ -n "${SINGLE:-}" ] || [ "${SIZE:-}" = 4k ]; then mkdir -p out/look; for f in "$dir"/*.png; do mv "$f" out/look/; echo "$PWD/out/look/$(basename "$f")"; done; exit; fi
 labels=(); while read -r f; do labels+=("$(python3 -c 'import sys; sys.path.insert(0, "scripts"); import film; f = int(sys.argv[1]); s = film.scene_of(f); print(f"{f}  {s}+{f - dict((i, a) for i, a, _ in film.SCENES)[s]}")' "$f")=$dir/f$f.png"); done < <(tr -d f <<< "$picks" | tr , '\n')

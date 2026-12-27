@@ -4,7 +4,7 @@
 #   scripts/render.sh [1080|4k] [first-last]
 #
 # Chunks go to out/chunks/<key>/. The key covers the film and the settings, so a stopped render carries on where it was, and
-# an edit starts clean. JOBS chunks (a quarter of the cores) are drawn at a time. Next step: scripts/finish.sh.
+# an edit starts clean. JOBS chunks (half as many as there are cores) are drawn at a time. Next step: scripts/finish.sh.
 # BLUR=auto measures how far things move in each frame and takes 1 to 16 pictures of it. That is most of the time a render
 # takes without a graphics card. BLUR=1 is none.
 set -euo pipefail
@@ -26,10 +26,10 @@ if [ "${1:-}" = --chunk ]; then # one chunk, called by the loop below: --chunk <
 fi
 size=${1:-1080}; range=${2:-}
 export BLUR=${BLUR:-auto} SIZE= PIX=yuv444p10le QUALITY=4
-case $size in 1080) chunk=${CHUNK:-192};; draft) chunk=${CHUNK:-384} PIX=yuv420p QUALITY=16;; 4k) chunk=${CHUNK:-96} SIZE="--size 3840x2160 --scale 2";; *) echo "size is 1080 or 4k" >&2; exit 2;; esac
+case $size in 1080) chunk=${CHUNK:-48};; draft) chunk=${CHUNK:-96} PIX=yuv420p QUALITY=16;; 4k) chunk=${CHUNK:-48} SIZE="--size 3840x2160 --scale 2";; *) echo "size is 1080 or 4k" >&2; exit 2;; esac
 scripts/film.sh
 (. scripts/env.sh; echo "$cores") > build/cores; cores=$(cat build/cores)
-jobs=${JOBS:-$((cores / 4 > 0 ? cores / 4 : 1))}; export THREADS=${THREADS:-4}
+jobs=${JOBS:-$((cores / 2 > 0 ? cores / 2 : 1))}; export THREADS=${THREADS:-4}
 total=$(python3 -c 'import sys; sys.path.insert(0, "scripts"); import film; print(film.DURATION)')
 [ -n "$range" ] || range=0-$((total - 1))
 first=${range%-*}; last=${range#*-}

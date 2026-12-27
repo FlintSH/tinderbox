@@ -9,6 +9,7 @@ words, numbers and the frame of every hit are given in cases/<case>/, so only th
   judge    fresh agents see two films without knowing which is which, in both orders, and check the facts on each
   report   prints everything, and writes report.json
 
+measure times the renders: hold the machine lock around it and set RENDER_LOCK to another file, or it times the waiting.
 Each step leaves out what is already there, so a stopped run carries on. MODEL (claude-opus-5-6), BUDGET in dollars for each builder (15),
 MINUTES for each builder (60). An arm is a Remotion or a Bloodshot workshop: the runner looks which one its skill has.
 Three films an arm show a large difference and nothing smaller. Read the films, not only the table.
@@ -40,7 +41,7 @@ def case(c):
 
 def claude(prompt, cwd, tools, budget, minutes, dirs=(), schema=None):
     """A fresh agent that knows nothing about this machine's owner: no user settings, notes, skills or servers."""
-    cmd = ["claude", "-p", "--model", MODEL, "--output-format", "json", "--setting-sources", "project", "--strict-mcp-config", "--disable-slash-commands",
+    cmd = ["claude", "-p", "--model", MODEL, "--output-format", "json", "--safe-mode", "--strict-mcp-config", "--disable-slash-commands",
            "--permission-mode", "acceptEdits", "--allowedTools", tools, "--max-budget-usd", str(budget)]
     for d in dirs:
         cmd += ["--add-dir", d]
