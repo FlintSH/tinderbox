@@ -68,6 +68,8 @@ scripts/draft.sh race                # a scene in motion
 
 `check.sh` names the scene, the frame, the rule and the place. Fix the picture, not the verifier. `outside`, `overlap` and `contrast_low` are nearly always real. A `cut` or a `glide` is either a missing mark or a real jump. Low contrast shorter than 8 frames is let through and counted. **A clean check says nothing about whether the film is good.** Look at the frames.
 
+**What it misses:** two lines of type that stand on top of each other. `overlap` was silent on that in our test. Look for it in stills of every scene.
+
 A compile error stops at the first one and names file and line. Bloodshot's own search finds what exists: `"$BLOODSHOT_HOME/scripts/bloodshot" catalog "directional blur" --limit 5`, and the comments above each function in its `src/` are the manual.
 
 ## More than the kit
