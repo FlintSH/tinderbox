@@ -1,0 +1,29 @@
+diff --git a/src/host/capture/shutter_snap.blood b/src/host/capture/shutter_snap.blood
+index c040d1e..3c7c425 100644
+--- a/src/host/capture/shutter_snap.blood
++++ b/src/host/capture/shutter_snap.blood
+@@ -89,15 +89,15 @@ priv struct ProbeSnap {
+ 
+ priv fn probe_snap_new() -> ProbeSnap {
+     ProbeSnap {
+-        nodes: Vec.with_capacity(128)
+-        quads: Vec.with_capacity(256)
+-        runs: Vec.with_capacity(128)
+-        icons: Vec.with_capacity(32)
+-        images: Vec.with_capacity(16)
+-        tris: Vec.with_capacity(64)
+-        strokes: Vec.with_capacity(64)
+-        stamps: Vec.with_capacity(128)
+-        uniforms: Vec.with_capacity(64)
++        nodes: Vec.with_capacity(4096)
++        quads: Vec.with_capacity(4096)
++        runs: Vec.with_capacity(4096)
++        icons: Vec.with_capacity(4096)
++        images: Vec.with_capacity(4096)
++        tris: Vec.with_capacity(4096)
++        strokes: Vec.with_capacity(4096)
++        stamps: Vec.with_capacity(4096)
++        uniforms: Vec.with_capacity(4096)
+     }
+ }
+ 

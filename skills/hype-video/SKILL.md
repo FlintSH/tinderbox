@@ -46,17 +46,17 @@ all questions for the best two or three. Then two treatments of your own, one th
 **2. Write it.** Read `references/format.md`, "The look" and "The tool" in `references/picture.md` and the first paragraph of "The score" in `references/sound.md`. Make a folder for the film (`local.md` may say where) and copy `assets/plan-template.md` into it as `plan.md`: the clock, what is seen, said and heard in every bar, the numbers, and what is not said. One more fresh reader gets the finished script (`references/briefs.md`, "The script reader").
 *Gate: they retell a story, and you changed what they didn't understand. If they say "a video that shows how much faster it got", go back to 1.*
 
-**3. Set it up.** Read `references/production.md`. Copy what is in `assets/starter/` into the same folder, put in your clock, colours, type and numbers, make a stub of every scene, and render a rough cut with the sketch score and placeholder voices.
+**3. Set it up.** Read `references/production.md`. Read `references/bloodshot.md` with it: films are drawn by Bloodshot. `assets/bloodshot/new.sh <folder>` puts the workshop into the same folder. Put in your clock, colours, type and numbers, make a stub of every scene, and render a rough cut with the sketch score and placeholder voices.
 *Gate: the pace is right with grey boxes. Change the clock now, later it costs hours.*
 
-**4. Build it.** Read `references/picture.md` and `references/sound.md`. Scenes, voice, effects and score side by side. With more than two scenes and a way to run other agents, hand parts out as in `references/briefs.md`. You keep the idea, the clock, the joins and the last word.
+**4. Build it.** Read `references/picture.md` and `references/sound.md`. After every edit `scripts/check.sh`, then real frames with `scripts/look.sh`. Scenes, voice, effects and score side by side. With more than two scenes and a way to run other agents, hand parts out as in `references/briefs.md`. You keep the idea, the clock, the joins and the last word.
 Look at real frames all the time, yours and theirs.
 *Gate: every scene at full size, every hit frame by frame, each demo really run.*
 
 **5. Test it, as a draft.** `scripts/draft.sh`, `qa.py` on it, and your own eyes on every sheet. Then cold viewers who say what they saw, and listeners who can really hear, both as in `references/briefs.md`. Change what two of them name or what a measurement confirms.
 *Gate: a stranger can say what the thing is, what happened, and which moment they would show somebody.*
 
-**6. Finish it.** `audio/build.sh --final`, `npm run check`, the 4K render, both encodes, `qa.py` on each file, and your own eyes on its sheets.
+**6. Finish it.** `audio/build.sh --final`, `scripts/check.sh`, the 4K render, both encodes, `qa.py` on each file, and your own eyes on its sheets.
 *Gate: nothing marked `!`, no sample data, and you have looked at every cut.*
 
 **7. Hand it over.** Share the file and open the link once. Answer with the title and the link first, then two sentences: the idea, and what is measured. Say what you couldn't check, for example that no one has heard the sound. Add the film to `local.md` with its idea, so the next one is different.
@@ -99,7 +99,7 @@ Change what was named and nothing else, and keep the version before. "Directiona
 
 ## Other skills
 
-Use a Remotion skill for questions about its API if there is one, but not its habit of opening a preview instead of rendering: here the MP4 is what was asked for. Skills for charts, dashboards and interfaces solve a different problem, a film shows one number at a time. Use a skill for sharing files for the last step.
+The films are drawn by Bloodshot. Its own skill lies in its checkout and `references/bloodshot.md` says what to read there. A Remotion skill is only for the fallback, and for films that were made with it. Skills for charts, dashboards and interfaces solve a different problem, a film shows one number at a time. Use a skill for sharing files for the last step.
 
 ## What is in here
 
@@ -108,11 +108,14 @@ Use a Remotion skill for questions about its API if there is one, but not its ha
 | `references/story.md` | Before anything else: the two lists, the idea, the choice, the performer, the script |
 | `references/format.md` | For the plan: the clock, the beat sheet, other lengths |
 | `references/production.md` | When you set up: the starter, commands, rendering, delivery, later changes |
+| `references/bloodshot.md` | Before the first line of Blood: setup, commands, the kit, what the verifier wants, when to use the fallback |
 | `references/picture.md` | When you build scenes: look, motion, what worked |
 | `references/sound.md` | When you build the sound: score, effects, voice, mix, what went wrong before |
 | `references/briefs.md` | For every test with readers, viewers and listeners, and when you hand out work |
 | `assets/plan-template.md` | The plan |
 | `assets/reference/` | The reference film, four frames a bar, on three sheets |
-| `assets/starter/` | A small complete film to build in. Its scenes are samples and all of them go |
+| `assets/bloodshot/` | A small complete film to build in, and `new.sh`, which copies it. Its scenes are samples and all of them go |
+| `assets/starter/` | The same film in Remotion, for the cases `references/bloodshot.md` names. The sound bench and the checks of both live here |
+| `evals/films/` | Measures whether films made with this skill get better or worse after a change to it |
 
 For planning: the reference film took about four hours from the first idea to the delivered file, with up to five workers on eight cores and no graphics card. The 4K render was 13 minutes of that. A shorter film saves time in building and rendering, not in finding the idea.

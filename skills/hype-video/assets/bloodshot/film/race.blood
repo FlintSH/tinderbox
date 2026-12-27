@@ -1,0 +1,96 @@
+/// SAMPLE, bars 7 to 9. The same speed for both. Watching the old one take its time is the point.
+namespace bloodshot.FILM
+
+/// The part of the last frame that is captured on the cut.
+pub const RACE_RECT: Box = Box { x: 100.0, y: 214.0, w: 1720.0, h: 800.0 }
+priv const RACE_START: f32 = 24.0
+priv const RACE_LOCK: f32 = 72.0
+priv const RACE_RESULT: f32 = 96.0
+priv const RACE_TAKE: f32 = 240.0
+priv const RACE_TAKEN: f32 = 264.0
+priv const RACE_CELL: f32 = 72.0
+priv const RACE_TOP: f32 = 316.0
+
+/// One square is one unit. A block is `rows` tall and fills column by column. The last tile may be a part of one.
+@derive(Copy)
+priv struct Block { x: f32, rows: u64, units: f32, after: bool }
+
+/// Units a frame, the same for both. The new one needs exactly two beats, and that fixes when the old one is done.
+/// The race is never eased.
+priv fn rate() -> f32 { download().after / (RACE_LOCK - RACE_START) }
+priv fn done_at() -> f32 { RACE_START + download().before / rate() }
+
+priv fn columns(b: Block) -> u64 { std.f32.ceil(b.units / b.rows.to_f32()).to_u64() }
+
+priv fn block(p: Pen, mut stage: bloodshot.Stage, b: Block) {
+    // Steps: whole frames, or the shutter would blend two counts.
+    let run = std.num.max<f32>(0.0, p.n.to_f32() - RACE_START)
+    let units = std.num.min<f32>(b.units, run * rate())
+    for i in 0..std.f32.ceil(units).to_u64() {
+        // What just arrived is still white, and has its own tone five frames later.
+        let age = (run * rate() - i.to_f32()) / rate()
+        let tone = if b.after { after_tone(i) } else { before_tone(i) }
+        let part = std.num.min<f32>(1.0, units - i.to_f32())
+        p.fill(mut stage, Box { x: b.x + (i / b.rows).to_f32() * RACE_CELL, y: RACE_TOP + (i % b.rows).to_f32() * RACE_CELL, w: RACE_CELL - 2.0, h: (RACE_CELL - 2.0) * part }, mix(WHITE, tone, pow(span(age, 0.0, 5.0), 0.6)), 1.0)
+    }
+}
+
+/// The empty outline already has the true size: the last column is as tall as what is in it.
+priv fn empty(p: Pen, mut stage: bloodshot.Stage, b: Block, ink: Ink) {
+    let cols = columns(b).to_f32()
+    let x0 = b.x - 1.0
+    let y0 = RACE_TOP - 1.0
+    let x1 = x0 + cols * RACE_CELL
+    let y1 = y0 + b.rows.to_f32() * RACE_CELL
+    let rest = y0 + (b.units - (cols - 1.0) * b.rows.to_f32()) * RACE_CELL
+    let w: f32 = 2.5
+    let h = w / 2.0
+    p.fill(mut stage, Box { x: x0 - h, y: y0 - h, w: x1 - x0 + w, h: w }, ink, 1.0)
+    p.fill(mut stage, Box { x: x1 - h, y: y0, w, h: rest - y0 + h }, ink, 1.0)
+    p.fill(mut stage, Box { x: x1 - RACE_CELL - h, y: rest - h, w: RACE_CELL + w, h: w }, ink, 1.0)
+    p.fill(mut stage, Box { x: x1 - RACE_CELL - h, y: rest, w, h: y1 - rest + h }, ink, 1.0)
+    p.fill(mut stage, Box { x: x0 - h, y: y1 - h, w: x1 - RACE_CELL - x0 + w, h: w }, ink, 1.0)
+    p.fill(mut stage, Box { x: x0 - h, y: y0, w, h: y1 - y0 + h }, ink, 1.0)
+}
+
+pub fn race(rig: Rig, q: Pen, mut stage: bloodshot.Stage, mut v: ui.View<bloodshot.PreviewMsg>) {
+    let f = q.f
+    let m = download()
+    let old = Block { x: 140.0, rows: 8, units: m.before, after: false }
+    let new = Block { x: 1236.0, rows: 4, units: m.after, after: true }
+    let (sx, sy) = if q.n >= 96 { shake(f - RACE_RESULT, 13.0, 5.0) } else { shake(f - RACE_LOCK, 5.0, 4.0) }
+    let p = Pen { ox: sx, oy: sy, ..q }
+    p.page(mut stage, v)
+    let small = Box { x: new.x - 1.0, y: RACE_TOP - 1.0, w: columns(new).to_f32() * RACE_CELL, h: 4.0 * RACE_CELL }
+    let sel = small.lerp(RACE_RECT, slam(f, RACE_TAKE, RACE_TAKEN))
+    let taking = p.n >= 234 && p.n < 264
+    p.title(mut stage, mut v, rig.faces, "First download")
+    let _ = p.text(mut stage, mut v, "before", rig.faces.bold, "before", 138.0, 242.0, Type { size: 52.0, ink: MUTED })
+    let _ = p.text(mut stage, mut v, "after", rig.faces.bold, "after", 1234.0, 242.0, Type { size: 52.0, ink: AFTER })
+    block(p, mut stage, old)
+    block(p, mut stage, new)
+    let old_done = p.n.to_f32() >= done_at()
+    if !old_done { empty(p, mut stage, old, FAINT) }
+    if p.n < 72 { empty(p, mut stage, new, AFTER) }
+    p.note(mut stage, mut v, rig.faces, "sample data, one tile is 1 MB, both at the same speed", 954.0)
+    if taking { p.hairlines(mut stage, sel.x, sel.y + sel.h, 0.18) }
+    if p.n >= 72 { p.selection(mut stage, sel, 0.0, if taking { 1 } else { 0 }) }
+    if old_done { p.change(mut stage, mut v, rig.faces, m, 1234.0, 846.0, 64.0) }
+    if p.n >= 96 {
+        p.zoom(mut stage, v, land(f, RACE_RESULT, 1.18, 9.0), 1360.0, 739.0)
+        let _ = p.text(mut stage, mut v, "percent", rig.faces.heavy, m.percent, 1224.0, 640.0, Type { size: 198.0, ink: AFTER, track: -0.03 })
+        p.done(mut stage, v)
+    }
+    q.flash(mut stage, v, RACE_RECT, 288)
+}
+
+pub fn race_marks(mut m: Marks) {
+    m.hit(RACE_LOCK)
+    m.hit(RACE_RESULT)
+    m.cut(std.f32.ceil(done_at()))
+    m.cut(RACE_TAKE - 6.0)
+    m.cut(RACE_TAKEN)
+    m.cut(286.0)
+    m.cut(287.0)
+    m.move_in(RACE_TAKE, RACE_TAKEN + 12.0)
+}

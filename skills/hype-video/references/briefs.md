@@ -21,7 +21,7 @@ Look at real frames after every change, at full size for type and edges. If a fr
 - Everything on screen is true. Demos run the real thing: {{where the old and the new version are, how to run them}}. Don't modify them.
 - Never commit, push, post or upload. Never touch other people's files, ports, databases or processes. Kill only what you started, by its pid.
 - Nothing from a private project may appear, and no personal data in requests to outside services.
-- {{n}} workers share this machine. `look.mjs` and `motion.sh` wait for their turn by themselves: no lock around them, one at a time, few frames, half size unless you check type. Don't run `render.sh` or `finish.sh`.
+- {{n}} workers share this machine. `look.sh` and `draft.sh` wait for their turn by themselves: no lock around them, one at a time, few frames, half size unless you check type. Don't run `render.sh` or `finish.sh`.
 - Do the work yourself, start no agents.
 
 ## Motion
@@ -39,7 +39,7 @@ Never type a measured value into a scene, it comes from `numbers.json`.
 Every event you can hear goes into `src/cues/<scene>.json`, in frames of the scene: `{ "f": 40, "s": "land", "v": 0.8, "pan": 0, "note": "what it is" }`. `python3 scripts/cues.py --names` lists the sounds. A name of your own is fine if the note describes it.
 
 ## Finish
-`npm run check` is clean for your files. Leave `out/look/<id>-final.png` (every 8 frames) and two full-size stills you are proud of. Report in under 40 lines: what you built, the frame of every hit, what you looked at in full size,
+`scripts/check.sh` is clean for your scene. Leave `out/look/<id>-final.png` (every 8 frames) and two full-size stills you are proud of. Report in under 40 lines: what you built, the frame of every hit, what you looked at in full size,
 what is uncertain, and what you would change with another hour.
 ```
 
@@ -72,7 +72,7 @@ Your part: {{scene}}, {{n}} frames. The moment the film is built towards. {{What
 **Numbers.** The counter only ever shows what is really still there: {{table: frame, what goes, counter}}.
 **Beats.** 0 the hit. {{What loses its hold, how long it hangs, how it falls: big ones slow, small ones like gravel. The performer gets one readable moment, no sound, and is gone.}} About {{120}} that is done: a bar of falling is right, two are too long.
 Then {{the smaller steps, each faster and lighter}}, a dead stop, the new colour, and one beat later the result, as large as it gets. Then it stands still.
-**Bar.** Every frame of the first 30 and every hit at full size. No piece pops, tears or leaves through the edge of a layer that stops early. Under 2 s a frame without a graphics card. Look at `motion.sh` output frame by frame, not only at stills.
+**Bar.** Every frame of the first 30 and every hit at full size. No piece pops, tears or leaves through the edge of a layer that stops early. Under 2 s a frame without a graphics card. Look at `draft.sh <scene>` output frame by frame, not only at stills.
 **Sound.** The first hit is the loudest thing in the film. Small things that fall in crowds are one cue with a note, not a hundred.
 ```
 

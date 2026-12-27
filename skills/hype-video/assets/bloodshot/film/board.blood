@@ -1,0 +1,109 @@
+/// SAMPLE, bars 12 to 14. The shots come back, one a beat, and each opens into its row. Then it stands still for two
+/// seconds: this is the frame people screenshot.
+namespace bloodshot.FILM
+
+/// The finished selection. It is captured.
+pub const BOARD_RECT: Box = Box { x: 60.0, y: 34.0, w: 1800.0, h: 1012.0 }
+priv const BOARD_TAKE: f32 = 238.0
+priv const BOARD_TAKEN: f32 = 258.0
+/// Left edge and full length of the bars, and how thick they are.
+priv const BOARD_BX: f32 = 630.0
+priv const BOARD_BW: f32 = 480.0
+priv const BOARD_THICK: f32 = 56.0
+/// What comes back in: the shot itself, held on one of its frames and cropped to 16:9.
+priv const BOARD_CROP: Box = Box { x: 110.0, y: 76.0, w: 1700.0, h: 956.0 }
+
+priv fn middle(i: i64) -> f32 { 348.0 + i.to_f32() * 196.0 }
+priv fn flight(f: f32, stop: f32) -> f32 { lerp(1400.0, 0.0, pow(span(f, stop - 9.0, stop), 2.2)) }
+
+priv fn held(rig: Rig, i: i64, win: Box, mut stage: bloodshot.Stage, mut v: ui.View<bloodshot.PreviewMsg>) {
+    let n: i64 = if i == 0 { 230 } else if i == 1 { 236 } else { 156 }
+    let p = Pen { f: n.to_f32(), n, held: true, clip: win, shot: 10 + i.to_i32() }
+    if i == 0 { drop(rig, p, mut stage, mut v) } else if i == 1 { race(rig, p, mut stage, mut v) } else { clocks(rig, p, mut stage, mut v) }
+}
+
+/// One shot of the film comes back, stops, and on the beat it is cropped to the height of the bars and wiped into them.
+priv fn board_row(rig: Rig, p: Pen, mut stage: bloodshot.Stage, mut v: ui.View<bloodshot.PreviewMsg>, i: i64, name: str, m: Metric) {
+    let f = p.f
+    let on = BEAT * (i + 1).to_f32()
+    let stop = on - BEAT / 2.0
+    if f < stop - 9.0 { return }
+    let y = middle(i)
+    let most = std.num.max<f32>(m.before, m.after)
+    let old = m.before / most * BOARD_BW
+    let new = m.after / most * BOARD_BW
+    let open = p.n.to_f32() >= on
+    let head = out_expo(span(f, on - 1.0, on + 7.0)) * BOARD_BW
+    if p.n.to_f32() < on + 7.0 {
+        let fold = out_expo(span(f, on - 4.0, on + 2.0))
+        let h = lerp(180.0, BOARD_THICK * 2.0 + 14.0, fold)
+        let w = lerp(320.0, BOARD_BW, fold)
+        let k = std.num.max<f32>(w / BOARD_CROP.w, h / BOARD_CROP.h)
+        let z = if p.n.to_f32() >= stop { land(f, stop, 1.05, 6.0) } else { 1.0 }
+        let x = flight(f, stop)
+        // The window into the shot, in the shot's own points.
+        let win = Box { x: BOARD_CROP.x + BOARD_CROP.w / 2.0 - w / k / 2.0, y: BOARD_CROP.y + BOARD_CROP.h / 2.0 - h / k / 2.0, w: w / k, h: h / k }
+        let s = k * z
+        stage.layer_begin(v, bloodshot.gpu.LayerTransform { sx: s, sy: s, tx: BOARD_BX + x - win.x * s, ty: y - (win.y + win.h / 2.0) * s })
+        let q = Pen { f, n: p.n, held: true }
+        q.fill(mut stage, win.grown(3.0 / s), WHITE, 1.0)
+        q.fill(mut stage, win, BG, 1.0)
+        stage.bleed_begin(v)
+        held(rig, i, win, mut stage, mut v)
+        stage.bleed_end(v)
+        stage.layer_end(v)
+    }
+    if !open { return }
+    // The bars lie over the shot and wipe it away.
+    let wiping = p.n.to_f32() < on + 7.0
+    if wiping {
+        stage.layer_begin(v, bloodshot.gpu.LayerTransform {})
+        p.fill(mut stage, Box { x: BOARD_BX - 4.0, y: y - 98.0, w: head + 4.0, h: 196.0 }, BG, 1.0)
+    }
+    p.fill(mut stage, Box { x: BOARD_BX, y: y - 7.0 - BOARD_THICK, w: std.num.min<f32>(old, head), h: BOARD_THICK }, BEFORE, 1.0)
+    p.fill(mut stage, Box { x: BOARD_BX, y: y + 7.0, w: std.num.min<f32>(new, head), h: BOARD_THICK }, AFTER, 1.0)
+    if wiping { stage.layer_end(v) }
+    let _ = p.text(mut stage, mut v, "was$i", rig.faces.bold, "${m.before_text} ${m.unit}", BOARD_BX + old + 22.0, y - 7.0 - BOARD_THICK / 2.0 - 24.0, Type { size: 48.0, ink: MUTED })
+    let _ = p.text(mut stage, mut v, "is$i", rig.faces.bold, "${m.after_text} ${m.unit}", BOARD_BX + new + 22.0, y + 7.0 + BOARD_THICK / 2.0 - 27.0, Type { size: 54.0, ink: INK })
+    let _ = p.text(mut stage, mut v, "name$i", rig.faces.bold, name, 139.0, y - 32.0, Type { size: 64.0, ink: INK, track: -0.025 })
+    p.zoom(mut stage, v, land(f, on, 1.09, 8.0), 1785.0, y)
+    let _ = p.text(mut stage, mut v, "head$i", rig.faces.heavy, m.headline, 1785.0, y - 73.0, Type { size: 146.0, ink: AFTER, track: -0.02, right: true })
+    p.done(mut stage, v)
+}
+
+pub fn board(rig: Rig, p: Pen, mut stage: bloodshot.Stage, mut v: ui.View<bloodshot.PreviewMsg>) {
+    let f = p.f
+    let _ = p.text(mut stage, mut v, "title", rig.faces.heavy, "The sample film", 136.0, 84.0, Type { size: 84.0, ink: INK, track: -0.03 })
+    let key = Type { size: 44.0, ink: INK, right: true }
+    let a = p.text(mut stage, mut v, "after", rig.faces.bold, "after", 1780.0, 106.0, key)
+    let ax = 1780.0 - a - 50.0
+    p.fill(mut stage, Box { x: ax, y: 114.0, w: 36.0, h: 28.0 }, AFTER, 1.0)
+    let b = p.text(mut stage, mut v, "before", rig.faces.bold, "before", ax - 44.0, 106.0, Type { ink: MUTED, ..key })
+    p.fill(mut stage, Box { x: ax - 44.0 - b - 50.0, y: 114.0, w: 36.0, h: 28.0 }, BEFORE, 1.0)
+    board_row(rig, p, mut stage, mut v, 0, "On disk", size())
+    board_row(rig, p, mut stage, mut v, 1, "Download", download())
+    board_row(rig, p, mut stage, mut v, 2, "Start", start())
+    if p.n >= 72 { p.note(mut stage, mut v, rig.faces, "sample data, all of it invented", 930.0) }
+    if p.n >= 238 {
+        // It starts around the last row.
+        let r = Box { x: 110.0, y: middle(2) - 84.0, w: 1700.0, h: 168.0 }.lerp(BOARD_RECT, slam(f, BOARD_TAKE, BOARD_TAKEN))
+        if p.n < 258 { p.hairlines(mut stage, r.x + r.w / 2.0, r.y, 0.24) }
+        p.selection(mut stage, r, 0.0, if p.n < 258 { 2 } else { 0 })
+    }
+    p.flash(mut stage, v, BOARD_RECT, 288)
+}
+
+pub fn board_marks(mut m: Marks) {
+    for i in 1..4 {
+        m.cut(BEAT * i.to_f32() - BEAT / 2.0 - 9.0)
+        m.cut(BEAT * i.to_f32() - BEAT / 2.0)
+        m.cut(BEAT * i.to_f32())
+        m.cut(BEAT * i.to_f32() + 7.0)
+        m.move_in(BEAT * i.to_f32() - BEAT / 2.0 - 9.0, BEAT * i.to_f32() + 9.0)
+    }
+    m.cut(BOARD_TAKE)
+    m.cut(BOARD_TAKEN)
+    m.cut(286.0)
+    m.cut(287.0)
+    m.move_in(BOARD_TAKE, BOARD_TAKEN + 12.0)
+}

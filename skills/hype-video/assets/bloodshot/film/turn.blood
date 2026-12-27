@@ -1,0 +1,34 @@
+/// SAMPLE, bar 3. No music. The tool draws its line, and one of them understands. The last 18 frames are still and
+/// silent: the drop starts from this picture.
+namespace bloodshot.FILM
+
+/// How dark everything outside the selection gets. The first picture of `drop` starts with the same.
+pub const DIM: f32 = 0.62
+priv const TURN_GRAB: f32 = 8.0
+priv const TURN_STOP: f32 = 30.0
+priv const TURN_ON: f32 = 52.0
+priv const TURN_LOCK: f32 = 68.0
+
+pub fn turn(rig: Rig, q: Pen, mut stage: bloodshot.Stage, mut v: ui.View<bloodshot.PreviewMsg>) {
+    let f = q.f
+    let dim = DIM * span(f, 2.0, TURN_GRAB)
+    let p = Pen { dim, ..q }
+    let next_to = MAP.x + rig.pack.tiles[rig.pack.me].x - 9.0
+    // The left edge of the tool: up to the performer, a moment of nothing, then past it.
+    let x = if f < TURN_ON { lerp(MAP.x, next_to, out_cubic(span(f, TURN_GRAB, TURN_STOP))) } else { lerp(next_to, rig.pack.keep.x, in_out_cubic(span(f, TURN_ON, TURN_LOCK))) }
+    for i in 0..rig.pack.tiles.len() { p.tile(mut stage, HOME, rig.pack.tiles[i], if i == rig.pack.me { WHITE } else { before_tone(i) }, true) }
+    let m = size()
+    p.title(mut stage, mut v, rig.faces, "The sample film")
+    p.value(mut stage, mut v, rig.faces, m.before_text, m.unit, 1780.0, 78.0, 142.0, SOFT, MUTED)
+    p.selection(mut stage, Box { x, w: MAP.x + MAP.w - x, ..MAP }, dim, if p.n >= 8 && p.n < 68 { 1 } else { 0 })
+    if p.n < 68 { p.hairlines(mut stage, x, MAP.y + MAP.h / 2.0, 0.2) }
+    q.say(mut stage, mut v, rig.faces, line("replace"), start_of("turn"), 9999)
+}
+
+pub fn turn_marks(mut m: Marks) {
+    m.cut(TURN_GRAB)
+    m.cut(TURN_LOCK)
+    line("replace").mark(start_of("turn"), mut m)
+    m.move_in(TURN_GRAB, TURN_STOP)
+    m.move_in(TURN_ON, TURN_LOCK)
+}

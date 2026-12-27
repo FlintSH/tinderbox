@@ -1,0 +1,50 @@
+/// SAMPLE. An invented package: many parts that go, a few that stay. In a real film this is a file with what was
+/// measured, one entry for each real part.
+namespace bloodshot.FILM
+
+/// The whole package hangs on the page here. What goes is on the left, what stays on the right, all in one scale.
+pub const MAP: Box = Box { x: 140.0, y: 276.0, w: 1640.0, h: 640.0 }
+/// The camera that shows the map at MAP.
+pub const HOME: Cam = Cam { x: 820.0, y: 264.0, s: 1.0 }
+
+pub struct Package {
+    pub tiles: Vec<Box>
+    /// The first `gone` tiles go.
+    pub gone: u64
+    /// The performer: one small part of the many that go.
+    pub me: u64
+    /// What stays, on the page.
+    pub keep: Box
+    pub paths: Vec<Path>
+}
+
+priv fn share(mut r: Seeded, count: u64, steep: f32, total: f32) -> Vec<f32> {
+    let raw: Vec<f32> = []
+    let sum: f32 = 0.0
+    for i in 0..count {
+        let a = pow((i + 1).to_f32(), 0.0 - steep) * (0.75 + r.next() * 0.5)
+        raw.push(a)
+        sum += a
+    }
+    raw.sort_by(|a: f32, b: f32| -> Ordering { if a > b { Ordering.Less } else if a < b { Ordering.Greater } else { Ordering.Equal } })
+    for i in 0..count { raw[i] = raw[i] / sum * total }
+    raw
+}
+
+pub fn Package.new() -> Package {
+    let m = size()
+    let goes = m.before - m.after
+    let cut = MAP.w * goes / m.before
+    let r = Seeded.new(5u32)
+    let tiles = treemap(share(mut r, 220, 1.05, goes), Box { x: 0.0, y: 0.0, w: cut, h: MAP.h })
+    let kept = treemap(share(mut r, 26, 1.1, m.after), Box { x: cut, y: 0.0, w: MAP.w - cut, h: MAP.h })
+    let gone = tiles.len()
+    let me: u64 = 0
+    for i in 0..gone {
+        let t = tiles[i]
+        if t.w < 46.0 && t.h > 30.0 && t.x > cut * 0.7 { me = i; break }
+    }
+    let paths = fall_paths(tiles, me)
+    for i in 0..kept.len() { tiles.push(kept[i]) }
+    Package { gone, me, keep: Box { x: MAP.x + cut, y: MAP.y, w: MAP.w - cut, h: MAP.h }, tiles: move tiles, paths: move paths }
+}

@@ -1,0 +1,78 @@
+/// SAMPLE, bars 10 and 11. Measured time in real time: the frame number is the clock. Both start on frame 0 and take
+/// exactly as long as the real thing. The long bar is as wide as the page allows.
+namespace bloodshot.FILM
+
+pub const CLOCKS_RECT: Box = Box { x: 100.0, y: 208.0, w: 1720.0, h: 806.0 }
+priv const CLOCKS_RESULT: f32 = 72.0
+priv const CLOCKS_TAKE: f32 = 160.0
+priv const CLOCKS_TAKEN: f32 = 176.0
+priv const CLOCKS_THICK: f32 = 160.0
+
+@derive(Copy)
+priv struct Row { clock: f32, bar: f32, value: f32, fill: Ink, tone: Ink, ink: Ink }
+
+priv fn bar(rig: Rig, p: Pen, mut stage: bloodshot.Stage, mut v: ui.View<bloodshot.PreviewMsg>, name: str, r: Row, px: f32) {
+    let len = std.num.min<f32>(p.f / FPS, r.value) * px
+    p.fill(mut stage, Box { x: 140.0, y: r.bar, w: len, h: CLOCKS_THICK }, r.fill, 1.0)
+    // The name comes in with its bar.
+    if len > 28.0 + rig.faces.bold.width(name, Type { size: 52.0, ink: r.ink }) { let _ = p.text(mut stage, mut v, name, rig.faces.bold, name, 168.0, r.bar + 24.0, Type { size: 52.0, ink: r.ink }) }
+}
+/// The clock lands when it stops, so it comes after everything that lies on the page.
+priv fn clock(rig: Rig, p: Pen, mut stage: bloodshot.Stage, mut v: ui.View<bloodshot.PreviewMsg>, name: str, r: Row) {
+    let stop = std.f32.ceil(r.value * FPS)
+    let now = p.n.to_f32()
+    let ink = if now >= stop && now < stop + 5.0 { WHITE } else { r.tone }
+        p.zoom(mut stage, v, if now >= stop { land(p.f, stop, 1.08, 9.0) } else { 1.0 }, 136.0, r.clock + 81.0)
+    let w = p.text(mut stage, mut v, "clock$name", rig.faces.heavy, fixed(std.num.min<f32>(now / FPS, r.value), 2), 136.0, r.clock, Type { size: 116.0, ink, track: -0.02, tabular: true })
+    let _ = p.text(mut stage, mut v, "s$name", rig.faces.heavy, "s", 136.0 + w + 14.0, r.clock + 50.0 * 0.8636, Type { size: 66.0, ink })
+    p.done(mut stage, v)
+}
+
+pub fn clocks(rig: Rig, q: Pen, mut stage: bloodshot.Stage, mut v: ui.View<bloodshot.PreviewMsg>) {
+    let f = q.f
+    let m = start()
+    let px = 1640.0 / m.before
+    let a = std.f32.ceil(m.after * FPS)
+    let b = std.f32.ceil(m.before * FPS)
+    let now = q.n.to_f32()
+    let (sx, sy) = if now >= b { shake(f - b, 5.0, 3.0) } else if now >= CLOCKS_RESULT { shake(f - CLOCKS_RESULT, 13.0, 5.0) } else { shake(f - a, 6.0, 4.0) }
+    let p = Pen { ox: sx, oy: sy, ..q }
+    p.page(mut stage, v)
+    let done = Box { x: 139.0, y: 713.0, w: m.after * px + 2.0, h: CLOCKS_THICK + 2.0 }
+    let sel = done.lerp(CLOCKS_RECT, slam(f, CLOCKS_TAKE, CLOCKS_TAKEN))
+    let taking = p.n >= 160 && p.n < 176
+    p.title(mut stage, mut v, rig.faces, "Start")
+    let _ = p.text(mut stage, mut v, "real", rig.faces.bold, "in real time", 1780.0, 125.0, Type { size: 60.0, ink: INK, track: -0.025, right: true })
+    let old = Row { clock: 234.0, bar: 360.0, value: m.before, fill: BEFORE, tone: MUTED, ink: SOFT }
+    let new = Row { clock: 588.0, bar: 714.0, value: m.after, fill: AFTER, tone: INK, ink: BG }
+    bar(rig, p, mut stage, mut v, "before", old, px)
+    bar(rig, p, mut stage, mut v, "after", new, px)
+    p.note(mut stage, mut v, rig.faces, "sample data, start to the first answer", 954.0)
+    if taking { p.hairlines(mut stage, sel.x + sel.w, sel.y, 0.18) }
+    if now >= a { p.selection(mut stage, sel, 0.0, if taking { 2 } else { 0 }) }
+    clock(rig, p, mut stage, mut v, "before", old)
+    clock(rig, p, mut stage, mut v, "after", new)
+    if p.n >= 72 {
+        p.zoom(mut stage, v, land(f, CLOCKS_RESULT, 1.16, 9.0), 1040.0, 758.0)
+        let _ = p.text(mut stage, mut v, "percent", rig.faces.heavy, m.percent, 640.0, 556.0, Type { size: 368.0, ink: AFTER, track: -0.03 })
+        p.done(mut stage, v)
+    }
+    q.flash(mut stage, v, CLOCKS_RECT, 192)
+}
+
+pub fn clocks_marks(mut m: Marks) {
+    let x = start()
+    let a = std.f32.ceil(x.after * FPS)
+    let b = std.f32.ceil(x.before * FPS)
+    m.hit(a)
+    m.cut(a + 5.0)
+    m.hit(CLOCKS_RESULT)
+    m.hit(b)
+    m.cut(b + 5.0)
+    m.cut(CLOCKS_TAKE)
+    m.cut(CLOCKS_TAKEN)
+    m.cut(190.0)
+    m.cut(191.0)
+    m.move_in(0.0, b + 1.0)
+    m.move_in(CLOCKS_TAKE, CLOCKS_TAKEN + 12.0)
+}

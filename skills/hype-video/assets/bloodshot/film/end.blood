@@ -1,0 +1,31 @@
+/// SAMPLE, bars 15 and 16. The last hit rings out over the name and where to get it. Then it goes dark, and one last
+/// thing pays off the opening.
+namespace bloodshot.FILM
+
+priv const END_WHERE: f32 = 24.0
+priv const END_DARK: f32 = 96.0
+priv const END_WAKES: f32 = 104.0
+
+pub fn end(rig: Rig, p: Pen, mut stage: bloodshot.Stage, mut v: ui.View<bloodshot.PreviewMsg>) {
+    let f = p.f
+    if p.n >= 96 {
+        p.fill(mut stage, PAGE, BLACK, 1.0)
+        if p.n >= 104 {
+            p.fill(mut stage, Box { x: 1250.0, y: 330.0, w: 280.0, h: 280.0 }, WHITE, 1.0)
+            let _ = p.text(mut stage, mut v, "file", rig.faces.mono, "placeholder.tsx", 1268.0, 350.0, Type { size: 24.0, ink: BLACK })
+        }
+        p.say(mut stage, mut v, rig.faces, line("still"), start_of("end"), 9999)
+        return
+    }
+    p.zoom(mut stage, v, land(f, 0.0, 1.1, 9.0), 960.0, 456.0)
+    let _ = p.text(mut stage, mut v, "name", rig.faces.heavy, "Name", 960.0, 330.0, Type { size: 252.0, ink: INK, track: -0.04, center: true })
+    p.done(mut stage, v)
+    if p.n >= 23 { let _ = p.text(mut stage, mut v, "where", rig.faces.bold, "where to get it", 960.0, 668.0, Type { size: 60.0, ink: mix(BG, MUTED, span(f, END_WHERE - 1.0, END_WHERE + 5.0)), track: -0.015, center: true }) }
+}
+
+pub fn end_marks(mut m: Marks) {
+    m.cut(END_DARK)
+    m.cut(END_WAKES)
+    line("still").mark(start_of("end"), mut m)
+    m.move_in(0.0, 9.0)
+}

@@ -1,0 +1,38 @@
+{
+ "title": "page",
+ "sample": false,
+ "fps": 60,
+ "bpm": 150,
+ "width": 1920,
+ "height": 1080,
+ "scenes": [
+  {
+   "id": "page",
+   "file": "Page",
+   "from": 1,
+   "to": 2,
+   "music": "quiet"
+  },
+  {
+   "id": "dive",
+   "file": "Dive",
+   "from": 2,
+   "to": 4,
+   "music": "drive"
+  },
+  {
+   "id": "result",
+   "file": "Result",
+   "from": 4,
+   "to": 6,
+   "music": "drop"
+  },
+  {
+   "id": "end",
+   "file": "End",
+   "from": 6,
+   "to": 7,
+   "music": "end"
+  }
+ ]
+}

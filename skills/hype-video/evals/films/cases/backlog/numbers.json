@@ -1,0 +1,16 @@
+{
+ "wait": {
+  "before": 38,
+  "after": 2,
+  "unit": "s",
+  "better": "lower",
+  "what": "Median wait of a job",
+  "source": "invented for a test"
+ },
+ "jobs": {
+  "value": 1200,
+  "unit": "",
+  "what": "Jobs that wait",
+  "source": "invented for a test"
+ }
+}

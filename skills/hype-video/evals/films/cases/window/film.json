@@ -1,0 +1,31 @@
+{
+ "title": "window",
+ "sample": false,
+ "fps": 60,
+ "bpm": 150,
+ "width": 1920,
+ "height": 1080,
+ "scenes": [
+  {
+   "id": "night",
+   "file": "Night",
+   "from": 1,
+   "to": 3,
+   "music": "quiet"
+  },
+  {
+   "id": "wait",
+   "file": "Waiting",
+   "from": 3,
+   "to": 5,
+   "music": "light"
+  },
+  {
+   "id": "home",
+   "file": "Home",
+   "from": 5,
+   "to": 7,
+   "music": "end"
+  }
+ ]
+}

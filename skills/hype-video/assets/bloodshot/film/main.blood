@@ -1,0 +1,123 @@
+/// The film: which scene is on, what is captured on its cut, and what the verifier has to know.
+/// The clock, the measured numbers and the spoken lines are in clock.blood, which scripts/clock.py writes.
+namespace bloodshot.FILM
+
+pub struct Rig { pub faces: Faces, pub pack: Package }
+
+/// One line for each scene of film.json, under its `file` name. A scene that isn't here yet is a stub with its name.
+priv fn draw_scene(rig: Rig, file: str, p: Pen, mut stage: bloodshot.Stage, mut v: ui.View<bloodshot.PreviewMsg>) {
+    match file {
+        "Hook" => hook(rig, p, mut stage, mut v)
+        "Turn" => turn(rig, p, mut stage, mut v)
+        "Drop" => drop(rig, p, mut stage, mut v)
+        "Race" => race(rig, p, mut stage, mut v)
+        "Clocks" => clocks(rig, p, mut stage, mut v)
+        "Board" => board(rig, p, mut stage, mut v)
+        "End" => end(rig, p, mut stage, mut v)
+        _ => { let _ = p.text(mut stage, mut v, "stub", rig.faces.bold, file, 140.0, 118.0, Type { size: 72.0, ink: FAINT }) }
+    }
+}
+/// What each scene says about its own cuts and hits.
+priv fn marks_of(file: str, mut m: Marks) {
+    match file {
+        "Hook" => hook_marks(mut m)
+        "Turn" => turn_marks(mut m)
+        "Drop" => drop_marks(mut m)
+        "Race" => race_marks(mut m)
+        "Clocks" => clocks_marks(mut m)
+        "Board" => board_marks(mut m)
+        "End" => end_marks(mut m)
+        _ => ()
+    }
+}
+/// What is captured on the cut at the end of a scene. A scene without one just cuts.
+priv fn capture_of(file: str) -> Option<Box> {
+    match file {
+        "Race" => .Some(RACE_RECT)
+        "Clocks" => .Some(CLOCKS_RECT)
+        "Board" => .Some(BOARD_RECT)
+        _ => .None
+    }
+}
+
+impl bloodshot.Painter for Rig {
+    fn draw(r: Rig, sample: bloodshot.Sample, mut stage: bloodshot.Stage, mut v: ui.View<bloodshot.PreviewMsg>) {
+        let root_st = v.style(ui.Style { bg: .Some(BG.color()) })
+        v.stack("root", ui.Box { style: root_st, w: ui.Sizing.Fill, h: ui.Sizing.Fill }) { mut v =>
+            let film = (sample.t_ns.to_f64() * FPS.to_f64() / 1_000_000_000.0).to_f32()
+            // The whole frame is the one in the middle of the shutter, whichever moment is asked for.
+            let n = std.f32.floor(film + 0.5).to_i64()
+            let k = scene_at(n)
+            let s = scenes()[k]
+            draw_scene(r, s.file, Pen { f: film - s.start.to_f32(), n: n - s.start }, mut stage, mut v)
+            if k > 0 && n - s.start < CAPTURE {
+                let last = scenes()[k - 1]
+                if capture_of(last.file) is .Some(rect) {
+                    let (at, white) = captured(film - s.start.to_f32(), rect)
+                    let held = last.end - last.start - 3
+                    stage.layer_begin(v, at)
+                    let plain = Pen { f: 0.0, n: 0 }
+                    plain.fill(mut stage, rect.grown(3.0 / at.sx), WHITE, 1.0)
+                    plain.fill(mut stage, rect, BG, 1.0)
+                    // It leaves the frame on purpose.
+                    stage.bleed_begin(v)
+                    draw_scene(r, last.file, Pen { f: held.to_f32(), n: held, held: true, clip: rect, shot: 1 }, mut stage, mut v)
+                    stage.bleed_end(v)
+                    stage.layer_begin(v, at)
+                    plain.fill(mut stage, rect, WHITE, white)
+                    stage.layer_end(v)
+                }
+            }
+        }
+    }
+}
+
+/// Exactly the moment the engine gives a frame. Rounded up, a cut would fall behind its own frame.
+priv fn ns(frame: f32) -> u64 { (frame + 0.5).to_u64() * 1_000_000_000 / FPS.to_u64() }
+
+priv fn film() -> bloodshot.Scene<Rig> needs { std.sys.Fs, bloodshot.TextHost } fails { bloodshot.Error } {
+    let faces = Faces {
+        heavy: Face.load("Inter-800.ttf", 16u8)?
+        bold: Face.load("Inter-700.ttf", 17u8)?
+        medium: Face.load("Inter-500.ttf", 18u8)?
+        mono: Face.load("GeistMono-600.ttf", 19u8)?
+    }
+    let seq = bloodshot.Seq.new()
+    let cuts: Vec<u64> = []
+    let whips: Vec<bloodshot.Span> = []
+    let all = scenes()
+    for i in 0..all.len() {
+        seq.seek(ns(all[i].start.to_f32()))
+        let _ = seq.beat(all[i].id)
+        if i > 0 { cuts.push(ns(all[i].start.to_f32())) }
+        let m = Marks {}
+        marks_of(all[i].file, mut m)
+        let from = all[i].start.to_f32()
+        for k in 0..m.cuts.len() { cuts.push(ns(from + m.cuts[k])) }
+        for k in 0..m.moves.len() { whips.push(bloodshot.Span { start_ns: ns(from + m.moves[k].0), end_ns: ns(from + m.moves[k].1) }) }
+        // The captured shot shrinks into the next scene.
+        if i > 0 && capture_of(all[i - 1].file).is_some() { whips.push(bloodshot.Span { start_ns: ns(from), end_ns: ns(from + CAPTURE.to_f32() + 1.0) }) }
+    }
+    seq.seek(ns(DURATION.to_f32()))
+    cuts.sort()
+    bloodshot.Scene<Rig> {
+        title: TITLE, duration_ns: ns(DURATION.to_f32()), tl: seq.compile_timeline()?
+        spec: bloodshot.CanvasSpec { scale: .OneX, ..bloodshot.CanvasSpec.hd1080p60() }
+        rig: Rig { faces: move faces, pack: Package.new() }
+        fonts: [
+            bloodshot.FontSpec { slot: 16u8, spec: "$FONTS/Inter-800.ttf" }
+            bloodshot.FontSpec { slot: 17u8, spec: "$FONTS/Inter-700.ttf" }
+            bloodshot.FontSpec { slot: 18u8, spec: "$FONTS/Inter-500.ttf" }
+            bloodshot.FontSpec { slot: 19u8, spec: "$FONTS/GeistMono-600.ttf" }
+        ]
+        images: pictures(), cuts: move cuts, whips: move whips, audio: []
+    }
+}
+
+pub fn main() -> u8 {
+    provide { bloodshot.FilmHost } {
+        try { bloodshot.run_cli(film()?) } catch {
+            e => { std.sys.Stdio.eprintln("film: ${e.detail}"); 1u8 }
+        }
+    }
+}

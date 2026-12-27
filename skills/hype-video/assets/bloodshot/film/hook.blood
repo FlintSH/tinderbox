@@ -1,0 +1,45 @@
+/// SAMPLE, bars 1 and 2. The whole thing, and somebody in it who wakes up.
+namespace bloodshot.FILM
+
+priv const HOOK_WAKE: f32 = 12.0
+priv const HOOK_LEAVE: f32 = 24.0
+priv const HOOK_THERE: f32 = 60.0
+priv const HOOK_BACK: f32 = 154.0
+priv const HOOK_HOME_AGAIN: f32 = 168.0
+
+/// Flies in slowly. The way back speeds up and stops dead on the beat.
+priv fn hook_cam(f: f32, me: Box) -> Cam {
+    // Close to the performer, with room for its line on the left.
+    let near = fit(me, Box { x: 1080.0, y: 250.0, w: 620.0, h: 520.0 })
+    if f < HOOK_BACK { fly(HOME, near, in_out_cubic(span(f, HOOK_LEAVE, HOOK_THERE))) } else { fly(near, HOME, pow(span(f, HOOK_BACK, HOOK_HOME_AGAIN), 2.3)) }
+}
+
+pub fn hook(rig: Rig, p: Pen, mut stage: bloodshot.Stage, mut v: ui.View<bloodshot.PreviewMsg>) {
+    let f = p.f
+    let me = rig.pack.tiles[rig.pack.me]
+    let cam = hook_cam(f, me)
+    let rest = p.n < 24 || p.n >= 168 || (p.n >= 60 && p.n < 154)
+    // Everybody else steps back while it speaks.
+    let dim = 0.55 * (span(f, HOOK_WAKE, HOOK_WAKE + 6.0) - span(f, HOOK_BACK, HOOK_HOME_AGAIN))
+    for i in 0..rig.pack.tiles.len() {
+        p.tile(mut stage, cam, rig.pack.tiles[i], if i == rig.pack.me && p.n >= 12 { WHITE } else { mix(before_tone(i), BG, dim) }, rest)
+    }
+    if p.n < 28 || p.n >= 168 {
+        let m = size()
+        p.title(mut stage, mut v, rig.faces, "The sample film")
+        p.value(mut stage, mut v, rig.faces, m.before_text, m.unit, 1780.0, 78.0, 142.0, SOFT, MUTED)
+    }
+    let on = cam.on_page(me)
+    if on.w > 300.0 { let _ = p.text(mut stage, mut v, "file", rig.faces.mono, "placeholder.tsx", on.x + 28.0, on.y + 30.0, Type { size: 30.0, ink: BG, moves: true }) }
+    p.say(mut stage, mut v, rig.faces, line("hello"), start_of("hook"), 154)
+}
+
+pub fn hook_marks(mut m: Marks) {
+    m.cut(HOOK_WAKE)
+    m.cut(28.0)
+    m.cut(HOOK_BACK)
+    m.cut(HOOK_HOME_AGAIN)
+    line("hello").mark(start_of("hook"), mut m)
+    m.move_in(HOOK_LEAVE, HOOK_THERE)
+    m.move_in(HOOK_BACK, HOOK_HOME_AGAIN + 1.0)
+}

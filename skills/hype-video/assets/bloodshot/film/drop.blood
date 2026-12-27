@@ -1,0 +1,50 @@
+/// SAMPLE, bars 4 to 6. The one big moment. What goes loses its hold and falls past us, what stays is the new thing,
+/// then the number.
+namespace bloodshot.FILM
+
+priv const DROP_TURNS: f32 = 96.0
+priv const DROP_PERCENT: f32 = 120.0
+priv const DROP_SIZES: f32 = 144.0
+
+pub fn drop(rig: Rig, q: Pen, mut stage: bloodshot.Stage, mut v: ui.View<bloodshot.PreviewMsg>) {
+    let f = q.f
+    let (ax, ay) = shake(f, 26.0, 7.0)
+    let (bx, by) = shake(f - DROP_TURNS, 14.0, 4.0)
+    let (cx, cy) = shake(f - DROP_PERCENT, 9.0, 3.5)
+    let p = Pen { ox: ax + bx + cx, oy: ay + by + cy, ..q }
+    p.page(mut stage, v)
+    let after = p.n >= 96
+    p.dashes(mut stage, MAP, 2.5, 10.0, GHOST)
+    for i in rig.pack.gone..rig.pack.tiles.len() {
+        p.tile(mut stage, HOME, rig.pack.tiles[i], if !after { before_tone(i) } else if p.n < 98 { WHITE } else { after_tone(i) }, true)
+    }
+    let m = size()
+    p.title(mut stage, mut v, rig.faces, "The sample film")
+    p.value(mut stage, mut v, rig.faces, m.after_text, m.unit, 1780.0, 78.0, 142.0, if after { AFTER } else { SOFT }, if after { AFTER } else { MUTED })
+    p.note(mut stage, mut v, rig.faces, "sample data, invented", 954.0)
+    p.selection(mut stage, rig.pack.keep, 0.0, 0)
+    // The blocks come past in front of everything, type included, so they have a layer.
+    if p.n < 92 {
+        stage.layer_begin(v, bloodshot.gpu.LayerTransform { tx: p.ox, ty: p.oy })
+        fall(rig.pack, p, mut stage)
+        stage.layer_end(v)
+    }
+    if p.n >= 120 {
+        p.zoom(mut stage, v, land(f, DROP_PERCENT, 1.18, 9.0), 550.0, 556.0)
+        let _ = p.text(mut stage, mut v, "percent", rig.faces.heavy, m.percent, 172.0, 356.0, Type { size: 400.0, ink: AFTER, track: -0.04 })
+        p.done(mut stage, v)
+    }
+    if p.n >= 144 {
+        p.zoom(mut stage, v, land(f, DROP_SIZES, 1.1, 9.0), 190.0, 810.0)
+        p.change(mut stage, mut v, rig.faces, m, 190.0, 762.0, 96.0)
+        p.done(mut stage, v)
+    }
+}
+
+pub fn drop_marks(mut m: Marks) {
+    m.hit(DROP_TURNS)
+    m.cut(DROP_TURNS + 2.0)
+    m.hit(DROP_PERCENT)
+    m.hit(DROP_SIZES)
+    m.move_in(0.0, 92.0)
+}

@@ -1,0 +1,11 @@
+{
+ "export": {
+  "before": 4.2,
+  "after": 0.3,
+  "digits": 1,
+  "unit": "s",
+  "better": "lower",
+  "what": "Export, median of 9",
+  "source": "invented for a test"
+ }
+}

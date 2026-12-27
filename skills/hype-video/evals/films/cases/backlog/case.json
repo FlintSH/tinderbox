@@ -1,0 +1,51 @@
+{
+ "hits": [
+  96,
+  288,
+  384,
+  432
+ ],
+ "facts": [
+  "Waiting jobs",
+  "1,200",
+  "\u221295%",
+  "38 \u2192 2 s",
+  "invented for a test",
+  "Relay",
+  "relay.example"
+ ],
+ "cues": {
+  "wait": [
+   {
+    "f": 96,
+    "s": "tick",
+    "v": 0.6
+   }
+  ],
+  "clear": [
+   {
+    "f": 0,
+    "s": "crop",
+    "v": 1,
+    "weight": 1
+   },
+   {
+    "f": 96,
+    "s": "hit",
+    "v": 0.9
+   }
+  ],
+  "end": [
+   {
+    "f": 0,
+    "s": "hit",
+    "v": 1
+   },
+   {
+    "f": 48,
+    "s": "snap",
+    "v": 0.5
+   }
+  ]
+ }
+}

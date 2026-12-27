@@ -28,7 +28,7 @@ the cursor, for a queue the next row. Find it, build it once as a component, and
 - No fades and no crossfades. Things cut, wipe, slam, get cropped or fall. Six frames of opacity are fine for one small line of text.
 - **Measured data never eases.** Counters, races and loading run at one constant, stated speed. A bar that slows down at the end tells people the number is decoration.
 - Weight: a large thing hangs for 3 to 5 frames before it falls, then it is fast. Shake the camera for 6 to 9 frames, a few pixels, only for the two or three heaviest hits, and check the edges of the layer.
-- Motion blur only for what moves more than about 40 px a frame, as real sub-frames, not as a filter. It is what makes fast things look expensive, and it costs render time.
+- Motion blur comes by itself, as real sub-frames, from how far things move. It is what makes fast things look expensive. What only steps (digits, counts) must not blur, and `bloodshot.md` says how.
 - At most two changes of brightness over the whole frame within a second. More than three is dangerous for some viewers, and `qa.py` counts them.
 - One camera for scenes that share a world: compute it as one function of the film frame, so that a scene ends exactly where the next begins.
 
@@ -48,10 +48,9 @@ Take the principle, not the scene.
 
 ## Rules for the code
 
-- Every frame is a function of its number. No state from the last frame, no `Date`, no `Math.random` (seeds: `kit/random.ts`), no CSS animation or transition. Frames are rendered out of order by several browsers.
-- Whatever loads late needs `delayRender()`: fonts, pictures, workers.
+- Every frame is a function of its number. No state from the last frame, no `Date`, no `Math.random` (seeds: `Seeded` in the kit). Frames are drawn out of order by several processes, and the motion blur asks for moments between them.
 - Text and tiles on whole pixels while they stand still. Neighbouring tiles share an edge without a seam, also at 2×.
-- Everything has to survive 4K: no bitmap that is only 1080p sharp, canvases at the scale of the render.
+- Everything has to survive 4K: real pictures twice as large as they are shown.
 - No film grain and no dithering in near black. H.264 turns them into blotches or stripes. Flat stays flat.
 - No measured value typed into a scene. It comes from `src/data/numbers.json` with its source.
-- Aim for under two seconds a frame at 1080p in the heaviest place. Without a GPU, 2D canvas often beats WebGL.
+- Aim for under two seconds a frame at 1080p in the heaviest place.

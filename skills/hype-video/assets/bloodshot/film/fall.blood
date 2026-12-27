@@ -1,0 +1,104 @@
+/// Blocks that fall towards the camera, as a pure function of the frame: no physics, no state, every frame can be drawn
+/// alone. If blocks should really hit each other, work it out once with Bloodshot's rigid bodies and read the poses.
+namespace bloodshot.FILM
+
+/// At z = 0 one unit is one page point. A wide lens (50 degrees) makes things grow fast as they come closer.
+priv const EYE: f32 = 1158.0337
+
+@derive(Copy)
+pub struct Path { x: f32, y: f32, hold: f32, vx: f32, vy: f32, vz: f32, g: f32, ax: f32, ay: f32, az: f32, spin: f32, depth: f32 }
+
+pub fn fall_paths(gone: Vec<Box>, me: u64) -> Vec<Path> {
+    let r = Seeded.new(21u32)
+    let out: Vec<Path> = []
+    for i in 0..gone.len() {
+        let t = gone[i]
+        let weight = std.f32.sqrt(t.w * t.h)
+        let light = 1.0 / (1.0 + weight / 90.0)
+        let mine = i == me
+        // It hangs for a moment before it goes, big ones a little longer.
+        let hold = 2.0 + r.next() * 3.0 + weight / 160.0
+        let vx: f32 = -9.0
+        let vy: f32 = 17.0
+        let vz: f32 = 23.0
+        let g: f32 = 0.62
+        if !mine {
+            vx = (r.next() - 0.5) * 16.0 * (0.4 + light)
+            vy = 3.0 + r.next() * 9.0 * light
+            vz = 5.0 + r.next() * 17.0
+            g = 0.75 + 0.35 * r.next()
+        }
+        let ax = r.next() - 0.5
+        let ay = r.next() - 0.5
+        let az = (r.next() - 0.5) * 0.6
+        let len = std.f32.sqrt(ax * ax + ay * ay + az * az)
+        let way: f32 = if r.next() < 0.5 { -1.0 } else { 1.0 }
+        let turn: f32 = if mine { 0.05 } else { 0.012 + 0.11 * light * r.next() }
+        out.push(Path { x: MAP.x + t.x + t.w / 2.0 - 960.0, y: 540.0 - (MAP.y + t.y + t.h / 2.0), hold, vx, vy, vz, g, ax: ax / len, ay: ay / len, az: az / len, spin: way * turn, depth: clamp(weight * 0.5, 8.0, 60.0) })
+    }
+    out
+}
+
+@derive(Copy)
+priv struct Side { z: f32, a: (f32, f32), b: (f32, f32), c: (f32, f32), d: (f32, f32), ink: Ink }
+
+/// One side of a block: its middle and its two half edges.
+@derive(Copy)
+priv struct Wall { x: f32, y: f32, z: f32, ex: f32, ey: f32, ez: f32, gx: f32, gy: f32, gz: f32 }
+/// One of its corners on the page.
+priv fn Wall.at(w: Wall, u: f32, v: f32) -> (f32, f32) {
+    let q = EYE / (EYE - (w.z + w.ez * u + w.gz * v))
+    (960.0 + (w.x + w.ex * u + w.gx * v) * q, 540.0 - (w.y + w.ey * u + w.gy * v) * q)
+}
+
+pub fn fall(pack: Package, p: Pen, mut stage: bloodshot.Stage) {
+    let sides: Vec<Side> = Vec.with_capacity(pack.gone * 3)
+    for i in 0..pack.gone {
+        let a = pack.paths[i]
+        let t = std.num.max<f32>(0.0, p.f - a.hold)
+        let y = a.y + a.vy * t - a.g * t * t / 2.0
+        let z = a.vz * t
+        // Out of sight below, or already behind us.
+        if y < -2600.0 || z > EYE - 60.0 { continue }
+        // Seen from the front a tile has no sides. They come out while it leaves the wall.
+        let depth = a.depth * clamp(t / 7.0, 0.0, 1.0) + 0.01
+        let hx = (pack.tiles[i].w - 1.0) / 2.0
+        let hy = (pack.tiles[i].h - 1.0) / 2.0
+        let hz = depth / 2.0
+        // Rotation about an axis (Rodrigues), as three columns.
+        let c = std.f32.cos(a.spin * t)
+        let s = std.f32.sin(a.spin * t)
+        let k = 1.0 - c
+        let ux = (c + a.ax * a.ax * k, a.ay * a.ax * k + a.az * s, a.az * a.ax * k - a.ay * s)
+        let uy = (a.ax * a.ay * k - a.az * s, c + a.ay * a.ay * k, a.az * a.ay * k + a.ax * s)
+        let uz = (a.ax * a.az * k + a.ay * s, a.ay * a.az * k - a.ax * s, c + a.az * a.az * k)
+        let mid = (a.x + a.vx * t, y, z - hz)
+        // The dimming of the scene before lifts as they let go.
+        let tone = mix(if i == pack.me { WHITE } else { before_tone(i) }, BG, DIM * (1.0 - clamp(p.f / 5.0, 0.0, 1.0)))
+        for face in 0..6 {
+            let sign: f32 = if face % 2 == 0 { 1.0 } else { -1.0 }
+            let (n, hn, e, he, g, hg) = if face < 2 { (uz, hz, ux, hx, uy, hy) } else if face < 4 { (ux, hx, uy, hy, uz, hz) } else { (uy, hy, uz, hz, ux, hx) }
+            let nx = n.0 * sign
+            let ny = n.1 * sign
+            let nz = n.2 * sign
+            let fx = mid.0 + nx * hn
+            let fy = mid.1 + ny * hn
+            let fz = mid.2 + nz * hn
+            // Turned away from the eye.
+            if nx * (0.0 - fx) + ny * (0.0 - fy) + nz * (EYE - fz) <= 0.0 { continue }
+            let near = std.num.max<f32>((e.2 * he).abs() + (g.2 * hg).abs() + fz, fz)
+            if near > EYE - 20.0 { continue }
+            let w = Wall { x: fx, y: fy, z: fz, ex: e.0 * he, ey: e.1 * he, ez: e.2 * he, gx: g.0 * hg, gy: g.1 * hg, gz: g.2 * hg }
+            // One light and no gradient: a side that faces us keeps its exact colour.
+            let lit = 0.12 + 0.88 * clamp((nz * 0.89 + ny * 0.36 - nx * 0.28) / 0.89, 0.0, 1.12)
+            let ink = Ink { r: std.num.min<f32>(255.0, tone.r * lit), g: std.num.min<f32>(255.0, tone.g * lit), b: std.num.min<f32>(255.0, tone.b * lit) }
+            sides.push(Side { z: mid.2 + nz * 0.01, a: w.at(-1.0, -1.0), b: w.at(1.0, -1.0), c: w.at(1.0, 1.0), d: w.at(-1.0, 1.0), ink })
+        }
+    }
+    // Far ones first. Whole blocks, so two of them never cut into each other.
+    sides.sort_by(|a: Side, b: Side| -> Ordering { if a.z < b.z { Ordering.Less } else if a.z > b.z { Ordering.Greater } else { Ordering.Equal } })
+    for i in 0..sides.len() {
+        let s = sides[i]
+        p.quad(mut stage, s.a, s.b, s.c, s.d, s.ink, 1.0)
+    }
+}

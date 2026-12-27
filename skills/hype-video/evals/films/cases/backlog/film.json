@@ -1,0 +1,31 @@
+{
+ "title": "backlog",
+ "sample": false,
+ "fps": 60,
+ "bpm": 150,
+ "width": 1920,
+ "height": 1080,
+ "scenes": [
+  {
+   "id": "wait",
+   "file": "Wait",
+   "from": 1,
+   "to": 3,
+   "music": "quiet"
+  },
+  {
+   "id": "clear",
+   "file": "Clear",
+   "from": 3,
+   "to": 5,
+   "music": "drop"
+  },
+  {
+   "id": "end",
+   "file": "End",
+   "from": 5,
+   "to": 6,
+   "music": "end"
+  }
+ ]
+}
