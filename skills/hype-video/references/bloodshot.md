@@ -90,6 +90,6 @@ On Linux there are no SF Symbols, no `Medium3D`, `SphereCloud3D` or weathering o
 
 `scripts/render.sh 4k` as in `production.md`. The time goes into the blur: a frame with a shake or a fast camera is drawn up to 16 times, a still one once. If a render has to be quick, `BLUR=4` draws every frame four times and no more, and `BLUR=1` leaves the blur out. Changing the blur makes new chunks.
 
-Without a graphics card a render takes longer than Remotion's: the sample film (25.6 s, 60 fps) took 193 s in 1080p and 692 s in 4K on 16 cores, Remotion 60 s and 184 s. Plan for it: judge with stills and drafts, render once.
+Without a graphics card a render takes longer than Remotion's: the sample film (25.6 s, 60 fps) took 145 s in 1080p and 637 s in 4K on 16 cores, Remotion 51 s and 187 s. Plan for it: judge with stills and drafts, render once.
 
 Pictures are the same on every run, so a chunk rendered later fits into an older film.
