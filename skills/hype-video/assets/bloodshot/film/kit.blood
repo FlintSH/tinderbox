@@ -475,3 +475,9 @@ pub fn captured(f: f32, r: Box) -> (bloodshot.gpu.LayerTransform, f32) {
     let y = lerp(r.y, 1020.0 - r.h * end, shrink)
     (bloodshot.gpu.LayerTransform { sx: s, sy: s, tx: x - r.x * s, ty: y - r.y * s }, FLASH * (1.0 - out_expo(span(f, 0.0, 9.0))))
 }
+/// Closes the gaps between the pictures the shutter takes of a layer that crosses the page fast, or thin lines in it turn
+/// into stripes. Call it before the layer closes, with the layer a quarter of a frame before and after now.
+pub fn smear(mut stage: bloodshot.Stage, a: bloodshot.gpu.LayerTransform, b: bloodshot.gpu.LayerTransform) {
+    let blur = bloodshot.gpu.DirectionalBlur.bridge_taps((b.tx - a.tx) / b.sx, (b.ty - a.ty) / b.sy, 16u8)
+    if blur.length_px > 0.0 { stage.layer_effect(bloodshot.gpu.LayerEffect.directional_blur(blur)) }
+}

@@ -63,6 +63,7 @@ impl bloodshot.Painter for Rig {
                     stage.bleed_begin(v)
                     draw_scene(r, last.file, Pen { f: held.to_f32(), n: held, held: true, clip: rect, shot: 1 }, mut stage, mut v)
                     stage.bleed_end(v)
+                    smear(mut stage, captured(film - s.start.to_f32() - 0.25, rect).0, captured(film - s.start.to_f32() + 0.25, rect).0)
                     stage.layer_begin(v, at)
                     plain.fill(mut stage, rect, WHITE, white)
                     stage.layer_end(v)

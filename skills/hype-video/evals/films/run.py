@@ -4,7 +4,7 @@
 Fresh agents build the same short films twice: once with the skill as it was (arm "old"), once as it is (arm "new"). Idea, clock,
 words, numbers and the frame of every hit are given in cases/<case>/, so only the making is compared. Steps, in this order:
 
-  build    one agent for each case and arm, two at a time, each in a folder of its own. OLD=<folder of the skill before> is needed
+  build    one agent for each case and arm, AT_ONCE (2) at a time, each in a folder of its own. OLD=<folder of the skill before> is needed
   measure  renders what they left, looks for every hit in the finished file and runs the skill's own check from the outside
   judge    fresh agents see two films without knowing which is which, in both orders, and check the facts on each
   report   prints everything, and writes report.json
@@ -29,6 +29,7 @@ SKILL = os.path.dirname(os.path.dirname(HERE))
 step, work = sys.argv[1], os.path.abspath(sys.argv[2])
 cases = sys.argv[3:] or sorted(os.listdir(f"{HERE}/cases"))
 ARMS = ("old", "new")
+TAG = {"old": "p", "new": "q"}  # the names of the folders: a builder must not read which arm it is
 MODEL = os.environ.get("MODEL", "claude-opus-5-6")
 load = lambda p: json.load(open(p))
 
@@ -75,10 +76,10 @@ Don't render the final film, I do that afterwards. Work only in this folder. You
 
 def build(job):
     c, arm = job
-    d = f"{work}/{c}-{arm}"
+    d = f"{work}/{c}-{TAG[arm]}"
     if os.path.exists(f"{d}/build.json"):
         return
-    skill = f"{work}/skill-{arm}"
+    skill = f"{work}/skill-{TAG[arm]}"
     shutil.rmtree(d, ignore_errors=True)
     blood = os.path.exists(f"{skill}/assets/bloodshot/new.sh")
     if blood:
@@ -123,7 +124,7 @@ def sheet(got, frames, cols, path):
 
 
 def measure(c, arm):
-    d, info = f"{work}/{c}-{arm}", case(c)
+    d, info = f"{work}/{c}-{TAG[arm]}", case(c)
     if os.path.exists(f"{d}/measure.json") or not os.path.exists(f"{d}/build.json"):
         return
     film = load(f"{HERE}/cases/{c}/film.json")
@@ -169,7 +170,7 @@ plan (does what the plan says, on its frame), and overall: which one would you p
 def judge(job):
     c, turn, n = job
     out = f"{work}/judge-{c}-{turn}-{n}.json"
-    if os.path.exists(out) or not all(os.path.exists(f"{work}/{c}-{a}/overview.png") for a in ARMS):
+    if os.path.exists(out) or not all(os.path.exists(f"{work}/{c}-{TAG[a]}/overview.png") for a in ARMS):
         return
     d = f"{work}/blind/{c}-{turn}-{n}"  # no name in here says which arm is which
     os.makedirs(d, exist_ok=True)
@@ -177,7 +178,7 @@ def judge(job):
     names = dict(zip("XY", ARMS if turn == 0 else ARMS[::-1]))
     for x, arm in names.items():
         for s in ("overview", "hits"):
-            shutil.copy(f"{work}/{c}-{arm}/{s}.png", f"{d}/{s}-{x}.png")
+            shutil.copy(f"{work}/{c}-{TAG[arm]}/{s}.png", f"{d}/{s}-{x}.png")
     r = claude(PAIR_TASK, d, "Read", 3, 10, schema=PAIR)
     if not r.get("answer"):
         return print(c, "judge failed:", r.get("stopped"), flush=True)
@@ -190,12 +191,12 @@ def judge(job):
 def facts(job):
     c, arm = job
     out = f"{work}/facts-{c}-{arm}.json"
-    if os.path.exists(out) or not os.path.exists(f"{work}/{c}-{arm}/overview.png"):
+    if os.path.exists(out) or not os.path.exists(f"{work}/{c}-{TAG[arm]}/overview.png"):
         return
     d = f"{work}/blind/facts-{c}-{ARMS.index(arm) + 1}"
     os.makedirs(d, exist_ok=True)
     for s in ("overview", "hits"):
-        shutil.copy(f"{work}/{c}-{arm}/{s}.png", d)
+        shutil.copy(f"{work}/{c}-{TAG[arm]}/{s}.png", d)
     want = case(c)["facts"]
     schema = {"type": "object", "required": ["readable", "faults"], "properties": {
         "readable": {"type": "array", "items": {"type": "string", "enum": want}},
@@ -215,7 +216,7 @@ def report():
     print(f"{'':10}{'arm':5}{'done':>6}{'min':>6}{'$':>7}{'turns':>7}{'render s':>10}{'hits on frame':>15}{'words':>8}{'faults: check':>15}{'reader':>8}")
     for c in cases:
         for arm in ARMS:
-            d = f"{work}/{c}-{arm}"
+            d = f"{work}/{c}-{TAG[arm]}"
             if not os.path.exists(f"{d}/build.json"):
                 continue
             b = load(f"{d}/build.json")
@@ -241,12 +242,12 @@ def report():
 
 os.makedirs(work, exist_ok=True)
 if step == "build":
-    if not os.path.exists(f"{work}/skill-old"):
-        shutil.copytree(os.environ["OLD"], f"{work}/skill-old", ignore=shutil.ignore_patterns("evals"))
-    if not os.path.exists(f"{work}/skill-new"):
-        shutil.copytree(SKILL, f"{work}/skill-new", ignore=shutil.ignore_patterns("evals"))
+    if not os.path.exists(f"{work}/skill-p"):
+        shutil.copytree(os.environ["OLD"], f"{work}/skill-p", ignore=shutil.ignore_patterns("evals"))
+    if not os.path.exists(f"{work}/skill-q"):
+        shutil.copytree(SKILL, f"{work}/skill-q", ignore=shutil.ignore_patterns("evals"))
     # Both arms of a case side by side, so the machine is equally busy for both.
-    with ThreadPoolExecutor(2) as pool:
+    with ThreadPoolExecutor(int(os.environ.get("AT_ONCE", "2"))) as pool:
         list(pool.map(build, [(c, a) for c in cases for a in ARMS]))
 elif step == "measure":
     for c in cases:

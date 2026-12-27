@@ -46,6 +46,7 @@ Read `film/kit.blood` once from top to bottom, 500 lines. `race.blood` is the be
 **What has to be right**
 
 - **`p.f` for what moves, `p.n` for what steps.** `p.f` is the scene frame with its fraction, and the blur asks for several fractions of one frame. A digit, a count or an `if` that shows something hangs on `p.n`, or two states get mixed and the pop comes too early as a ghost.
+- **Something large that crosses the page within a few frames** goes into a layer, with `smear` from the kit before the layer closes. Without it thin lines turn into stripes, one for each picture the blur takes. `main.blood` does it for the captured shot.
 - **Declare what is sudden.** `m.cut(frame)` for a hard change, `m.hit(frame)` for a hit with its shake, `m.move_in(from, to)` for a whip, a slam or a capture. The blur never crosses a cut, and the verifier doesn't take these for mistakes. It doesn't tell you about a mark that is missing where nothing looks wrong to it, so look at the frame before every hit.
 - **Order in a layer: shapes, then pictures, then type**, whatever order you draw them in. A shape over type or over a picture needs a layer of its own. Layers lie over everything that is in none, and don't nest.
 - **Shakes move the page, not the lines** (`p.page`). A line of type whose own x or y changes has `moves: true`.
@@ -87,8 +88,8 @@ On Linux there are no SF Symbols, no `Medium3D`, `SphereCloud3D` or weathering o
 
 ## Rendering
 
-`scripts/render.sh 4k` as in `production.md`. The time goes into the blur: a frame with a shake or a fast camera is drawn up to 16 times, a still one once. If a render has to be quick, `BLUR=4` caps the cost and `BLUR=1` leaves it out. Changing the blur makes new chunks.
+`scripts/render.sh 4k` as in `production.md`. The time goes into the blur: a frame with a shake or a fast camera is drawn up to 16 times, a still one once. If a render has to be quick, `BLUR=4` draws every frame four times and no more, and `BLUR=1` leaves the blur out. Changing the blur makes new chunks.
 
-{{TIMES}}
+Without a graphics card a render takes longer than Remotion's: the sample film (25.6 s, 60 fps) took 193 s in 1080p and 692 s in 4K on 16 cores, Remotion 60 s and 184 s. Plan for it: judge with stills and drafts, render once.
 
 Pictures are the same on every run, so a chunk rendered later fits into an older film.
